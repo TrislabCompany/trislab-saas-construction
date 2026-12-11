@@ -1,1 +1,4 @@
-* @TrislabCompany/devops
+* @TrislabCompany/trislab-construction
+/.github/ @TrislabCompany/trislab-construction @TrislabCompany/devops
+/platform.yaml @TrislabCompany/trislab-construction @TrislabCompany/devops
+/.trivyignore @TrislabCompany/trislab-construction @TrislabCompany/devops
