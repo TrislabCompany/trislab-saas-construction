@@ -21,7 +21,6 @@ template: template-saas
 skills:
   release: platform
   update-from-template: platform
-  release-template: template-only
   init-product: template-only
   add-entity: shared
   add-feature: shared
@@ -41,11 +40,8 @@ paths:
   - { path: scripts/init-product.ps1, ownership: template-only }
   - { path: .agents/skills/init-product/**, ownership: template-only }
   - { path: .claude/skills/init-product/**, ownership: template-only }
-  - { path: .agents/skills/release-template/**, ownership: template-only }
-  - { path: .claude/skills/release-template/**, ownership: template-only }
   - { path: docs/template-releases.md, ownership: template-only }
   - { path: docs/upgrading/template-*.md, ownership: template-only }
-  - { path: .github/workflows/template-release.yml, ownership: template-only }
 
   # The platform's part: the same in every product repository, never edited there.
   # The workflows call the platform's reusable workflows; the release process rests on them.
