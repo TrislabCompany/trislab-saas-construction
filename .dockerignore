@@ -1,0 +1,38 @@
+# Every image builds from the repository root. Keeps the build context small
+# and free of secrets: no tests, no build output, no local files, and of the
+# front ends only their sources.
+.git
+.github
+.vscode
+.idea
+.vs
+.agents
+.devcontainer
+docs
+clients
+!clients/dashboard
+clients/dashboard/dist
+clients/dashboard/tests
+clients/dashboard/test-results
+clients/dashboard/playwright-report
+clients/dashboard/public/config.json
+!clients/admin
+clients/admin/dist
+clients/admin/tests
+clients/admin/test-results
+clients/admin/playwright-report
+clients/admin/public/config.json
+src/Tests
+src/Host/App.AppHost
+**/bin
+**/obj
+**/TestResults
+**/node_modules
+*.log
+.env
+.env.*
+.DS_Store
+**/Dockerfile
+.dockerignore
+docker-compose.yml
+*.md

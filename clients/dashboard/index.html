@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trislab - Dashboard</title>
+
+    <!--
+      Theme + appearance bootstrap — runs synchronously before React mounts so
+      first paint matches the user's stored preferences. Any async load
+      reintroduces FOUC, so this MUST stay inline.
+    -->
+    <script>
+      (function () {
+        var SHARED_FALLBACKS =
+          "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+        var FONT_FAMILIES = {
+          inter: '"Inter Variable", "Inter Fallback", ' + SHARED_FALLBACKS,
+          geist: "'Geist', " + SHARED_FALLBACKS,
+          "inter-tight": "'Inter Tight', " + SHARED_FALLBACKS,
+          "dm-sans": "'DM Sans', " + SHARED_FALLBACKS,
+          "ibm-plex": "'IBM Plex Sans', " + SHARED_FALLBACKS,
+          manrope: "'Manrope', " + SHARED_FALLBACKS,
+          "plus-jakarta": "'Plus Jakarta Sans', " + SHARED_FALLBACKS,
+          outfit: "'Outfit', " + SHARED_FALLBACKS,
+          sora: "'Sora', " + SHARED_FALLBACKS,
+          lexend: "'Lexend', " + SHARED_FALLBACKS,
+          figtree: "'Figtree', " + SHARED_FALLBACKS,
+          onest: "'Onest', " + SHARED_FALLBACKS,
+          "roboto-flex": "'Roboto Flex', " + SHARED_FALLBACKS,
+        };
+        // Inter is self-hosted (framework-ui's fonts.css); everything else is
+        // lazy-injected. If the user has picked a non-eager body font,
+        // we inject the lazy bundle here so first paint doesn't fall
+        // back to the system font.
+        var EAGER_FONTS = { inter: 1 };
+        var LAZY_FONTS_HREF =
+          "https://fonts.googleapis.com/css2?" +
+          [
+            "family=DM+Sans:opsz,wght@9..40,100..1000",
+            "family=Geist:wght@100..900",
+            "family=IBM+Plex+Sans:wght@100;200;300;400;500;600;700",
+            "family=Figtree:wght@300..900",
+            "family=Inter+Tight:wght@100..900",
+            "family=Lexend:wght@100..900",
+            "family=Manrope:wght@200..800",
+            "family=Onest:wght@100..900",
+            "family=Outfit:wght@100..900",
+            "family=Plus+Jakarta+Sans:wght@200..800",
+            "family=Roboto+Flex:opsz,wght@8..144,100..1000",
+            "family=Sora:wght@100..800",
+            "display=swap",
+          ].join("&");
+        var ACCENTS = ["rose", "indigo", "violet", "sky", "emerald", "amber"];
+
+        try {
+          // Theme.
+          var stored = localStorage.getItem("tl.theme");
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var resolved = stored === "dark" || stored === "light"
+            ? stored
+            : prefersDark ? "dark" : "light";
+          if (resolved === "dark") document.documentElement.classList.add("dark");
+
+          // Font — set --font-sans on :root.
+          var savedFont = localStorage.getItem("tl.font");
+          if (savedFont && FONT_FAMILIES[savedFont]) {
+            document.documentElement.style.setProperty("--font-sans", FONT_FAMILIES[savedFont]);
+            // Inject the lazy font bundle synchronously if the user has
+            // picked a body font not in the eager set, so the chosen
+            // typeface is available before first paint.
+            if (!EAGER_FONTS[savedFont]) {
+              var lazyLink = document.createElement("link");
+              lazyLink.rel = "stylesheet";
+              lazyLink.id = "tl-lazy-fonts";
+              lazyLink.href = LAZY_FONTS_HREF;
+              document.head.appendChild(lazyLink);
+            }
+          }
+
+          // Accent — toggle accent-{id} class on :root. "theme", the
+          // product's own colour, is the default and needs no class.
+          var savedAccent = localStorage.getItem("tl.accent");
+          if (savedAccent && ACCENTS.indexOf(savedAccent) !== -1) {
+            document.documentElement.classList.add("accent-" + savedAccent);
+          }
+
+          // Density — toggle density-compact class on :root.
+          if (localStorage.getItem("tl.density") === "compact") {
+            document.documentElement.classList.add("density-compact");
+          }
+        } catch (_) {
+          /* localStorage may be unavailable (privacy mode). Fall back to defaults. */
+        }
+        // Mark the document so post-mount transitions are allowed; the
+        // inline class flip above is exempt from animation.
+        requestAnimationFrame(function () {
+          document.documentElement.classList.add("theme-ready");
+        });
+      })();
+    </script>
+  </head>
+  <body class="h-full bg-background text-foreground antialiased">
+    <div id="root" class="h-full"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

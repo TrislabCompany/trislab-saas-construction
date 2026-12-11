@@ -1,0 +1,61 @@
+<Project>
+	<PropertyGroup>
+		<!-- Target framework -->
+		<TargetFramework>net11.0</TargetFramework>
+
+		<!-- Finbuckle.MultiTenant 11 asks for its EULA to be accepted; without it the build warns FBMT0001. -->
+		<AcceptFinbuckleEULA>true</AcceptFinbuckleEULA>
+
+		<!-- Enable latest C# features and diagnostics -->
+		<LangVersion>latest</LangVersion>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+
+		<!-- Code quality & analysis. Warnings are errors, locally and in ci / ci alike. -->
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+		<CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
+		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+		<AnalysisLevel>latest</AnalysisLevel>
+		<AnalysisMode>AllEnabledByDefault</AnalysisMode>
+
+		<!-- NuGet audit: every package, direct and transitive, against the advisories of every severity. A finding stays a
+		     warning (NU1901 to NU1904), so a new advisory never fails an unrelated build; the daily audit catches it
+		     (docs/getting-started.md, section 7). -->
+		<NuGetAudit>true</NuGetAudit>
+		<NuGetAuditMode>all</NuGetAuditMode>
+		<NuGetAuditLevel>low</NuGetAuditLevel>
+		<WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+
+		<!-- Docs -->
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<NoWarn>$(NoWarn);CS1591;MSG0005;CA1054;CA1056</NoWarn>
+		<!-- AV0029/AV0030 (Asp.Versioning 10.2+): advisories toward AddApiVersioning().AddOpenApi(). Trislab deliberately registers one
+		     AddOpenApi(groupName) document per version (Web/OpenApi/Extensions.cs); also fires inside the OpenApi source-generated file. -->
+		<NoWarn>$(NoWarn);AV0029;AV0030</NoWarn>
+		<!-- Suppress warning about missing XML docs -->
+
+		<!-- Prevent MSBuild from excluding common folders (optional) -->
+		<NoDefaultExcludes>true</NoDefaultExcludes>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Sonar Analyzer for deep static analysis -->
+		<PackageReference Include="SonarAnalyzer.CSharp">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<PropertyGroup>
+		<!-- The version of this build, shown by GET /api/health/info. A release passes the tag's version
+		     (-p:Version=X.Y.Z); this is the version of an untagged build. -->
+		<Version>0.1.0</Version>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<!-- Translation catalogs of the product's own modules: Localization/{culture}/{Marker}.json, embedded as
+	     i18n/{culture}/{Marker}.json, the names the framework's localizer reads (tl-framework .claude/rules/localization.md).
+	     The culture is a folder, so MSBuild never makes a satellite assembly of it. -->
+	<ItemGroup>
+		<EmbeddedResource Include="Localization\**\*.json" LogicalName="i18n/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
+	</ItemGroup>
+</Project>

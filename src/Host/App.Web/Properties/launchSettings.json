@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "dashboard": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:20104",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Bff__App": "dashboard",
+        "API_UPSTREAM": "http://localhost:20102",
+        "STORAGE_UPSTREAM": "http://localhost:20112"
+      }
+    },
+    "admin": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:20105",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Bff__App": "admin",
+        "API_UPSTREAM": "http://localhost:20102",
+        "STORAGE_UPSTREAM": "http://localhost:20112"
+      }
+    }
+  }
+}

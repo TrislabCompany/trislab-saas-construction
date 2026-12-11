@@ -1,0 +1,856 @@
+@import "tailwindcss";
+/* The Trislab theme of framework-ui, the starter's additions, then the
+   product's own look, the only file a product changes to restyle itself
+   (docs/theme.md). Nothing below sets a colour: it reads the variables.
+   `pnpm test` fails on a raw colour outside a theme.css. */
+@import "@trislabcompany/framework-ui/theme.css";
+@import "@trislabcompany/framework-ui/fonts.css";
+@import "./starter/theme.css";
+@import "./theme.css";
+/* framework-ui's components and module-identity's pages (the identity pages, D-46): their classes, built from
+   the packages, and the theme's variables as Tailwind colours. The app's own mapping below has the last word. */
+@import "@trislabcompany/framework-ui/tailwind.css";
+@import "@trislabcompany/module-identity/tailwind.css";
+@import "@trislabcompany/module-parties/tailwind.css"; /* [module:Parties] */
+
+@custom-variant dark (&:is(.dark *));
+
+/* Motion and type settings that are not part of the look. */
+:root {
+  /* Body uses tabular numerals so times, tokens, and costs don't jitter. */
+  --font-feature-default: "tnum";
+  --font-feature-tabular: "tnum";
+
+  --ease-out-cubic:    cubic-bezier(0.215, 0.610, 0.355, 1.000);
+  --ease-out-quart:    cubic-bezier(0.165, 0.840, 0.440, 1.000);
+  --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1.000);
+  --duration-fast:     120ms;
+  --duration-default:  200ms;
+  --duration-slow:     320ms;
+
+  --tracking-display: -0.025em;
+  --tracking-tight:   -0.015em;
+}
+.dark {
+  --color-scheme: dark;
+}
+:root:not(.dark) {
+  --color-scheme: light;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   THEME BLOCK — exposes semantics as Tailwind v4 utilities.
+   `bg-[var(--color-X)]` and `bg-{X}` both work.
+   ─────────────────────────────────────────────────────────────────────── */
+@theme inline {
+  --color-background:             var(--background);
+  --color-foreground:             var(--foreground);
+  --color-card:                   var(--card);
+  --color-card-foreground:        var(--card-foreground);
+  --color-popover:                var(--popover);
+  --color-popover-foreground:     var(--popover-foreground);
+  --color-primary:                var(--primary);
+  --color-primary-foreground:     var(--primary-foreground);
+  --color-primary-hover:          var(--primary-hover);
+  --color-primary-soft:           var(--primary-soft);
+  --color-primary-text:           var(--primary-text);
+  --color-accent-signal:          var(--primary);
+  --color-overlay:                var(--overlay);
+  --color-overlay-foreground:     var(--overlay-foreground);
+  --color-secondary:              var(--secondary);
+  --color-secondary-foreground:   var(--secondary-foreground);
+  --color-muted:                  var(--muted);
+  --color-muted-foreground:       var(--muted-foreground);
+  --color-accent:                 var(--accent);
+  --color-accent-foreground:      var(--accent-foreground);
+  --color-saffron:                var(--saffron);
+  --color-saffron-foreground:     var(--saffron-foreground);
+  --color-destructive:            var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success:                var(--success);
+  --color-success-foreground:     var(--success-foreground);
+  --color-warning:                var(--warning);
+  --color-warning-foreground:     var(--warning-foreground);
+  --color-info:                   var(--info);
+  --color-info-foreground:        var(--info-foreground);
+  --color-border:                 var(--border);
+  --color-border-strong:          var(--border-strong);
+  --color-input:                  var(--input);
+  --color-ring:                   var(--ring);
+
+  --color-surface-1:              var(--surface-1);
+  --color-surface-2:              var(--surface-2);
+  --color-surface-3:              var(--surface-3);
+  --color-surface-4:              var(--surface-4);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --radius-sm:  var(--radius-sm);
+  --radius-md:  var(--radius-md);
+  --radius-lg:  var(--radius-lg);
+  --radius-xl:  var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+
+  --font-sans:    var(--font-sans);
+  --font-mono:    var(--font-mono);
+  --font-display: var(--font-display);
+
+  /* Type scale — canonical display sizes consumed by page primitives.
+     Page = top-of-page hero (list & detail).
+     Section = nested section header inside a page (role-detail, etc.).
+     Card = card-level title.
+     Stat = big numerals on stat cards / billing widgets.
+     Tailwind v4 auto-generates `text-display-page` etc. utilities from
+     these tokens. */
+  --text-display-page:    1.5rem;        /* 24px */
+  --text-display-section: 1.25rem;       /* 20px */
+  --text-display-card:    1.0625rem;     /* 17px */
+  --text-display-stat:    1.75rem;       /* 28px */
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   BASE LAYER — global treatments
+   ─────────────────────────────────────────────────────────────────────── */
+@layer base {
+  *, ::before, ::after {
+    border-color: var(--color-border);
+  }
+
+  :root {
+    color-scheme: var(--color-scheme);
+  }
+
+  /* Cursor affordance — restore the classic "anything clickable shows a
+     pointer" behavior. Tailwind v4 follows the new browser default of
+     `cursor: default` on <button>, which leaves users guessing whether
+     an element is interactive. We override globally so every actionable
+     surface (native controls, ARIA-roled widgets, labels bound to inputs,
+     <summary> for collapsibles) reads as a clickable from the cursor alone.
+
+     Disabled / aria-disabled variants fall through to `not-allowed` so the
+     feedback flips cleanly when an action is unavailable. */
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="link"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]),
+  [role="menuitemcheckbox"]:not([aria-disabled="true"]),
+  [role="menuitemradio"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  [role="treeitem"]:not([aria-disabled="true"]),
+  a[href],
+  summary,
+  label[for]:not([data-disabled]),
+  select:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="image"]:not(:disabled),
+  input[type="file"]:not(:disabled),
+  input[type="color"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  button[aria-disabled="true"],
+  [role="button"][aria-disabled="true"],
+  [role="link"][aria-disabled="true"],
+  [role="menuitem"][aria-disabled="true"],
+  [role="menuitemcheckbox"][aria-disabled="true"],
+  [role="menuitemradio"][aria-disabled="true"],
+  [role="option"][aria-disabled="true"],
+  [role="tab"][aria-disabled="true"],
+  [role="switch"][aria-disabled="true"],
+  [role="checkbox"][aria-disabled="true"],
+  [role="radio"][aria-disabled="true"],
+  select:disabled,
+  input:disabled,
+  fieldset:disabled,
+  fieldset:disabled * {
+    cursor: not-allowed;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: var(--font-feature-default);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html, body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  /* Atmospheric background — a single soft glow in the chosen brand
+     colour. The earlier two-channel layout paired this with a saffron
+     glow on the upper-right, but the second warm channel was the bulk
+     of the yellow cast people read as a "tint" — dropped. */
+  body {
+    background-image:
+      radial-gradient(ellipse 60% 40% at 15% -5%, color-mix(in oklab, var(--brand-600) 10%, transparent), transparent 70%);
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(ellipse 60% 40% at 15% -5%, color-mix(in oklab, var(--brand-500) 12%, transparent), transparent 70%);
+  }
+
+  /* Paper grain overlay — fine ink dots multiplying into the canvas.
+     Visible only on light surfaces, removed in dark so the graphite
+     stays clean. Positioned fixed so it tiles consistently as you
+     scroll, but z-index 0 keeps it behind every app surface. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.32;
+    mix-blend-mode: multiply;
+    background-image: radial-gradient(
+      circle at 1px 1px,
+      color-mix(in oklab, var(--shadow-color) 5%, transparent) 1px,
+      transparent 0
+    );
+    background-size: 3px 3px;
+  }
+  .dark body::before { opacity: 0; }
+
+  /* Tabular numerals everywhere a number is rendered as data. */
+  table, .tabular-nums, [data-tabular="true"], .font-mono, code, kbd, samp, pre {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: var(--font-feature-tabular);
+  }
+
+  /* Focus indicator — clean 2px outline, no bloom. The previous outer
+     brand-tinted halo (box-shadow) read as garish, especially in dark
+     mode and on input fields. The outline alone is enough for keyboard
+     accessibility and matches the rest of the dashboard's restraint. */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  /* Brand-tinted text selection. */
+  ::selection {
+    background-color: color-mix(in oklab, var(--color-primary) 30%, transparent);
+    color: var(--color-foreground);
+  }
+
+  /* Restrained scrollbars — Linear-style hairlines. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--color-border-strong) 60%, transparent);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-muted-foreground);
+  }
+
+  /* Heading rhythm — every heading wears the display face (--font-display) for
+     a refined, editorial weight. The display face is --font-display
+     (Inter in the Trislab theme). */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+  }
+  h1 { letter-spacing: var(--tracking-display); }
+
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  /* Display class for hero numbers / page titles. Tight, heavy, with
+     tabular numerals so big counters don't jitter as they animate. */
+  .text-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: var(--tracking-display);
+    font-feature-settings: "tnum";
+  }
+
+  /* ──────────────────────────────────────────────────────────────────
+     Theme cross-fade.
+
+     Primary mechanism: View Transitions API. The browser snapshots the
+     page bitmap before/after the dark-class flip and crossfades
+     between them. This is the only technique that morphs gradients,
+     box-shadows, conic backgrounds, SVG fills, and image-based
+     surfaces uniformly with text and surfaces — per-property CSS
+     transitions cannot interpolate any of those.
+
+     Fallback: `.theme-switching` blanket transition for browsers
+     without View Transitions (Firefox today). Limited to the
+     interpolatable subset. Better than nothing, worse than VT.
+
+     Reduced-motion users skip both paths via JS and never see either
+     transition. The block below also nukes view-transition animations
+     defensively in case the user toggles the OS pref mid-session.
+     ──────────────────────────────────────────────────────────────── */
+
+  html.theme-switching,
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition:
+      background-color var(--duration-default) var(--ease-out-cubic),
+      background-image var(--duration-default) var(--ease-out-cubic),
+      border-color     var(--duration-default) var(--ease-out-cubic),
+      color            var(--duration-default) var(--ease-out-cubic),
+      fill             var(--duration-default) var(--ease-out-cubic),
+      stroke           var(--duration-default) var(--ease-out-cubic),
+      box-shadow       var(--duration-default) var(--ease-out-cubic) !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   COMPONENT UTILITIES
+   ─────────────────────────────────────────────────────────────────────── */
+@layer components {
+  .surface-1 { background-color: var(--color-surface-1); }
+  .surface-2 { background-color: var(--color-surface-2); }
+  .surface-3 { background-color: var(--color-surface-3); }
+  .surface-4 { background-color: var(--color-surface-4); }
+
+  /* Brand mark — flat warm rose tile with a quiet inner top-edge
+     highlight so the "F" reads as embossed paper, not Linear chrome.
+     No rotating conic gradient (that was 2014-era chrome) — the calm
+     paper aesthetic doesn't want spinning ornaments. */
+  .brand-mark {
+    position: relative;
+    isolation: isolate;
+    background: var(--color-primary);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--overlay-foreground) 18%, transparent),
+      0 4px 14px -6px color-mix(in oklab, var(--color-primary) 45%, transparent);
+  }
+  .brand-mark > * { position: relative; z-index: 1; }
+
+
+  /* Skeleton — placeholder block with a slow brand-tinted shimmer.
+     Tuned for the architectural card vocabulary: a softer resting fill
+     (so the skeleton doesn't compete with adjacent content) and a
+     longer, more ambient shimmer cycle that reads as "loading" rather
+     than "anxious." */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: color-mix(in oklab, var(--color-muted) 50%, transparent);
+    border-radius: var(--radius-sm);
+    /* Subtle inner ring so the skeleton has a defined edge when nested
+       inside a card-shell — without it the placeholder visually melts
+       into the card surface. */
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-border) 55%, transparent);
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    /* Brand-tinted sweep — alpha is intentionally low so the highlight
+       is more "atmosphere" than "wave." */
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklab, var(--color-primary) 8%, transparent),
+      color-mix(in oklab, var(--color-foreground) 6%, transparent),
+      transparent
+    );
+    transform: translateX(-100%);
+    animation: tl-shimmer 2.4s var(--ease-in-out-cubic) infinite;
+  }
+  .dark .skeleton {
+    background: color-mix(in oklab, var(--color-muted) 45%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--overlay-foreground) 4%, transparent);
+  }
+  .dark .skeleton::after {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklab, var(--color-primary) 12%, transparent),
+      color-mix(in oklab, var(--overlay-foreground) 6%, transparent),
+      transparent
+    );
+  }
+
+  /* Status dot with breathing pulse. Used by SSE indicator when live. */
+  .pulse-dot {
+    position: relative;
+  }
+  .pulse-dot::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.35;
+    animation: tl-pulse 2.2s var(--ease-out-cubic) infinite;
+  }
+
+  /* (Removed dead classes: glow-frame, text-gradient-brand, btn-shimmer,
+     parallax-orb / parallax-orb-2, float-field, card-spotlight,
+     dot-grid-base / dot-grid-bright. None of these were referenced from
+     TSX/HTML anywhere — they were vestiges of earlier design eras the
+     dentalOS aesthetic moved past. If you grep for one and land here,
+     that's why nothing else turns up.) */
+
+  /* ─────────────────────────────────────────────────────────────────────
+     TOASTS — sonner override · "editorial card" treatment.
+
+     Calm warm-paper card with a single 3px tone-accent stripe pinned
+     to the left edge. The icon sits in a soft tinted square chip; the
+     title wears the display face; description sits in muted body. No
+     backdrop blur, no gradient border, no atmospheric glow, no drain
+     bar — just a refined card that reads as a printed note dropped on
+     the desk.
+  --------------------------------------------------------------------- */
+
+  /* Token map — per-type tone color carried via custom property. */
+  [data-sonner-toaster] [data-sonner-toast].tl-toast {
+    --tl-toast-tone: var(--color-foreground);
+  }
+  [data-sonner-toast][data-type="success"].tl-toast { --tl-toast-tone: var(--color-success); }
+  [data-sonner-toast][data-type="error"].tl-toast   { --tl-toast-tone: var(--color-destructive); }
+  [data-sonner-toast][data-type="warning"].tl-toast { --tl-toast-tone: var(--color-warning); }
+  [data-sonner-toast][data-type="info"].tl-toast    { --tl-toast-tone: var(--color-info); }
+  [data-sonner-toast][data-type="loading"].tl-toast { --tl-toast-tone: var(--color-primary); }
+
+  /* Base shell — warm paper card, soft warm shadow, 14px radius. */
+  [data-sonner-toaster] [data-sonner-toast].tl-toast {
+    position: relative;
+    display: flex !important;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-width: 340px;
+    max-width: 380px;
+    padding: 14px 16px 14px 18px;
+
+    background: var(--color-card);
+    color: var(--color-foreground) !important;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    overflow: hidden;
+    font-family: var(--font-sans);
+
+    box-shadow:
+      0 1px 0 0 color-mix(in oklab, var(--overlay-foreground) 60%, transparent) inset,
+      0 1px 2px color-mix(in oklab, var(--shadow-color) 4%, transparent),
+      0 8px 24px -8px color-mix(in oklab, var(--shadow-color) 12%, transparent),
+      0 24px 48px -16px color-mix(in oklab, var(--shadow-color) 8%, transparent);
+  }
+  .dark [data-sonner-toaster] [data-sonner-toast].tl-toast {
+    box-shadow:
+      0 1px 0 0 color-mix(in oklab, var(--overlay-foreground) 3%, transparent) inset,
+      0 1px 2px color-mix(in oklab, var(--shadow-color) 40%, transparent),
+      0 8px 24px -8px color-mix(in oklab, var(--shadow-color) 50%, transparent),
+      0 24px 48px -16px color-mix(in oklab, var(--shadow-color) 60%, transparent);
+  }
+
+  /* Left accent stripe — the signature detail. 3px wide, inset from
+     top/bottom by 10px so it reads as a marker, not a border. */
+  [data-sonner-toast].tl-toast::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--tl-toast-tone);
+  }
+
+  /* Sonner content wrapper — keep its block layout (we use flex on the
+     toast root, not grid). */
+  [data-sonner-toast].tl-toast > [data-content] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+    padding-top: 1px;
+  }
+
+  /* Icon chip — soft tinted square. Sonner injects the Lucide glyph
+     via App.tsx's `icons` prop into this slot. */
+  [data-sonner-toast].tl-toast [data-icon] {
+    flex-shrink: 0;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 1px 0 0 0 !important;
+    border-radius: 9px;
+    background: color-mix(in oklab, var(--tl-toast-tone) 12%, var(--color-card));
+    color: var(--tl-toast-tone);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tl-toast-tone) 22%, transparent);
+  }
+  [data-sonner-toast][data-type="loading"].tl-toast [data-icon] {
+    background: color-mix(in oklab, var(--color-primary) 10%, var(--color-card));
+  }
+
+  /* Glyph sizing — Lucide icon rendered inside the chip. */
+  [data-sonner-toast].tl-toast .tl-toast-glyph {
+    width: 18px;
+    height: 18px;
+    color: var(--tl-toast-tone);
+  }
+  [data-sonner-toast].tl-toast .tl-toast-glyph-spin {
+    animation: tl-toast-glyph-spin 900ms linear infinite;
+  }
+  @keyframes tl-toast-glyph-spin { to { transform: rotate(360deg); } }
+
+  /* Title — display face, 14px, tight letter-spacing. */
+  [data-sonner-toast].tl-toast .tl-toast-title {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    color: var(--color-foreground);
+    margin: 0;
+  }
+  [data-sonner-toast].tl-toast .tl-toast-title::before {
+    display: none !important;
+  }
+
+  /* Description — muted body sans-face. */
+  [data-sonner-toast].tl-toast .tl-toast-description {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--color-muted-foreground);
+    margin: 0;
+  }
+
+  /* Close — hover-reveal X button pinned top-right. */
+  [data-sonner-toast].tl-toast .tl-toast-close {
+    position: absolute !important;
+    top: 10px !important;
+    right: 10px !important;
+    left: auto !important;
+    width: 20px !important;
+    height: 20px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--color-muted-foreground) !important;
+    opacity: 0;
+    transform: none !important;
+    cursor: pointer;
+    transition:
+      opacity 150ms ease,
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+  [data-sonner-toast].tl-toast:hover .tl-toast-close {
+    opacity: 1;
+  }
+  [data-sonner-toast].tl-toast .tl-toast-close:hover {
+    background: var(--color-muted) !important;
+    color: var(--color-foreground) !important;
+  }
+  [data-sonner-toast].tl-toast .tl-toast-close svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  /* Action + cancel — inline-block under the description. */
+  [data-sonner-toast].tl-toast .tl-toast-action {
+    margin-left: auto;
+    margin-top: 6px;
+    padding: 6px 12px !important;
+    font-family: var(--font-sans) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em;
+    border-radius: 8px !important;
+    background: var(--color-foreground) !important;
+    color: var(--color-background) !important;
+    border: none !important;
+    cursor: pointer;
+    transition: transform 120ms ease, opacity 120ms ease;
+  }
+  [data-sonner-toast].tl-toast .tl-toast-action:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+  }
+  [data-sonner-toast].tl-toast .tl-toast-cancel {
+    margin-top: 6px;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--color-muted-foreground) !important;
+    border: 1px solid var(--color-border) !important;
+  }
+
+  /* Entrance: slide-from-right + fade. */
+  [data-sonner-toaster][data-y-position="top"] [data-sonner-toast].tl-toast[data-mounted="true"] {
+    animation: tl-toast-enter 320ms var(--ease-out-cubic) both;
+  }
+  @keyframes tl-toast-enter {
+    0%   { opacity: 0; transform: translateX(20px) scale(0.98); }
+    100% { opacity: 1; transform: translateX(0)    scale(1);    }
+  }
+  [data-sonner-toaster] [data-sonner-toast].tl-toast[data-removed="true"] {
+    animation: tl-toast-exit 200ms var(--ease-out-cubic) forwards;
+  }
+  @keyframes tl-toast-exit {
+    from { opacity: 1; transform: translateX(0)    scale(1);    }
+    to   { opacity: 0; transform: translateX(14px) scale(0.98); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sonner-toast].tl-toast,
+    [data-sonner-toast].tl-toast .tl-toast-glyph-spin {
+      animation: none !important;
+    }
+    [data-sonner-toaster] [data-sonner-toast].tl-toast[data-mounted="true"] {
+      animation: tl-toast-fade-in 200ms var(--ease-out-cubic) both;
+    }
+    @keyframes tl-toast-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  }
+
+  /* ── CHAT TOASTS — opt out of the console-card treatment.
+        Sonner appends per-toast `className` to the toaster's global
+        classNames.toast, so the wrapper li carries BOTH .tl-toast (from
+        TrislabToaster) AND .tl-chat-toast-wrapper (per-toast). The rules
+        below neutralise every piece of console-card chrome — the
+        gradient border, the frosted surface, the atmospheric glow, the
+        icon disc, the drain bar, the close button — so the chat card
+        rendered inside the title slot can paint edge-to-edge without
+        the surrounding toast peeking through.
+
+        We deliberately DO NOT `display: none` the title element itself,
+        because sonner hosts the custom JSX inside it. ────────────── */
+  [data-sonner-toast].tl-toast.tl-chat-toast-wrapper {
+    display: block !important;
+    grid-template-columns: none !important;
+    grid-template-areas: none !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  [data-sonner-toast].tl-toast.tl-chat-toast-wrapper::before,
+  [data-sonner-toast].tl-toast.tl-chat-toast-wrapper::after {
+    display: none !important;
+  }
+  [data-sonner-toast].tl-toast.tl-chat-toast-wrapper [data-icon],
+  [data-sonner-toast].tl-toast.tl-chat-toast-wrapper .tl-toast-close {
+    display: none !important;
+  }
+  [data-sonner-toast].tl-toast.tl-chat-toast-wrapper .tl-toast-title {
+    grid-area: unset !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    color: inherit !important;
+  }
+  [data-sonner-toast].tl-toast.tl-chat-toast-wrapper .tl-toast-title::before {
+    content: none !important;
+    display: none !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   DENSITY MODE — when `.density-compact` is on :root, tighten the
+   high-leverage paddings and rhythm tokens. Scope to `main` so chrome
+   (sidebar, topbar, dropdown menus) is unaffected.
+
+   The overrides target Tailwind utility classes that the Card / list
+   surfaces use directly, with !important to win the cascade. This is
+   pragmatic rather than purist — if more granular control is needed
+   later, swap to a `--card-py / --card-px` token system on the
+   primitives themselves.
+   ─────────────────────────────────────────────────────────────────────── */
+.density-compact main .space-y-7 > * + * { margin-top: 1.25rem; }
+.density-compact main .space-y-6 > * + * { margin-top: 1rem; }
+.density-compact main .space-y-5 > * + * { margin-top: 0.875rem; }
+.density-compact main .px-6 { padding-left: 1rem !important; padding-right: 1rem !important; }
+.density-compact main .pt-5 { padding-top: 0.75rem !important; }
+.density-compact main .pb-5 { padding-bottom: 0.75rem !important; }
+.density-compact main .py-3 { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+.density-compact main .py-3\.5 { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+.density-compact main .py-4 { padding-top: 0.625rem !important; padding-bottom: 0.625rem !important; }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   ENTRY ANIMATIONS — orchestrated stagger on first paint.
+   ─────────────────────────────────────────────────────────────────────── */
+@keyframes tl-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.tl-enter   { animation: tl-enter var(--duration-slow) var(--ease-out-cubic) both; }
+.tl-enter-1 { animation-delay:  40ms; }
+.tl-enter-2 { animation-delay:  90ms; }
+.tl-enter-3 { animation-delay: 140ms; }
+.tl-enter-4 { animation-delay: 200ms; }
+.tl-enter-5 { animation-delay: 260ms; }
+
+/* Modern micro-animations referenced by .brand-mark, .skeleton, .pulse-dot */
+@keyframes tl-spin    { to { transform: rotate(360deg); } }
+@keyframes tl-shimmer { to { transform: translateX(100%); } }
+
+@keyframes tl-pulse {
+  0%   { transform: scale(1);   opacity: 0.40; }
+  70%  { transform: scale(1.7); opacity: 0.00; }
+  100% { transform: scale(1.7); opacity: 0.00; }
+}
+
+/* Dialog enter/exit — overlay fades; content fades + scales + translates
+   from -2px so the dialog "rises" into place.  */
+@keyframes tl-overlay-in  { from { opacity: 0; }                                   to { opacity: 1; } }
+@keyframes tl-overlay-out { from { opacity: 1; }                                   to { opacity: 0; } }
+@keyframes tl-dialog-in   { from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes tl-dialog-out  { from { opacity: 1; transform: translate(-50%, -50%) scale(1); }     to { opacity: 0; transform: translate(-50%, -48%) scale(0.96); } }
+.animate-tl-overlay-in  { animation: tl-overlay-in  var(--duration-default) var(--ease-out-cubic) both; }
+.animate-tl-overlay-out { animation: tl-overlay-out var(--duration-fast)    var(--ease-out-cubic) both; }
+.animate-tl-dialog-in   { animation: tl-dialog-in   var(--duration-slow)    var(--ease-out-cubic) both; }
+.animate-tl-dialog-out  { animation: tl-dialog-out  var(--duration-fast)    var(--ease-out-cubic) both; }
+
+/* Sheet (Radix Dialog with side variant) — slides in from the four
+   edges. Consumed by mobile drawer + side sheets. */
+@keyframes tl-sheet-in-right   { from { transform: translateX( 100%); } to { transform: translateX(0); } }
+@keyframes tl-sheet-out-right  { from { transform: translateX(0); }     to { transform: translateX( 100%); } }
+@keyframes tl-sheet-in-left    { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes tl-sheet-out-left   { from { transform: translateX(0); }     to { transform: translateX(-100%); } }
+@keyframes tl-sheet-in-top     { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+@keyframes tl-sheet-out-top    { from { transform: translateY(0); }     to { transform: translateY(-100%); } }
+@keyframes tl-sheet-in-bottom  { from { transform: translateY( 100%); } to { transform: translateY(0); } }
+@keyframes tl-sheet-out-bottom { from { transform: translateY(0); }     to { transform: translateY( 100%); } }
+.animate-tl-sheet-in-right   { animation: tl-sheet-in-right   var(--duration-slow) var(--ease-out-cubic) both; }
+.animate-tl-sheet-out-right  { animation: tl-sheet-out-right  var(--duration-fast) var(--ease-out-cubic) both; }
+.animate-tl-sheet-in-left    { animation: tl-sheet-in-left    var(--duration-slow) var(--ease-out-cubic) both; }
+.animate-tl-sheet-out-left   { animation: tl-sheet-out-left   var(--duration-fast) var(--ease-out-cubic) both; }
+.animate-tl-sheet-in-top     { animation: tl-sheet-in-top     var(--duration-slow) var(--ease-out-cubic) both; }
+.animate-tl-sheet-out-top    { animation: tl-sheet-out-top    var(--duration-fast) var(--ease-out-cubic) both; }
+.animate-tl-sheet-in-bottom  { animation: tl-sheet-in-bottom  var(--duration-slow) var(--ease-out-cubic) both; }
+.animate-tl-sheet-out-bottom { animation: tl-sheet-out-bottom var(--duration-fast) var(--ease-out-cubic) both; }
+
+/* The rose + saffron upper-corner glows are static. They used to drift via an
+   infinite background-position animation on body, which can't be composited:
+   it repainted the full viewport every frame and re-ran the blend overlay and
+   the blurred orbs behind it, pinning the GPU while idle (#1368). The 130%
+   size keeps the glows framed exactly as the animation's first frame. */
+body {
+  background-size: 130% 130%, 130% 130%;
+}
+
+/* View Transitions API — owns the dark/light crossfade in Chromium and
+   Safari. The default UA animations cross-dissolve; we only tune
+   duration and easing so the swap matches the rest of the motion
+   system. `mix-blend-mode: normal` overrides the spec's default
+   (`plus-lighter`), which can briefly flash white through bright
+   surfaces during the dissolve. The body's aurora animation pauses on
+   the snapshot — `animation-name: none` on the group prevents it from
+   re-triggering inside the captured pseudo-element. */
+@supports (view-transition-name: root) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 260ms;
+    animation-timing-function: var(--ease-out-cubic);
+    mix-blend-mode: normal;
+  }
+  ::view-transition-group(root) { animation-duration: 260ms; }
+}
+
+/* Honour user motion preferences. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  body { background-image: none; }
+}
+
+/* App-level override: the Appearance > "Reduce motion" toggle adds
+   `.reduce-motion` on :root to force the same reductions regardless of the
+   OS setting. Mirrors the media query above. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+}
+.reduce-motion body { background-image: none; }
+
+/* CHAT-ONLY page chrome (.chat-typing-dot, .chat-unread-divider,
+   .chat-day-rule, .chat-reaction-chip, .chat-channel-header,
+   .chat-jump-pill, .chat-mention) lives in `pages/chat/chat.css` so
+   Vite extracts it into the chat-route CSS chunk — every other page
+   stops shipping ~3 KB gzip of selectors it'll never use.
+
+   The .chat-status-pill family below stays here because the same
+   primitive is consumed by the global notification-bell footer via
+   RealtimeStatusPill. */
+
+/* Connection-state pill — used in the rail footer + bell footer to honestly
+   reflect SignalR status. The dot pulses while reconnecting. */
+@keyframes tl-chat-status-pulse {
+  0%, 100% { opacity: 1;   transform: scale(1);    }
+  50%      { opacity: 0.4; transform: scale(0.78); }
+}
+.chat-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+.chat-status-pill[data-status="connected"] .chat-status-dot {
+  background-color: var(--color-success);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-success) 18%, transparent);
+}
+.chat-status-pill[data-status="reconnecting"] .chat-status-dot,
+.chat-status-pill[data-status="connecting"]   .chat-status-dot {
+  background-color: var(--color-warning);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-warning) 18%, transparent);
+  animation: tl-chat-status-pulse 1.2s var(--ease-in-out-cubic) infinite;
+}
+.chat-status-pill[data-status="error"] .chat-status-dot,
+.chat-status-pill[data-status="idle"]  .chat-status-dot {
+  background-color: var(--color-destructive);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-destructive) 18%, transparent);
+}
+.chat-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+

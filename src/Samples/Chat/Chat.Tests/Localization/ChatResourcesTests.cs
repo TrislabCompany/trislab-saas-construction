@@ -1,0 +1,83 @@
+using Trislab.Framework.Web.Localization;
+using System.Globalization;
+using System.Linq;
+using Trislab.Modules.Chat.Localization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+
+namespace Chat.Tests.Localization;
+
+// Proves the ChatResources catalog is embedded under the name the localizer reads
+// (i18n/{culture}/{Marker}.json). A wrong manifest name flips ResourceNotFound and leaks raw keys; a
+// sl-SI key the neutral catalog lacks is an orphan of a rename or delete. Both are caught here.
+// A missing sl-SI entry is allowed: it falls back to English.
+public sealed class ChatResourcesTests
+{
+    private static IStringLocalizer BuildLocalizer()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddTrislabTranslations();
+        return services.BuildServiceProvider()
+            .GetRequiredService<IStringLocalizerFactory>()
+            .Create(typeof(ChatResources));
+    }
+
+    private static List<string> KeysFor(string culture)
+    {
+        var localizer = BuildLocalizer();
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = culture.Length == 0
+                ? CultureInfo.InvariantCulture
+                : new CultureInfo(culture);
+            return localizer.GetAllStrings(includeParentCultures: false)
+                .Select(s => s.Name)
+                .ToList();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Every_slSI_key_exists_in_the_neutral_catalog()
+    {
+        var neutral = KeysFor(string.Empty);   // en-US/ChatResources.json (English / fallback)
+        var sl = KeysFor("sl-SI");                 // sl-SI/ChatResources.json
+
+        neutral.ShouldNotBeEmpty();
+        sl.Except(neutral, StringComparer.Ordinal)
+            .OrderBy(k => k, StringComparer.Ordinal)
+            .ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Known_key_resolves_and_differs_between_en_and_pt()
+    {
+        var localizer = BuildLocalizer();
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("en-US");
+            var en = localizer["Chat.ChannelNotFound"];
+            en.ResourceNotFound.ShouldBeFalse(
+                "catalog did not resolve 'Chat.ChannelNotFound' for en-US — check the catalog's Localization/<culture>/<Marker>.json is embedded.");
+            en.Value.ShouldBe("Channel not found.");
+
+            CultureInfo.CurrentUICulture = new CultureInfo("sl-SI");
+            var sl = localizer["Chat.ChannelNotFound"];
+            sl.ResourceNotFound.ShouldBeFalse(
+                "catalog did not resolve 'Chat.ChannelNotFound' for sl-SI — check the .sl-SI catalog manifest name.");
+            sl.Value.ShouldBe("Kanal ni najden.");
+
+            sl.Value.ShouldNotBe(en.Value);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+}
