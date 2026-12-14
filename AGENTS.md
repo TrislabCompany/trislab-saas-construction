@@ -166,6 +166,7 @@ The rules were written inside the framework and mention its `src/BuildingBlocks`
 - Release with the `release` skill: tags `vX.Y.Z`.
 - `.github/workflows/ci.yml` only calls the platform's reusable workflow: never add steps to it other than the test command.
 - Before asking for review, run the `code-reviewer` and `architecture-guard` subagents.
+- In an agent team, each item is built by the `builder` agent (`.claude/agents/builder.md`): one worktree, one pull request, a report to the lead, never a merge.
 
 ## Skills
 
