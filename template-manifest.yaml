@@ -86,6 +86,7 @@ paths:
   - { path: AGENTS.md, ownership: shared }
   - { path: .claude/rules/**, ownership: shared }
   - { path: .claude/agents/**, ownership: shared }
+  - { path: .claude/hooks/guard_hook.py, ownership: platform }
   - { path: .claude/settings.json, ownership: shared }
   - { path: .claude/skills/**, ownership: shared }
   - { path: .agents/skills/**, ownership: shared }
