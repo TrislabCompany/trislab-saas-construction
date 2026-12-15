@@ -10,10 +10,6 @@
  * If a trash endpoint's permission changes, mirror it here.
  */
 export const TRASH_TAB_PERMISSIONS = {
-  products: "Permissions.Catalog.Products.Restore", // [module:Catalog]
-  brands: "Permissions.Catalog.Brands.Restore", // [module:Catalog]
-  categories: "Permissions.Catalog.Categories.Restore", // [module:Catalog]
-  tickets: "Permissions.Tickets.Restore", // [module:Tickets]
   files: "Permissions.Files.ViewTrash",
 } as const;
 

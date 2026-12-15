@@ -11,7 +11,7 @@ The platform sets environment variables on each app. Locally, the AppHost sets t
 | `PLATFORM_ENVIRONMENT` | all | The stamp: the Environment's name, such as `dev` | `local` |
 | `PLATFORM_STAMP` | all | The stamp: its name, such as `shr-con-dev` | Not set |
 | `PLATFORM_PUBLIC_URLS` | all | The platform: each app's public origins as compact JSON, the primary first, such as `{"dashboard":["https://app.example.com"],"admin":["https://admin.example.com"]}`. Required: the API's front-end origins come from it | Not set; `appsettings.Development.json` sets the local origins, and `docker-compose.yml` sets them for Compose |
-| `DATABASE_URL` | `api`, `migrator` | The stamp's `postgres`, as a URL such as `postgresql://user:password@host:5432/db?sslmode=require` | The Postgres container, database `trislab_saas`, or a shared Postgres ([local-ports.md](local-ports.md)) |
+| `DATABASE_URL` | `api`, `migrator` | The stamp's `postgres`, as a URL such as `postgresql://user:password@host:5432/db?sslmode=require` | The Postgres container, database `trislab_construction`, or a shared Postgres ([local-ports.md](local-ports.md)) |
 | `REDIS_URL` | `api`, `migrator` | The stamp's `cache`, as `redis://` or `rediss://user:password@host:port` | The AppHost's Valkey; not set with Compose |
 | `MESSAGING_URL` | `api`, `migrator` | The stamp's `messaging`, as `amqp://user:password@host:5672` | Not set |
 | `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | `api`, `migrator` | The stamp's `storage`: the internal endpoint, the default hostname, the bucket `storage`, and its keys | The storage container; the public endpoint is the dashboard's address |

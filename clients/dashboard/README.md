@@ -1,4 +1,4 @@
-# Trislab — Dashboard
+# Construction — Dashboard
 
 Tenant-facing dashboard for the Trislab framework. Shows realtime telemetry over Server-Sent Events, current-period usage vs. plan limits (Recharts), and billing history.
 
@@ -22,7 +22,7 @@ npm install --prefix clients/dashboard   # one-time
 dotnet run --project src/Host/App.AppHost
 ```
 
-Aspire dashboard exposes `app-dashboard` on <http://localhost:20106>.
+Aspire dashboard exposes `app-dashboard` on <http://localhost:20206>.
 
 ### Option B — run the frontend standalone
 
@@ -31,7 +31,7 @@ Useful when the API is already running elsewhere.
 ```bash
 cd clients/dashboard
 npm install
-npm run dev          # http://localhost:20106
+npm run dev          # http://localhost:20206
 ```
 
 The dev server proxies `/api`, `/bff` and `/storage` to the app's web app (below). The ports are those of `ports.json` ([docs/local-ports.md](../../docs/local-ports.md)).
@@ -40,7 +40,7 @@ The dev server proxies `/api`, `/bff` and `/storage` to the app's web app (below
 
 | Script            | Purpose                              |
 |-------------------|--------------------------------------|
-| `npm run dev`     | Vite dev server on port 20106        |
+| `npm run dev`     | Vite dev server on port 20206        |
 | `npm run build`   | `tsc -b` + `vite build` → `dist/`    |
 | `npm run preview` | Preview the production build         |
 | `npm run lint`    | ESLint (flat config)                 |
@@ -48,7 +48,7 @@ The dev server proxies `/api`, `/bff` and `/storage` to the app's web app (below
 ## Configuration
 
 The dev server passes `/api`, `/bff`, `/storage` and `/config.json` to the dashboard's web app
-(`src/Host/App.Web`, `WEB_UPSTREAM`, which the AppHost sets, or `http://localhost:20104`), as in the image.
+(`src/Host/App.Web`, `WEB_UPSTREAM`, which the AppHost sets, or `http://localhost:20204`), as in the image.
 
 At runtime the app reads `/config.json`, loaded by `src/env.ts` before React mounts. The web app answers it
 with the `PLATFORM_*` and `PUBLIC_*` settings only, and `PUBLIC_SSO_PROVIDERS`; without `WEB_UPSTREAM`

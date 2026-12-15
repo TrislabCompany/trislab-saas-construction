@@ -4,28 +4,18 @@ using Finbuckle.MultiTenant.Abstractions;
 using Trislab.Framework.Shared.Constants;
 using Trislab.Framework.Shared.Identity.Claims;
 using Trislab.Framework.Shared.Multitenancy;
-using Trislab.Modules.SubscriptionsUsage.Contracts; // [module:SubscriptionsUsage]
-using Trislab.Modules.SubscriptionsUsage.Data; // [module:SubscriptionsUsage]
-using Trislab.Modules.SubscriptionsUsage.Domain; // [module:SubscriptionsUsage]
-using Trislab.Modules.Catalog; // [module:Catalog]
-using Trislab.Modules.Catalog.Contracts.Authorization; // [module:Catalog]
-using Trislab.Modules.Catalog.Data; // [module:Catalog]
-using Trislab.Modules.Catalog.Domain; // [module:Catalog]
-using Trislab.Modules.Chat.Data; // [module:Chat]
-using Trislab.Modules.Chat.Domain; // [module:Chat]
+using Trislab.Modules.SubscriptionsUsage.Contracts;
+using Trislab.Modules.SubscriptionsUsage.Data;
+using Trislab.Modules.SubscriptionsUsage.Domain;
 using Trislab.Modules.Identity.Contracts.Authorization;
 using Trislab.Modules.Identity.Data;
 using Trislab.Modules.Identity.Domain;
 using Trislab.Modules.Multitenancy.Contracts;
 using Trislab.Modules.Multitenancy.Data;
 using Trislab.Modules.Multitenancy.Provisioning;
-using Trislab.Modules.Parties.Contracts.Authorization; // [module:Parties]
-using Trislab.Modules.InvoiceDocuments.Contracts.Authorization; // [module:InvoiceDocuments]
-using Trislab.Modules.Parties.Data; // [module:Parties]
-using Trislab.Modules.Tickets.Contracts.Authorization; // [module:Tickets]
-using Trislab.Modules.Tickets.Contracts.Dtos; // [module:Tickets]
-using Trislab.Modules.Tickets.Data; // [module:Tickets]
-using Trislab.Modules.Tickets.Domain; // [module:Tickets]
+using Trislab.Modules.Parties.Contracts.Authorization;
+using Trislab.Modules.InvoiceDocuments.Contracts.Authorization;
+using Trislab.Modules.Parties.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -92,14 +82,10 @@ internal sealed class DemoSeeder
 
         foreach (var demo in new[] { Trislab, Example })
         {
-            await SeedTenantSubscriptionAsync(demo, cancellationToken).ConfigureAwait(false); // [module:SubscriptionsUsage]
-            await SeedCatalogPlanLimitAsync(demo, cancellationToken).ConfigureAwait(false); // [module:Catalog]
+            await SeedTenantSubscriptionAsync(demo, cancellationToken).ConfigureAwait(false);
             await SeedTenantUsersAsync(demo, cancellationToken).ConfigureAwait(false);
-            await SeedTenantCatalogAsync(demo, cancellationToken).ConfigureAwait(false); // [module:Catalog]
-            await SeedTenantTicketsAsync(demo, cancellationToken).ConfigureAwait(false); // [module:Tickets]
-            await SeedTenantChatAsync(demo, cancellationToken).ConfigureAwait(false); // [module:Chat]
-            await SeedTenantPartiesAsync(demo, cancellationToken).ConfigureAwait(false); // [module:Parties]
-            await SeedTenantInvoiceDocumentsAsync(demo, cancellationToken).ConfigureAwait(false); // [module:InvoiceDocuments]
+            await SeedTenantPartiesAsync(demo, cancellationToken).ConfigureAwait(false);
+            await SeedTenantInvoiceDocumentsAsync(demo, cancellationToken).ConfigureAwait(false);
         }
 
         if (_logger.IsEnabled(LogLevel.Information))
@@ -182,7 +168,6 @@ internal sealed class DemoSeeder
         await tenantDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    // [module:SubscriptionsUsage:begin]
     // ─── Subscription ──────────────────────────────────────────────────
 
     /// <summary>
@@ -278,45 +263,7 @@ internal sealed class DemoSeeder
         await billingDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    // [module:SubscriptionsUsage:end]
 
-    // [module:Catalog:begin]
-    // ─── Plan limits of the sample meter ────────────────────────────────
-
-    /// <summary>The demo limit of catalog products per demo plan: the free plan stops soon, the paid ones later.</summary>
-    private static readonly Dictionary<string, long> CatalogProductLimits = new(StringComparer.Ordinal)
-    {
-        ["free"] = 12,
-        ["pro"] = 50,
-        ["pro-annual"] = 100,
-    };
-
-    /// <summary>
-    /// Gives the demo plans a limit for the Catalog sample's meter (<see cref="CatalogProductsMeter"/>), so the dashboard's
-    /// plan limits show something and a demo tenant can reach its limit. Plans are shared, so the limit is set once per
-    /// plan; a plan that already has a limit for the meter (root changed it) keeps it. Idempotent.
-    /// </summary>
-    private async Task SeedCatalogPlanLimitAsync(DemoTenant demo, CancellationToken cancellationToken)
-    {
-        if (!CatalogProductLimits.TryGetValue(demo.PlanKey, out var limit)) return;
-
-        using var scope = _services.CreateScope();
-        var billingDb = scope.ServiceProvider.GetRequiredService<BillingDbContext>();
-
-        var plan = await billingDb.Plans
-            .FirstOrDefaultAsync(p => p.Key == demo.PlanKey && p.IsActive, cancellationToken)
-            .ConfigureAwait(false);
-        if (plan is null || plan.FindLimit(CatalogProductsMeter.MeterKey) is not null) return;
-
-        plan.SetLimits([.. plan.Limits, new PlanLimit(CatalogProductsMeter.MeterKey, limit, null)]);
-        await billingDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "[demo-seed] plan '{PlanKey}' limited to {Limit} catalog products", plan.Key, limit);
-        }
-    }
-    // [module:Catalog:end]
 
     // ─── Users + roles ─────────────────────────────────────────────────
 
@@ -496,285 +443,6 @@ internal sealed class DemoSeeder
         }
     }
 
-    // [module:Catalog:begin]
-    // ─── Catalog ────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Idempotently seeds the Catalog demo dataset (4 brands / 11 categories /
-    /// 10 products) into the demo tenant. Bails when any catalog row already
-    /// exists for that tenant.
-    /// </summary>
-    private async Task SeedTenantCatalogAsync(DemoTenant demo, CancellationToken cancellationToken)
-    {
-        using var scope = _services.CreateScope();
-        var tenantStore = scope.ServiceProvider.GetRequiredService<IMultiTenantStore<AppTenantInfo, string>>();
-        var tenant = await tenantStore.GetAsync(demo.Id, cancellationToken).ConfigureAwait(false);
-        if (tenant is null) return;
-
-        using var tenantUse = scope.ServiceProvider.GetRequiredService<ITenantAccessor>().Use(tenant);
-
-        var dbContext = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
-        bool alreadySeeded = await dbContext.Brands.AnyAsync(cancellationToken).ConfigureAwait(false)
-            || await dbContext.Categories.AnyAsync(cancellationToken).ConfigureAwait(false)
-            || await dbContext.Products.AnyAsync(cancellationToken).ConfigureAwait(false);
-        if (alreadySeeded) return;
-
-        var brands = CatalogSeedData.BuildBrands();
-        dbContext.Brands.AddRange(brands);
-
-        var (roots, children) = CatalogSeedData.BuildCategories();
-        dbContext.Categories.AddRange(roots);
-        dbContext.Categories.AddRange(children);
-
-        await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        var brandsByName = brands.ToDictionary(b => b.Name, b => b);
-        var categoriesByName = roots.Concat(children).ToDictionary(c => c.Name, c => c);
-        var products = CatalogSeedData.BuildProducts(brandsByName, categoriesByName);
-        dbContext.Products.AddRange(products);
-        await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "[demo-seed] [{Tenant}] seeded {BrandCount} brands, {CategoryCount} categories, {ProductCount} products",
-                tenant.Id, brands.Count, roots.Count + children.Count, products.Count);
-        }
-    }
-
-    // [module:Catalog:end]
-    // [module:Tickets:begin]
-    // ─── Tickets ────────────────────────────────────────────────────────
-
-    private async Task SeedTenantTicketsAsync(DemoTenant demo, CancellationToken cancellationToken)
-    {
-        using var scope = _services.CreateScope();
-        var tenantStore = scope.ServiceProvider.GetRequiredService<IMultiTenantStore<AppTenantInfo, string>>();
-        var tenant = await tenantStore.GetAsync(demo.Id, cancellationToken).ConfigureAwait(false);
-        if (tenant is null) return;
-
-        using var tenantUse = scope.ServiceProvider.GetRequiredService<ITenantAccessor>().Use(tenant);
-
-        var dbContext = scope.ServiceProvider.GetRequiredService<TicketsDbContext>();
-        if (await dbContext.Tickets.AnyAsync(cancellationToken).ConfigureAwait(false))
-        {
-            return;
-        }
-
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<TrislabUser>>();
-        var usersByEmail = await userManager.Users
-            .ToDictionaryAsync(u => u.Email!, u => Guid.Parse(u.Id), cancellationToken)
-            .ConfigureAwait(false);
-
-        Guid? UserId(string email) =>
-            usersByEmail.TryGetValue(email, out var id) ? id : null;
-
-        IReadOnlyList<TicketScenario> scenarios;
-        if (demo.Id == Trislab.Id) scenarios = TrislabTicketScenarios(UserId);
-        else if (demo.Id == Example.Id) scenarios = ExampleTicketScenarios(UserId);
-        else scenarios = [];
-
-        int number = 1;
-        foreach (var scenario in scenarios)
-        {
-            if (scenario.ReporterUserId is null) continue;
-
-            var ticket = Ticket.Create(
-                number: $"TK-{number.ToString(CultureInfo.InvariantCulture)}",
-                title: scenario.Title,
-                description: scenario.Description,
-                priority: scenario.Priority,
-                reporterUserId: scenario.ReporterUserId.Value,
-                assignedToUserId: scenario.AssignedToUserId);
-
-            foreach (var (authorUserId, body) in scenario.Comments)
-            {
-                if (authorUserId is null) continue;
-                ticket.AddComment(authorUserId.Value, body);
-            }
-
-            if (scenario.Resolve)
-            {
-                ticket.Resolve(scenario.ResolutionNote);
-            }
-
-            dbContext.Tickets.Add(ticket);
-            number++;
-        }
-
-        await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "[demo-seed] [{Tenant}] seeded {Count} demo ticket(s)",
-                tenant.Id, number - 1);
-        }
-    }
-
-    // [module:Tickets:end]
-    // [module:Chat:begin]
-    // ─── Chat ───────────────────────────────────────────────────────────
-
-    private async Task SeedTenantChatAsync(DemoTenant demo, CancellationToken cancellationToken)
-    {
-        using var scope = _services.CreateScope();
-        var tenantStore = scope.ServiceProvider.GetRequiredService<IMultiTenantStore<AppTenantInfo, string>>();
-        var tenant = await tenantStore.GetAsync(demo.Id, cancellationToken).ConfigureAwait(false);
-        if (tenant is null) return;
-
-        using var tenantUse = scope.ServiceProvider.GetRequiredService<ITenantAccessor>().Use(tenant);
-
-        var dbContext = scope.ServiceProvider.GetRequiredService<ChatDbContext>();
-        if (await dbContext.Channels.AnyAsync(cancellationToken).ConfigureAwait(false))
-        {
-            return;
-        }
-
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<TrislabUser>>();
-        var usersByEmail = await userManager.Users
-            .ToDictionaryAsync(u => u.Email!, u => u.Id, cancellationToken)
-            .ConfigureAwait(false);
-
-        string? UserId(string email) =>
-            usersByEmail.TryGetValue(email, out var id) ? id : null;
-
-        int channelCount = 0;
-        int messageCount = 0;
-
-        if (demo.Id == Trislab.Id)
-        {
-            var general = await SeedChannelAsync(
-                dbContext,
-                creator: UserId("admin@trislab.com"),
-                name: "general",
-                description: "Company-wide announcements and watercooler chatter.",
-                isPrivate: false,
-                additionalMembers: usersByEmail.Values
-                    .Where(id => id != UserId("admin@trislab.com"))
-                    .ToList(),
-                messages:
-                [
-                    (UserId("admin@trislab.com"), "Welcome to Trislab! 👋 This channel is for company-wide announcements."),
-                    (UserId("manager@trislab.com"), "Glad to have everyone here. Standups Mondays 10am sharp."),
-                    (UserId("user@trislab.com"), "👋"),
-                    (UserId("developer@trislab.com"), "Coffee chat in 10?"),
-                ],
-                cancellationToken);
-            if (general is not null) { channelCount++; messageCount += 4; }
-
-            var engineering = await SeedChannelAsync(
-                dbContext,
-                creator: UserId("manager@trislab.com"),
-                name: "engineering",
-                description: "Eng-only. Tickets, deploys, post-mortems.",
-                isPrivate: true,
-                additionalMembers: [UserId("user@trislab.com"), UserId("developer@trislab.com"), UserId("designer@trislab.com")],
-                messages:
-                [
-                    (UserId("manager@trislab.com"), "What's everyone shipping this week?"),
-                    (UserId("user@trislab.com"), "Login redesign — code review out tomorrow."),
-                    (UserId("developer@trislab.com"), "Mobile hydration fix, then a perf pass on /reports."),
-                ],
-                cancellationToken);
-            if (engineering is not null) { channelCount++; messageCount += 3; }
-
-            var random = await SeedChannelAsync(
-                dbContext,
-                creator: UserId("admin@trislab.com"),
-                name: "random",
-                description: "Off-topic. Memes, weekend plans, dog photos.",
-                isPrivate: false,
-                additionalMembers: usersByEmail.Values
-                    .Where(id => id != UserId("admin@trislab.com"))
-                    .ToList(),
-                messages:
-                [
-                    (UserId("finance@trislab.com"), "Anyone tried the new ramen place on 5th?"),
-                    (UserId("hr@trislab.com"), "Two thumbs up. The tonkotsu is worth the wait."),
-                ],
-                cancellationToken);
-            if (random is not null) { channelCount++; messageCount += 2; }
-
-            // DM between alice + bob
-            var aliceId = UserId("user@trislab.com");
-            var bobId = UserId("developer@trislab.com");
-            if (aliceId is not null && bobId is not null)
-            {
-                var dm = ChatChannel.CreateDirect(aliceId, bobId);
-                dbContext.Channels.Add(dm);
-                await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-                dbContext.Messages.Add(Message.Create(dm.Id, aliceId, "hey, got a sec for the hydration thing?"));
-                dbContext.Messages.Add(Message.Create(dm.Id, bobId,   "yeah, throw me a repro and i'll look in the morning"));
-                await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-                channelCount++; messageCount += 2;
-            }
-        }
-        else if (demo.Id == Example.Id)
-        {
-            var general = await SeedChannelAsync(
-                dbContext,
-                creator: UserId("admin@example.com"),
-                name: "general",
-                description: "Company-wide channel.",
-                isPrivate: false,
-                additionalMembers: [UserId("user@example.com")],
-                messages:
-                [
-                    (UserId("admin@example.com"), "Welcome to Example. Ping me here if you need anything."),
-                ],
-                cancellationToken);
-            if (general is not null) { channelCount++; messageCount += 1; }
-        }
-
-        if (_logger.IsEnabled(LogLevel.Information) && channelCount > 0)
-        {
-            _logger.LogInformation(
-                "[demo-seed] [{Tenant}] seeded {Channels} chat channel(s) and {Messages} message(s)",
-                tenant.Id, channelCount, messageCount);
-        }
-    }
-
-    private static async Task<ChatChannel?> SeedChannelAsync(
-        ChatDbContext dbContext,
-        string? creator,
-        string name,
-        string description,
-        bool isPrivate,
-        IReadOnlyList<string?> additionalMembers,
-        IReadOnlyList<(string? AuthorUserId, string Body)> messages,
-        CancellationToken cancellationToken)
-    {
-        if (creator is null) return null;
-
-        var channel = ChatChannel.CreateChannel(name, description, isPrivate, creator);
-        foreach (var memberId in additionalMembers.Where(m => m is not null && m != creator).Distinct())
-        {
-            try
-            {
-                channel.AddMember(memberId!, addedByUserId: creator);
-            }
-            catch (InvalidOperationException)
-            {
-                // "User already a member" — defensive against duplicate ids in the list.
-            }
-        }
-        dbContext.Channels.Add(channel);
-        await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        foreach (var (authorUserId, body) in messages)
-        {
-            if (authorUserId is null) continue;
-            dbContext.Messages.Add(Message.Create(channel.Id, authorUserId, body));
-        }
-        await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        return channel;
-    }
-
-    // [module:Chat:end]
-    // [module:Parties:begin]
     // ─── Parties ───────────────────────────────────────────────────
 
     /// <summary>
@@ -799,8 +467,6 @@ internal sealed class DemoSeeder
         }
     }
 
-    // [module:Parties:end]
-    // [module:InvoiceDocuments:begin]
     // ─── InvoiceDocuments ──────────────────────────────────────────
 
     /// <summary>
@@ -827,7 +493,6 @@ internal sealed class DemoSeeder
         }
     }
 
-    // [module:InvoiceDocuments:end]
     // ─── Demo content shapes ───────────────────────────────────────────
 
     internal sealed record DemoTenant(string Id, string Name, string AdminEmail, string Issuer, string PlanKey);
@@ -838,18 +503,6 @@ internal sealed class DemoSeeder
         string LastName,
         IReadOnlyList<string> Roles);
     internal sealed record DemoRole(string Name, string Description, IReadOnlyList<string> Permissions);
-    // [module:Tickets:begin]
-    private sealed record TicketScenario(
-        string Title,
-        string? Description,
-        TicketPriority Priority,
-        Guid? ReporterUserId,
-        Guid? AssignedToUserId,
-        IReadOnlyList<(Guid? AuthorUserId, string Body)> Comments,
-        bool Resolve,
-        string? ResolutionNote);
-
-    // [module:Tickets:end]
     // The root tenant has one user, its administrator (MultitenancyConstants.Root.EmailAddress), whom the
     // framework seeds; the demo seed only realigns that administrator's password.
     private static IReadOnlyList<DemoUser> BuildRootUsers() => [];
@@ -891,30 +544,14 @@ internal sealed class DemoSeeder
                 IdentityPermissions.Sessions.View,
                 IdentityPermissions.Sessions.Revoke,
                 IdentityPermissions.Groups.View,
-                CatalogPermissions.Brands.View, // [module:Catalog]
-                CatalogPermissions.Brands.Create, // [module:Catalog]
-                CatalogPermissions.Brands.Update, // [module:Catalog]
-                CatalogPermissions.Brands.Delete, // [module:Catalog]
-                CatalogPermissions.Categories.View, // [module:Catalog]
-                CatalogPermissions.Categories.Create, // [module:Catalog]
-                CatalogPermissions.Categories.Update, // [module:Catalog]
-                CatalogPermissions.Categories.Delete, // [module:Catalog]
-                CatalogPermissions.Products.View, // [module:Catalog]
-                CatalogPermissions.Products.Create, // [module:Catalog]
-                CatalogPermissions.Products.Update, // [module:Catalog]
-                CatalogPermissions.Products.Delete, // [module:Catalog]
-                TicketsPermissions.Tickets.View, // [module:Tickets]
-                TicketsPermissions.Tickets.Create, // [module:Tickets]
-                TicketsPermissions.Tickets.Update, // [module:Tickets]
-                TicketsPermissions.Tickets.Delete, // [module:Tickets]
-                PartiesPermissions.Parties.View, // [module:Parties]
-                PartiesPermissions.Parties.Create, // [module:Parties]
-                PartiesPermissions.Parties.Update, // [module:Parties]
-                PartiesPermissions.Parties.Delete, // [module:Parties]
-                PartiesPermissions.Parties.Contact, // [module:Parties]
-                InvoiceDocumentsPermissions.Customers.View, // [module:InvoiceDocuments]
-                InvoiceDocumentsPermissions.Items.View, // [module:InvoiceDocuments]
-                InvoiceDocumentsPermissions.Documents.View, // [module:InvoiceDocuments]
+                PartiesPermissions.Parties.View,
+                PartiesPermissions.Parties.Create,
+                PartiesPermissions.Parties.Update,
+                PartiesPermissions.Parties.Delete,
+                PartiesPermissions.Parties.Contact,
+                InvoiceDocumentsPermissions.Customers.View,
+                InvoiceDocumentsPermissions.Items.View,
+                InvoiceDocumentsPermissions.Documents.View,
             ]),
 
         new(
@@ -925,98 +562,7 @@ internal sealed class DemoSeeder
                 IdentityPermissions.UserRoles.View,
                 IdentityPermissions.Sessions.View,
                 IdentityPermissions.Sessions.Revoke,
-                TicketsPermissions.Tickets.View, // [module:Tickets]
-                TicketsPermissions.Tickets.Create, // [module:Tickets]
-                TicketsPermissions.Tickets.Update, // [module:Tickets]
             ]),
     ];
 
-    // [module:Tickets:begin]
-    private static IReadOnlyList<TicketScenario> TrislabTicketScenarios(Func<string, Guid?> uid) =>
-    [
-        new("Login button broken on mobile",
-            "Tapping login on iOS Safari does nothing on first tap. Have to double-tap.",
-            TicketPriority.High,
-            uid("user@trislab.com"),
-            uid("support@trislab.com"),
-            [
-                (uid("support@trislab.com"),
-                 "Confirmed on iPhone 15 Safari. Looks like a hydration race on the auth button. Looking now."),
-            ],
-            Resolve: false,
-            ResolutionNote: null),
-
-        new("Add dark mode to the dashboard",
-            "Several customers have asked. Let's match the system preference by default.",
-            TicketPriority.Medium,
-            uid("developer@trislab.com"),
-            uid("manager@trislab.com"),
-            [],
-            Resolve: false,
-            ResolutionNote: null),
-
-        new("Slow page load on /reports",
-            "Initial render takes 6-8s with the full quarter view. Need to chunk the query or add a loader.",
-            TicketPriority.High,
-            uid("designer@trislab.com"),
-            uid("manager@trislab.com"),
-            [
-                (uid("manager@trislab.com"), "Profiling now — the join against audits is the culprit."),
-                (uid("designer@trislab.com"),   "Thanks. Let me know if you need a repro account."),
-            ],
-            Resolve: false,
-            ResolutionNote: null),
-
-        new("Update copyright year in footer",
-            "Footer still says © 2024. Tiny fix, just flagging.",
-            TicketPriority.Low,
-            uid("tester@trislab.com"),
-            uid("support@trislab.com"),
-            [],
-            Resolve: true,
-            ResolutionNote: "Bumped to 2026 and added a year() helper so we don't have to chase it again."),
-
-        new("Email notifications missing tenant logo",
-            "Notification emails render the default placeholder instead of the tenant brand mark.",
-            TicketPriority.Medium,
-            uid("sales@trislab.com"),
-            uid("manager@trislab.com"),
-            [
-                (uid("manager@trislab.com"),
-                 "Template was hardcoded to /assets/default.png — switched to tenant.theme.logoUrl."),
-            ],
-            Resolve: true,
-            ResolutionNote: "Released in 1.4.2. Verified across trislab and example."),
-
-        new("Onboarding survey wording feels stiff",
-            "Step 3 copy is robotic. Could we soften it?",
-            TicketPriority.Low,
-            uid("marketing@trislab.com"),
-            null,
-            [],
-            Resolve: false,
-            ResolutionNote: null),
-    ];
-
-    private static IReadOnlyList<TicketScenario> ExampleTicketScenarios(Func<string, Guid?> uid) =>
-    [
-        new("Need help wiring our Salesforce integration",
-            "We're trying to set up the inbound webhook but it keeps returning 401. Maybe a tenant header thing?",
-            TicketPriority.Medium,
-            uid("user@example.com"),
-            null,
-            [],
-            Resolve: false,
-            ResolutionNote: null),
-
-        new("Export to CSV truncates long descriptions",
-            "Product descriptions over ~500 chars get cut off in the CSV download.",
-            TicketPriority.Low,
-            uid("user@example.com"),
-            null,
-            [],
-            Resolve: false,
-            ResolutionNote: null),
-    ];
-    // [module:Tickets:end]
 }

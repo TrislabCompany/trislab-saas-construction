@@ -6,12 +6,12 @@ How this repository uses the packages of `tl-framework`. The framework's own pag
 
 | Kind | Packages | Where |
 | --- | --- | --- |
-| NuGet, building blocks | `Trislab.Framework.*` (Core, Shared, Web, Persistence, Tenancy, Eventing, Storage, …) | `src/Host/*`, `src/Samples/*` |
-| NuGet, modules | `Trislab.Modules.<Name>` and `Trislab.Modules.<Name>.Contracts` for Identity, Multitenancy, Auditing, Files, SubscriptionsUsage, Notifications and Webhooks | `src/Host/App.Api`, `src/Host/App.DbMigrator`, the samples |
+| NuGet, building blocks | `Trislab.Framework.*` (Core, Shared, Web, Persistence, Tenancy, Eventing, Storage, …) | `src/Host/*` |
+| NuGet, modules | `Trislab.Modules.<Name>` and `Trislab.Modules.<Name>.Contracts` for Identity, Multitenancy, Auditing, Files, SubscriptionsUsage, Notifications and Webhooks | `src/Host/App.Api`, `src/Host/App.DbMigrator` |
 | NuGet, tests | `Trislab.Framework.Testing` (the settings manifest and its checks, [configuration.md](configuration.md#7-the-settings-manifest)) | `src/Tests/Integration.Tests` only |
 | npm | `@trislabcompany/framework-ui` (i18n, the language switch, formatting by language, the Turnstile widget) | `clients/admin`, `clients/dashboard` |
 
-A project reference to a framework module is a package reference here, so the host and the samples use the framework as a product does. Migrations ship inside each module's package, and the migrator finds them there.
+A project reference to a framework module is a package reference here, so the host uses the framework as a product does. Migrations ship inside each module's package, and the migrator finds them there.
 
 ## 2. One version
 

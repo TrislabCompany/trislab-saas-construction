@@ -23,8 +23,8 @@ public sealed partial class LocalizedKeyReferenceTests
 {
     private const string SharedCatalog = nameof(SharedResources);
 
-    // The starter scans only the code it owns (the host and the samples). The framework's own keys
-    // are checked in tl-framework, against its own source; a sample's key into a framework catalog
+    // This scans only the code the product owns (the host and its modules). The framework's own keys
+    // are checked in tl-framework, against its own source; a module's key into a framework catalog
     // (SharedResources, IdentityResources) is still checked here, against the packaged catalog.
     private static readonly string[] NonLiteralKeySites = [];
 
@@ -39,11 +39,9 @@ public sealed partial class LocalizedKeyReferenceTests
             scan.IndexerCalls(path, source);
         }
 
-        // A pattern that stops matching would leave this test asserting nothing, and green. The
-        // floor sits well under today's count (about 100) so routine deletions still pass. The
-        // samples hold no MessageKey wrappers and few localizer["..."] calls, so only the
-        // .Localized(...) scan has a floor.
-        scan.FactoryCallCount.ShouldBeGreaterThan(50, "the .Localized(...) scan found too few calls; the pattern probably broke");
+        // The host and a product's first modules hold no .Localized(...) calls yet, so there is no floor
+        // on the scan. Once the product has some, add a floor under today's count so that a broken
+        // pattern cannot leave this test asserting nothing.
 
         scan.NonLiteral.Distinct().Order(StringComparer.Ordinal).ToArray().ShouldBe(
             NonLiteralKeySites,
@@ -181,11 +179,13 @@ public sealed partial class LocalizedKeyReferenceTests
     private static IEnumerable<(string Path, string Source)> SourceFiles()
     {
         var root = ModuleArchitectureTestsFixture.SolutionRoot;
-        return new[] { "Host", "Samples" }
-            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, "src", folder), "*.cs", SearchOption.AllDirectories))
+        return new[] { "Host", "Modules" }
+            .Select(folder => Path.Combine(root, "src", folder))
+            .Where(Directory.Exists) // a product without modules of its own has no src/Modules
+            .SelectMany(folder => Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
             .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
             .Where(relative => !relative.Contains("/bin/", StringComparison.Ordinal) && !relative.Contains("/obj/", StringComparison.Ordinal))
-            .Where(relative => !relative.Contains(".Tests/", StringComparison.Ordinal)) // the samples keep their tests beside them
+            .Where(relative => !relative.Contains(".Tests/", StringComparison.Ordinal)) // a module keeps its tests beside it
             .Select(relative => (relative, File.ReadAllText(Path.Combine(root, relative))));
     }
 

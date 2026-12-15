@@ -53,7 +53,7 @@ The product uses the shared UI package `framework-ui` (shell, components, design
 | Project schedule; construction site and log; book of measured quantities; invoicing; scheduler and subcontractors; fleet and tools (P1) | **This product**; invoices on framework `invoice-documents`. Employees, invoicing and assets get their data model agreed before their build |
 | Audit of corrections, events and the outbox, logs and traces, rate limits | Framework: Auditing, background jobs and outbox, observability, rate limiting |
 
-Template modules: keep Multitenancy, Identity, Auditing, Files, Notifications and Webhooks. Billing is replaced by `subscriptions-usage` and `invoice-documents` from the framework. Delete the sample modules Catalog, Tickets and Chat, with their pages, API calls, menu entries and demo data. (The product's own chat is a later, P1 module and is not built from the sample.)
+Starter modules: keep Identity, Multitenancy and Auditing (always kept) and Files, Notifications, Webhooks, Parties, InvoiceDocuments, SubscriptionsUsage and Translations. The repository is set up with `init-repo-setup` on local port block 2 (ports 20200 to 20299). Billing is replaced by `subscriptions-usage` and `invoice-documents` from the framework. Delete the sample modules Catalog, Tickets and Chat, with their pages, API calls, menu entries and demo data. (The product's own chat is a later, P1 module and is not built from the sample.)
 
 ### Data model
 

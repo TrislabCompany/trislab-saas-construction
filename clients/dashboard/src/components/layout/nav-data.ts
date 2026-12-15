@@ -2,20 +2,15 @@ import {
   Activity,
   CreditCard,
   FolderOpen,
-  FolderTree, // [module:Catalog]
   HeartPulse,
   KeyRound,
   LayoutDashboard,
-  MessageCircle, // [module:Chat]
-  Package, // [module:Catalog]
-  Contact, // [module:Parties]
-  FileText, // [module:InvoiceDocuments]
+  Contact,
+  FileText,
   Receipt,
   ScrollText,
   Settings,
   ShieldCheck,
-  Tags, // [module:Catalog]
-  Ticket, // [module:Tickets]
   Trash2,
   Users,
   UsersRound,
@@ -64,7 +59,6 @@ export const topNavTop: NavSpec[] = [
   // Each gate mirrors the permission the page's primary list endpoint enforces
   // server-side (Chat → channels list, Files → /files/mine). Same convention
   // as trash-permissions.ts: if the endpoint's permission changes, mirror it.
-  { to: "/chat", labelKey: "nav.chat", icon: MessageCircle, perm: "Permissions.Chat.Channels.View" }, // [module:Chat]
   { to: "/files", labelKey: "nav.myFiles", icon: FolderOpen, perm: "Permissions.Files.Upload" },
 ];
 
@@ -86,29 +80,6 @@ export const sections: NavSection[] = [
       { to: "/invoices", labelKey: "nav.invoices", icon: Receipt, perm: "Permissions.Billing.View" },
     ],
   },
-  // [module:Catalog:begin]
-  {
-    id: "catalog",
-    captionKey: "nav.section.catalog",
-    icon: Package,
-    items: [
-      { to: "/catalog/products", labelKey: "nav.products", icon: Package, perm: "Permissions.Catalog.Products.View" },
-      { to: "/catalog/brands", labelKey: "nav.brands", icon: Tags, perm: "Permissions.Catalog.Brands.View" },
-      { to: "/catalog/categories", labelKey: "nav.categories", icon: FolderTree, perm: "Permissions.Catalog.Categories.View" },
-    ],
-  },
-  // [module:Catalog:end]
-  // [module:Tickets:begin]
-  {
-    id: "helpdesk",
-    captionKey: "nav.section.helpdesk",
-    icon: Ticket,
-    items: [
-      { to: "/tickets", labelKey: "nav.tickets", icon: Ticket, perm: "Permissions.Tickets.View" },
-    ],
-  },
-  // [module:Tickets:end]
-  // [module:Parties:begin]
   {
     id: "parties",
     captionKey: "nav.section.parties",
@@ -117,8 +88,6 @@ export const sections: NavSection[] = [
       { to: "/parties", labelKey: "nav.parties", icon: Contact, perm: "Permissions.Parties.Parties.View" },
     ],
   },
-  // [module:Parties:end]
-  // [module:InvoiceDocuments:begin]
   {
     id: "invoicing",
     captionKey: "nav.section.invoicing",
@@ -127,7 +96,6 @@ export const sections: NavSection[] = [
       { to: "/invoicing", labelKey: "nav.invoicing", icon: FileText, perm: "Permissions.InvoiceDocuments.Documents.View" },
     ],
   },
-  // [module:InvoiceDocuments:end]
   {
     id: "identity",
     captionKey: "nav.section.identity",

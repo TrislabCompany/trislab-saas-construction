@@ -39,9 +39,6 @@ public class HostArchitectureTests
         {
             "Trislab.Modules.Auditing.Features",
             "Trislab.Modules.Auditing.Data",
-            "Trislab.Modules.Chat.Features",
-            "Trislab.Modules.Chat.Data",
-            "Trislab.Modules.Chat.Domain",
             "Trislab.Modules.Identity.Features",
             "Trislab.Modules.Identity.Data",
             "Trislab.Modules.Multitenancy.Features",

@@ -22,7 +22,7 @@ behind stays on the disk of everyone who works here.
   project, a stage or an image.
 - A one-off image (a smoke test, a trial build) is tagged `tl-tmp-<topic>`, or built with
   `docker compose -p tl-tmp-<topic> build` so its images are named `tl-tmp-<topic>-*`. Remove it with `docker rmi` when
-  the task ends. Never build a one-off image under the app's own names (`tl-product-saas-*`): they belong to the copy
+  the task ends. Never build a one-off image under the app's own names (`construction-*`): they belong to the copy
   the user runs.
 
 - The runtime image is `aspnet:...-chiseled`: no ICU. Every host under `src/Host` therefore runs with `InvariantGlobalization`
@@ -36,7 +36,7 @@ behind stays on the disk of everyone who works here.
 - Start the local infrastructure with the AppHost (`dotnet run --project src/Host/App.AppHost`) or the compose project,
   never with a plain `docker run`.
 - The AppHost's persistent containers have fixed names with the product's name, the `name:` of `docker-compose.yml`
-  (`tl-product-saas-postgres`, `-redis`, `-storage`, `-pgadmin`, `-redis-insight`; `AppHost.cs`), and the compose
+  (`construction-postgres`, `-redis`, `-storage`, `-pgadmin`, `-redis-insight`; `AppHost.cs`), and the compose
   project label, so Docker Desktop groups them with the product; `docker compose down` leaves them. The main clone and
   every worktree reuse the same containers, volumes and ports (`ports.json`), so one AppHost of a product runs at a
   time: stop the one that runs before you start another.
@@ -45,8 +45,8 @@ behind stays on the disk of everyone who works here.
 
 ## Volumes
 
-- Named volumes hold the local data: `tl-product-saas-postgres-data`, `-redis-data` and `-storage-data` (the AppHost), and
-  `tl-product-saas_postgres` and `tl-product-saas_storage` (compose). Delete one, drop its database, or run
+- Named volumes hold the local data: `construction-postgres-data`, `-redis-data` and `-storage-data` (the AppHost), and
+  `construction_postgres` and `construction_storage` (compose). Delete one, drop its database, or run
   `docker compose down -v`, only when the user asks for it.
 
 ## Cleaning up

@@ -4,8 +4,8 @@
 #
 # It starts a throw-away Postgres, runs the real migrator (`apply --seed`, then `seed-demo`), starts the
 # real API, waits for /readyz, signs in as the demo admin of two tenants and reads the demo data of the
-# samples Catalog and Tickets, so a broken migration, a missing seed or a module that does not start
-# fails here. A product that removed a sample has the matching check removed by init-repo-setup.
+# demo users of the modules, so a broken migration, a missing seed or a module that does not start
+# fails here.
 #
 #   bash scripts/smoke-test.sh        # needs Docker, the .NET SDK, Node and, for the packages, PACKAGES_TOKEN
 #
@@ -93,20 +93,18 @@ done
 
 trislab_token=$(token_of trislab admin@trislab.com '123qweASD1qasw2#ED')
 auth=(-H "Authorization: Bearer $trislab_token" -H "tenant: trislab")
-get "${auth[@]}" "$base/api/v1/catalog/products?pageNumber=1&pageSize=5" && grep -qi '"totalCount": *[1-9]' "$body" || fail "no demo products in the Catalog of trislab" # [module:Catalog]
-get "${auth[@]}" "$base/api/v1/tickets?pageNumber=1&pageSize=5" && grep -qi '"totalCount": *[1-9]' "$body" || fail "no demo tickets of trislab" # [module:Tickets]
 
-get "${auth[@]}" "$base/api/v1/parties?pageNumber=1&pageSize=5" && grep -qi '"totalCount": *[1-9]' "$body" || fail "no demo parties of trislab" # [module:Parties]
+get "${auth[@]}" "$base/api/v1/parties?pageNumber=1&pageSize=5" && grep -qi '"totalCount": *[1-9]' "$body" || fail "no demo parties of trislab"
 
-# Each demo tenant has its own five invoice documents and its own issuer, and a paid invoice prints as a PDF. # [module:InvoiceDocuments]
-for who in "trislab Trislab admin@trislab.com" "example Example admin@example.com"; do # [module:InvoiceDocuments]
-  set -- $who # [module:InvoiceDocuments]
-  invoice_auth=(-H "Authorization: Bearer $(token_of "$1" "$3" '123qweASD1qasw2#ED')" -H "tenant: $1") # [module:InvoiceDocuments]
-  get "${invoice_auth[@]}" "$base/api/v1/invoice-documents/documents?pageNumber=1&pageSize=20" && grep -qi '"totalCount": *5' "$body" || fail "the demo invoice documents of $1 are not the five of its own" # [module:InvoiceDocuments]
-  get "${invoice_auth[@]}" "$base/api/v1/invoice-documents/settings/issuer" && grep -q "\"name\": *\"$2 d.o.o.\"" "$body" || fail "the invoice issuer of $1 is not its own" # [module:InvoiceDocuments]
-  invoice_id=$(curl -fsS "${invoice_auth[@]}" "$base/api/v1/invoice-documents/documents?type=Invoice&status=Paid&pageNumber=1&pageSize=1" | sed -n 's/.*"id": *"\([0-9a-f-]*\)".*/\1/p' | head -n 1) # [module:InvoiceDocuments]
-  [ -n "$invoice_id" ] || fail "$1 has no paid demo invoice" # [module:InvoiceDocuments]
-  get "${invoice_auth[@]}" "$base/api/v1/invoice-documents/documents/$invoice_id/pdf" && head -c 4 "$body" | grep -q '%PDF' || fail "the demo invoice of $1 does not print as a PDF" # [module:InvoiceDocuments]
-done # [module:InvoiceDocuments]
+# Each demo tenant has its own five invoice documents and its own issuer, and a paid invoice prints as a PDF.
+for who in "trislab Trislab admin@trislab.com" "example Example admin@example.com"; do
+  set -- $who
+  invoice_auth=(-H "Authorization: Bearer $(token_of "$1" "$3" '123qweASD1qasw2#ED')" -H "tenant: $1")
+  get "${invoice_auth[@]}" "$base/api/v1/invoice-documents/documents?pageNumber=1&pageSize=20" && grep -qi '"totalCount": *5' "$body" || fail "the demo invoice documents of $1 are not the five of its own"
+  get "${invoice_auth[@]}" "$base/api/v1/invoice-documents/settings/issuer" && grep -q "\"name\": *\"$2 d.o.o.\"" "$body" || fail "the invoice issuer of $1 is not its own"
+  invoice_id=$(curl -fsS "${invoice_auth[@]}" "$base/api/v1/invoice-documents/documents?type=Invoice&status=Paid&pageNumber=1&pageSize=1" | sed -n 's/.*"id": *"\([0-9a-f-]*\)".*/\1/p' | head -n 1)
+  [ -n "$invoice_id" ] || fail "$1 has no paid demo invoice"
+  get "${invoice_auth[@]}" "$base/api/v1/invoice-documents/documents/$invoice_id/pdf" && head -c 4 "$body" | grep -q '%PDF' || fail "the demo invoice of $1 does not print as a PDF"
+done
 
 echo "smoke-test: OK (migrated, seeded and started in multi-tenant mode)"

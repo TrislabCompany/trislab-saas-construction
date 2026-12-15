@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { useCommandPalette } from "@/components/command-palette/command-palette-context";
 import { MobileNavTrigger } from "@/components/layout/mobile-nav";
-import { ChatUnreadBadge } from "@/components/notifications/chat-unread-badge"; // [module:Chat]
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Button } from "@/components/ui/button";
 import {
@@ -389,11 +388,6 @@ export function Topbar() {
         </kbd>
       </button>
 
-      {/* [module:Chat:begin] */}
-      {/* Chat unread badge — sums unreadCount across the user's channels.
-          Brand-primary chip to distinguish from the destructive-red bell. */}
-      <ChatUnreadBadge />
-      {/* [module:Chat:end] */}
 
       {/* Notification bell — bell badge + dropdown inbox. */}
       <NotificationBell />

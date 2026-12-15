@@ -20,7 +20,7 @@ list-pending    Print pending migrations without applying anything.
 The image runs `apply --seed`. Locally:
 
 ```sh
-DATABASE_URL=postgresql://app:app@localhost:20122/trislab_saas dotnet run --project src/Host/App.DbMigrator -- apply --seed
+DATABASE_URL=postgresql://app:app@localhost:20222/trislab_construction dotnet run --project src/Host/App.DbMigrator -- apply --seed
 ```
 
 ## Concurrency

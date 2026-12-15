@@ -4,35 +4,11 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FileText,
-  FolderTree, // [module:Catalog]
-  Package, // [module:Catalog]
   RotateCcw,
-  Tags, // [module:Catalog]
-  Ticket, // [module:Tickets]
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-// [module:Catalog:begin]
-import {
-  listTrashedBrands,
-  listTrashedCategories,
-  listTrashedProducts,
-  restoreBrand,
-  restoreCategory,
-  restoreProduct,
-  type BrandDto,
-  type CategoryDto,
-  type ProductDto,
-} from "@/api/catalog";
-// [module:Catalog:end]
 import type { PagedResponse } from "@/api/paged";
-// [module:Tickets:begin]
-import {
-  listTrashedTickets,
-  restoreTicket,
-  type TicketDto,
-} from "@/api/tickets";
-// [module:Tickets:end]
 import {
   listTrashedFiles,
   restoreFile,
@@ -81,10 +57,6 @@ const TABS: ReadonlyArray<{
   /** Permission gating this tab — mirrors what its trash endpoint enforces. */
   perm: string;
 }> = [
-  { key: "products", icon: Package, perm: TRASH_TAB_PERMISSIONS.products }, // [module:Catalog]
-  { key: "brands", icon: Tags, perm: TRASH_TAB_PERMISSIONS.brands }, // [module:Catalog]
-  { key: "categories", icon: FolderTree, perm: TRASH_TAB_PERMISSIONS.categories }, // [module:Catalog]
-  { key: "tickets", icon: Ticket, perm: TRASH_TAB_PERMISSIONS.tickets }, // [module:Tickets]
   { key: "files", icon: FileText, perm: TRASH_TAB_PERMISSIONS.files },
 ];
 
@@ -164,22 +136,6 @@ export function TrashPage() {
       </nav>
 
       {/* Active panel */}
-      {/* [module:Catalog:begin] */}
-      {activeTab === "products" && (
-        <ProductsTab pageNumber={pageNumber} setPageNumber={setPageNumber} />
-      )}
-      {activeTab === "brands" && (
-        <BrandsTab pageNumber={pageNumber} setPageNumber={setPageNumber} />
-      )}
-      {activeTab === "categories" && (
-        <CategoriesTab pageNumber={pageNumber} setPageNumber={setPageNumber} />
-      )}
-      {/* [module:Catalog:end] */}
-      {/* [module:Tickets:begin] */}
-      {activeTab === "tickets" && (
-        <TicketsTab pageNumber={pageNumber} setPageNumber={setPageNumber} />
-      )}
-      {/* [module:Tickets:end] */}
       {activeTab === "files" && (
         <FilesTab pageNumber={pageNumber} setPageNumber={setPageNumber} />
       )}
@@ -193,175 +149,7 @@ export function TrashPage() {
 //  Per-resource tabs (each owns its own query + restore mutation)
 // ───────────────────────────────────────────────────────────────────────
 
-// [module:Catalog:begin]
-function ProductsTab({
-  pageNumber,
-  setPageNumber,
-}: {
-  pageNumber: number;
-  setPageNumber: (n: number) => void;
-}) {
-  const { t } = useTranslation("system");
-  const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: ["trash", "products", pageNumber],
-    queryFn: () => listTrashedProducts(pageNumber, PAGE_SIZE),
-  });
-  const restore = useMutation({
-    mutationFn: (id: string) => restoreProduct(id),
-    onSuccess: () => {
-      toast.success(t("trash.toast.products"));
-      void queryClient.invalidateQueries({ queryKey: ["trash", "products"] });
-      void queryClient.invalidateQueries({ queryKey: ["catalog", "products"] });
-    },
-    onError: (e) => toast.error(describe(e)),
-  });
-  return (
-    <TrashShell
-      tabKey="products"
-      query={query}
-      pageNumber={pageNumber}
-      setPageNumber={setPageNumber}
-      mapRow={(p: ProductDto) => ({
-        id: p.id,
-        title: p.name,
-        subtitle: `SKU ${p.sku}`,
-        deletedOnUtc: p.deletedOnUtc,
-        deletedBy: p.deletedBy,
-        isRestoring: restore.isPending && restore.variables === p.id,
-        onRestore: () => restore.mutate(p.id),
-      })}
-    />
-  );
-}
 
-function BrandsTab({
-  pageNumber,
-  setPageNumber,
-}: {
-  pageNumber: number;
-  setPageNumber: (n: number) => void;
-}) {
-  const { t } = useTranslation("system");
-  const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: ["trash", "brands", pageNumber],
-    queryFn: () => listTrashedBrands(pageNumber, PAGE_SIZE),
-  });
-  const restore = useMutation({
-    mutationFn: (id: string) => restoreBrand(id),
-    onSuccess: () => {
-      toast.success(t("trash.toast.brands"));
-      void queryClient.invalidateQueries({ queryKey: ["trash", "brands"] });
-      void queryClient.invalidateQueries({ queryKey: ["catalog", "brands"] });
-    },
-    onError: (e) => toast.error(describe(e)),
-  });
-  return (
-    <TrashShell
-      tabKey="brands"
-      query={query}
-      pageNumber={pageNumber}
-      setPageNumber={setPageNumber}
-      mapRow={(b: BrandDto) => ({
-        id: b.id,
-        title: b.name,
-        subtitle: `/${b.slug}`,
-        deletedOnUtc: b.deletedOnUtc,
-        deletedBy: b.deletedBy,
-        isRestoring: restore.isPending && restore.variables === b.id,
-        onRestore: () => restore.mutate(b.id),
-      })}
-    />
-  );
-}
-
-function CategoriesTab({
-  pageNumber,
-  setPageNumber,
-}: {
-  pageNumber: number;
-  setPageNumber: (n: number) => void;
-}) {
-  const { t } = useTranslation("system");
-  const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: ["trash", "categories", pageNumber],
-    queryFn: () => listTrashedCategories(pageNumber, PAGE_SIZE),
-  });
-  const restore = useMutation({
-    mutationFn: (id: string) => restoreCategory(id),
-    onSuccess: () => {
-      toast.success(t("trash.toast.categories"));
-      void queryClient.invalidateQueries({ queryKey: ["trash", "categories"] });
-      void queryClient.invalidateQueries({ queryKey: ["catalog", "categories"] });
-    },
-    onError: (e) => toast.error(describe(e)),
-  });
-  return (
-    <TrashShell
-      tabKey="categories"
-      query={query}
-      pageNumber={pageNumber}
-      setPageNumber={setPageNumber}
-      mapRow={(c: CategoryDto) => ({
-        id: c.id,
-        title: c.name,
-        subtitle: `/${c.slug}`,
-        deletedOnUtc: c.deletedOnUtc,
-        deletedBy: c.deletedBy,
-        isRestoring: restore.isPending && restore.variables === c.id,
-        onRestore: () => restore.mutate(c.id),
-      })}
-    />
-  );
-}
-
-// [module:Catalog:end]
-
-// [module:Tickets:begin]
-function TicketsTab({
-  pageNumber,
-  setPageNumber,
-}: {
-  pageNumber: number;
-  setPageNumber: (n: number) => void;
-}) {
-  const { t } = useTranslation("system");
-  const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: ["trash", "tickets", pageNumber],
-    queryFn: () => listTrashedTickets(pageNumber, PAGE_SIZE),
-  });
-  const restore = useMutation({
-    mutationFn: (id: string) => restoreTicket(id),
-    onSuccess: () => {
-      toast.success(t("trash.toast.tickets"));
-      void queryClient.invalidateQueries({ queryKey: ["trash", "tickets"] });
-      void queryClient.invalidateQueries({ queryKey: ["tickets"] });
-    },
-    onError: (e) => toast.error(describe(e)),
-  });
-  return (
-    <TrashShell
-      tabKey="tickets"
-      query={query}
-      pageNumber={pageNumber}
-      setPageNumber={setPageNumber}
-      mapRow={(t: TicketDto) => ({
-        id: t.id,
-        title: t.title,
-        subtitle: t.number,
-        deletedOnUtc: t.deletedOnUtc,
-        deletedBy: t.deletedBy,
-        isRestoring: restore.isPending && restore.variables === t.id,
-        onRestore: () => restore.mutate(t.id),
-      })}
-    />
-  );
-}
-
-// [module:Tickets:end]
 
 function FilesTab({
   pageNumber,
@@ -585,10 +373,6 @@ function RestoreConfirmDialog({
 
 function tabPath(tabKey: TabKey): string {
   switch (tabKey) {
-    case "products": return "catalog/products"; // [module:Catalog]
-    case "brands": return "catalog/brands"; // [module:Catalog]
-    case "categories": return "catalog/categories"; // [module:Catalog]
-    case "tickets": return "tickets"; // [module:Tickets]
     case "files": return "files";
     default: return "";
   }

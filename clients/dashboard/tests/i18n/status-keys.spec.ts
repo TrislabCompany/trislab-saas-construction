@@ -41,20 +41,6 @@ const CASES = [
     enumName: "TopupRequestStatus",
     key: mapped(TOPUP_STATUS_KEYS),
   },
-  // [module:Tickets:begin]
-  {
-    label: "ticket status",
-    ns: "tickets",
-    enumName: "TicketStatus",
-    key: (member: string) => `status.${member}`,
-  },
-  {
-    label: "ticket priority",
-    ns: "tickets",
-    enumName: "TicketPriority",
-    key: (member: string) => `priority.${member}`,
-  },
-  // [module:Tickets:end]
 ];
 
 test("a status the server added after this build has no key, so the badge shows the raw value", () => {

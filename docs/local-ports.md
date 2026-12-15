@@ -4,13 +4,13 @@ How many products run on one machine at the same time with `docker compose`, wit
 
 ## 1. What each product has of its own
 
-| What | Where it is set | The starter's value |
+| What | Where it is set | This product's value |
 | --- | --- | --- |
-| The product's name: its compose project, and its AppHost's containers and volumes | `name:` in `docker-compose.yml` | `tl-product-saas` |
-| The database `trislab_<slug>` | `POSTGRES_DB` and `DATABASE_URL` in `.env`; the AppHost derives it from the name | `trislab_saas` |
-| A port block: every port on your machine | `ports.json` at the repository root | The starter's block |
+| The product's name: its compose project, and its AppHost's containers and volumes | `name:` in `docker-compose.yml` | `construction` |
+| The database `trislab_<slug>` | `POSTGRES_DB` and `DATABASE_URL` in `.env`; the AppHost derives it from the name | `trislab_construction` |
+| A port block: every port on your machine | `ports.json` at the repository root | Block 2 |
 
-`init-repo-setup` writes all of them from the product's id and port block (`-Name`, `-Slug`, `-PortBlock`). Copy `.env.example` to `.env` again after it changes.
+They were written from the product's id and port block when the repository was set up. Copy `.env.example` to `.env` again after it changes.
 
 ## 2. The ports
 
@@ -18,28 +18,28 @@ Block `n` owns the ports `20000 + 100n` to `20099 + 100n` on `127.0.0.1`, and a 
 
 | Service | Key | Port | Set in |
 | --- | --- | --- | --- |
-| The app (dashboard), Docker Compose | `app` | 20100 | `WEB_PORT` in `.env.example` and `docker-compose.yml`; `S3_PUBLIC_ENDPOINT`, `PUBLIC_DASHBOARD_URL` |
-| The admin console, Docker Compose | `admin` | 20101 | `ADMIN_PORT` in `.env.example` and `docker-compose.yml` |
-| Aspire dashboard, Docker Compose | `aspire` | 20115 | `ASPIRE_PORT` in `.env.example` and `docker-compose.yml` |
-| Postgres, Docker Compose | `postgres` | 20122 | `POSTGRES_PORT` in `.env.example` and `docker-compose.yml` |
-| API, AppHost, `dotnet run` or VS Code | `api` | 20102 | `App.Api/Properties/launchSettings.json`, `.vscode/launch.json` |
-| API over HTTPS | `api_https` | 20103 | `App.Api/Properties/launchSettings.json`, `appsettings.Development.json`, the `.http` files |
-| The app's web host (BFF) | `app_bff` | 20104 | `App.Web/Properties/launchSettings.json` |
-| The admin console's web host (BFF) | `admin_bff` | 20105 | `App.Web/Properties/launchSettings.json` |
-| The app's Vite dev server | `app_dev` | 20106 | `clients/dashboard/vite.config.ts` and the AppHost read `ports.json`; the API's origins, the admin's `config.json` and `env.ts` |
-| The admin console's Vite dev server | `admin_dev` | 20107 | `clients/admin/vite.config.ts` and the AppHost read `ports.json`; the API's origins |
-| The app's built files, browser tests | `app_preview` | 20108 | `vite.config.ts` and `playwright.config.ts` read `ports.json`; `E2E_PORT` overrides |
-| The admin console's built files, browser tests | `admin_preview` | 20109 | The same, in `clients/admin` |
-| Postgres, AppHost | `apphost_postgres` | 20110 | `AppHost.cs` reads `ports.json` |
-| Valkey cache, AppHost | `cache` | 20111 | `AppHost.cs` reads `ports.json` |
-| File storage, AppHost | `storage` | 20112 | `AppHost.cs` reads `ports.json`; `STORAGE_UPSTREAM` in `App.Web/Properties/launchSettings.json` |
-| pgAdmin, AppHost | `pgadmin` | 20113 | `AppHost.cs` reads `ports.json` |
-| RedisInsight, AppHost | `redisinsight` | 20114 | `AppHost.cs` reads `ports.json` |
-| AppHost dashboard over HTTPS | `apphost_https` | 20116 | `App.AppHost/Properties/launchSettings.json` |
-| AppHost dashboard | `apphost_http` | 20117 | `App.AppHost/Properties/launchSettings.json` |
-| AppHost telemetry intake | `apphost_otlp` | 20118 | `App.AppHost/Properties/launchSettings.json`; the API's OTLP endpoint in `appsettings.Development.json` |
-| AppHost MCP endpoint | `apphost_mcp` | 20119 | `App.AppHost/Properties/launchSettings.json` |
-| AppHost resource service | `apphost_resources` | 20120 | `App.AppHost/Properties/launchSettings.json` |
+| The app (dashboard), Docker Compose | `app` | 20200 | `WEB_PORT` in `.env.example` and `docker-compose.yml`; `S3_PUBLIC_ENDPOINT`, `PUBLIC_DASHBOARD_URL` |
+| The admin console, Docker Compose | `admin` | 20201 | `ADMIN_PORT` in `.env.example` and `docker-compose.yml` |
+| Aspire dashboard, Docker Compose | `aspire` | 20215 | `ASPIRE_PORT` in `.env.example` and `docker-compose.yml` |
+| Postgres, Docker Compose | `postgres` | 20222 | `POSTGRES_PORT` in `.env.example` and `docker-compose.yml` |
+| API, AppHost, `dotnet run` or VS Code | `api` | 20202 | `App.Api/Properties/launchSettings.json`, `.vscode/launch.json` |
+| API over HTTPS | `api_https` | 20203 | `App.Api/Properties/launchSettings.json`, `appsettings.Development.json`, the `.http` files |
+| The app's web host (BFF) | `app_bff` | 20204 | `App.Web/Properties/launchSettings.json` |
+| The admin console's web host (BFF) | `admin_bff` | 20205 | `App.Web/Properties/launchSettings.json` |
+| The app's Vite dev server | `app_dev` | 20206 | `clients/dashboard/vite.config.ts` and the AppHost read `ports.json`; the API's origins, the admin's `config.json` and `env.ts` |
+| The admin console's Vite dev server | `admin_dev` | 20207 | `clients/admin/vite.config.ts` and the AppHost read `ports.json`; the API's origins |
+| The app's built files, browser tests | `app_preview` | 20208 | `vite.config.ts` and `playwright.config.ts` read `ports.json`; `E2E_PORT` overrides |
+| The admin console's built files, browser tests | `admin_preview` | 20209 | The same, in `clients/admin` |
+| Postgres, AppHost | `apphost_postgres` | 20210 | `AppHost.cs` reads `ports.json` |
+| Valkey cache, AppHost | `cache` | 20211 | `AppHost.cs` reads `ports.json` |
+| File storage, AppHost | `storage` | 20212 | `AppHost.cs` reads `ports.json`; `STORAGE_UPSTREAM` in `App.Web/Properties/launchSettings.json` |
+| pgAdmin, AppHost | `pgadmin` | 20213 | `AppHost.cs` reads `ports.json` |
+| RedisInsight, AppHost | `redisinsight` | 20214 | `AppHost.cs` reads `ports.json` |
+| AppHost dashboard over HTTPS | `apphost_https` | 20216 | `App.AppHost/Properties/launchSettings.json` |
+| AppHost dashboard | `apphost_http` | 20217 | `App.AppHost/Properties/launchSettings.json` |
+| AppHost telemetry intake | `apphost_otlp` | 20218 | `App.AppHost/Properties/launchSettings.json`; the API's OTLP endpoint in `appsettings.Development.json` |
+| AppHost MCP endpoint | `apphost_mcp` | 20219 | `App.AppHost/Properties/launchSettings.json` |
+| AppHost resource service | `apphost_resources` | 20220 | `App.AppHost/Properties/launchSettings.json` |
 
 The smoke test and the integration tests take random free ports. Ports inside containers don't change. Two checkouts of one product share its block, so one runs the app at a time.
 
