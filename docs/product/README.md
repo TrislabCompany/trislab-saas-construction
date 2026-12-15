@@ -48,7 +48,7 @@ All planned. Priority P0 is the first version; P1 and P2 come later.
 | Feature | What the user gets | Status |
 | --- | --- | --- |
 | Price list | Materials and services with name, unit, price without VAT, VAT rate, category and a code the system gives once. Filled from Excel, CSV, text PDF or old offers, with a preview and rejected rows. Rows that do not add up are flagged. A known item is recognised under a different wording. A changed price needs a yes, and earlier prices are kept. | planned |
-| Quote | Sections and lines, totals without VAT, VAT per rate, total with VAT, discount, validity and notes. The firm's logo and data are entered once. Numbered per year (`2027-0001`); a new version adds a suffix (`/2`). Valid 30 days by default. A sent quote keeps its prices when the price list changes. Statuses: draft, sent, viewed, accepted, rejected, expired. | planned |
+| Quote | Sections and lines, totals without VAT, VAT per rate, total with VAT, discount, validity and notes. The firm's logo and data are entered once. Numbered per year (`2027-0001`); a new version adds a suffix (`/2`). Valid 30 days by default. A sent quote keeps its prices when the price list changes. Statuses: draft, sent, viewed, accepted, rejected, change requested, expired. | planned |
 | Quote as PDF and e-mail | The quote is sent as a PDF by e-mail. The firm is told when the investor answers. | planned |
 | Clients and projects | A client (person or company, tax number, address) and a project (the building, its address, the investor, the site). | planned |
 | Users and roles | Owner, estimator, site lead and worker; a worker sees only their own hours and projects. | planned |
@@ -57,6 +57,13 @@ All planned. Priority P0 is the first version; P1 and P2 come later.
 | Investor's link | The investor opens the quote without an account and accepts, rejects or asks for a change with a note. A change request makes a new version; earlier versions stay read-only. The link works until the validity date plus 30 days and can be withdrawn. | planned |
 | Working hours | A worker records the start, end and breaks of a day on a project from the phone. A correction is logged with who and why. The owner sees hours per worker and project for a month and exports them (Excel, PDF). Each worker gets a monthly notice. Location is off unless the firm turns it on. | planned |
 | Site diary | Every field of the prescribed form, written daily, locked when a day is signed. A correction is a new entry that keeps the old one legible. Export to HTML and PDF in the layout of the form, with signature fields for paper signing. | planned |
+
+### Right after the first version
+
+The MVP plan places these right after the first version and before production. The brief lists personal data export and erase under P2; where the two differ, the MVP plan is followed here.
+
+| Feature | What the user gets | Status |
+| --- | --- | --- |
 | Installable app | The product installs on a phone like an app, with push notifications. | planned |
 | Personal data export | A person's data can be exported and erased. | planned |
 
