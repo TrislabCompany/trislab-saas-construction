@@ -14,25 +14,27 @@
 import { expect, test } from "@playwright/test";
 import { mockProblemDetails } from "../helpers/api-mocks";
 import { seedAuthedSession, TEST_USER } from "../helpers/auth-seed";
-import { installShellMocks, grantPermissions } from "../helpers/shell-mocks";
+import { installShellMocks } from "../helpers/shell-mocks";
 
 const TENANT_DEACTIVATED_CODE = "Multitenancy.TenantDeactivated";
+
+// The page that carries the failing query: the tenant's own invoices list.
+const INVOICES_API = "**/api/v1/billing/invoices/me**";
 
 test.beforeEach(async ({ page }) => {
   await seedAuthedSession(page, TEST_USER);
   await installShellMocks(page);
-  await grantPermissions(page, ["Permissions.Catalog.Products.View"]);
 });
 
 test.describe("tenant deactivated mid-session", () => {
   test("a coded 403 routes to the terminal page", async ({ page }) => {
-    await mockProblemDetails(page, "**/api/v1/catalog/products**", 403, {
+    await mockProblemDetails(page, INVOICES_API, 403, {
       title: "Forbidden",
       detail: "This tenant has been deactivated. Contact your administrator.",
       code: TENANT_DEACTIVATED_CODE,
     });
 
-    await page.goto("/catalog/products");
+    await page.goto("/invoices");
 
     await expect(page).toHaveURL(/\/tenant-deactivated$/);
     await expect(page.getByRole("heading", { name: /tenant deactivated/i })).toBeVisible();
@@ -44,14 +46,14 @@ test.describe("tenant deactivated mid-session", () => {
   test("routes on a localized 403 — detection does not depend on the detail prose", async ({
     page,
   }) => {
-    await mockProblemDetails(page, "**/api/v1/catalog/products**", 403, {
+    await mockProblemDetails(page, INVOICES_API, 403, {
       title: "Prepovedano",
       detail: "Ta najemnik je deaktiviran. Obrnite se na skrbnika.",
       code: TENANT_DEACTIVATED_CODE,
     });
 
     await page.goto("/?culture=sl-SI");
-    await page.goto("/catalog/products?culture=sl-SI");
+    await page.goto("/invoices?culture=sl-SI");
 
     await expect(page).toHaveURL(/\/tenant-deactivated/);
     await expect(page.getByRole("heading", { name: /najemnik je deaktiviran/i })).toBeVisible();
@@ -60,13 +62,13 @@ test.describe("tenant deactivated mid-session", () => {
   // An unrelated 403 (a permission denial) must NOT hijack the app into the
   // terminal page — only the deactivated-tenant code does.
   test("an unrelated 403 does not route to the terminal page", async ({ page }) => {
-    await mockProblemDetails(page, "**/api/v1/catalog/products**", 403, {
+    await mockProblemDetails(page, INVOICES_API, 403, {
       title: "Forbidden",
       detail: "Unauthorized access.",
       code: "Error.ForbiddenAccess",
     });
 
-    await page.goto("/catalog/products");
+    await page.goto("/invoices");
 
     // A hijack would be a client-side route change with no network of its own, so
     // the negative only means something once the failing query has settled.

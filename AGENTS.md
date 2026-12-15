@@ -1,23 +1,21 @@
 # This repository
 
-> `tl-product-saas`: the thin multi-tenant starter of every Trislab SaaS product, and the framework's multi-tenant test app. A .NET 11 host and two React 19 apps on the packages of `tl-framework` (`README.md`, `docs/`).
+> `construction`: Quotes, sites, working hours and invoices for small building firms. A .NET 11 host and two React 19 apps on the packages of `tl-framework` (`README.md`, `docs/`).
 
 ## Role
 
-The same block starts the `AGENTS.md` of every Trislab repository, so an agent in any of them knows where a change belongs.
+Every Trislab repository states its role in this block, so an agent knows where a change belongs.
 
-- **For:** the thin multi-tenant starter and the framework's multi-tenant test app. Onboarding copies it into each SaaS product repository, where `init-repo-setup` keeps the modules the product chooses.
+- **For:** Construction, a multi-tenant SaaS product: Quotes, sites, working hours and invoices for small building firms.
 - **Contains:**
   - the host (`src/Host/App.Api`), the AppHost, and the migrator with its `seed-demo` data (`src/Host/App.DbMigrator`);
-  - every framework module that supports multi-tenant mode, registered, from the `Trislab.Modules.*` packages;
-  - the samples Catalog, Tickets and Chat (`src/Samples/`), with their tests;
-  - the two React apps in `clients/` on `@trislabcompany/framework-ui`, in English and Slovenian; the dashboard's identity pages come from `@trislabcompany/module-identity`;
-  - `scripts/init-repo-setup.ps1`, `template-manifest.yaml`, `.agents/skills/`, the coding rules and the smoke test.
-- **Never contains:** framework source (only package references, at one version); a product's own features; Trislab-only code; customer names, secrets or prices; live infrastructure.
+  - the framework modules the product chose, registered, from the `Trislab.Modules.*` packages, and the product's own modules (`src/Modules/`);
+  - the two React apps in `clients/` on `@trislabcompany/framework-ui`, in English and Slovenian;
+  - `scripts/`, `.agents/skills/`, the coding rules in `.claude/rules/` and the smoke test.
+- **Never contains:** framework source (only package references, at one version); another product's code; secrets, customer names or prices; live infrastructure.
 - **A change goes elsewhere when it is:**
   - a reusable building block or module, or a fix in one: `tl-framework`. It reaches this repository as a version bump;
   - single-tenant scaffolding: `tl-product-webapp`;
-  - a product's own feature: that product's repository;
   - a reusable infrastructure module, stamp template or app workflow: `tl-platform`;
   - a repository, environment or hostname: `tl-cloud-infrastructure`;
   - a product idea, plan, decision or hand-off plan: `tl-product-ideas` (private).
@@ -71,12 +69,11 @@ A **multi-tenant modular monolith** (Vertical Slice Architecture) backend with t
 | `src/Host/App.AppHost` | .NET Aspire orchestrator: Postgres, Valkey, rustfs storage, the migrator, the API and both React apps. |
 | `src/Host/App.Web` | The web app of a front end: it serves the app's build and is its backend-for-frontend (BFF, D-46), so the browser holds no token. Both front ends' images run it, each with its own `Bff:App`. |
 | `src/Host/App.DbMigrator` | One-shot migrate/seed runner, the init container of `api`. `seed-demo` provisions the demo tenants `trislab` and `example`. The API never migrates at startup. |
-| `src/Samples/{Name}` | The samples Catalog, Tickets and Chat, each a runtime project, its `.Contracts` and its tests: patterns to copy. They are modules of this host like any other. |
+| `src/Modules/{Name}` | The product's own modules (none yet), each a runtime project, its `.Contracts` and its tests, added with `node scripts/add-module.mjs <Name>`. |
 | `src/Tests/` | `Architecture.Tests` (NetArchTest) and `Integration.Tests` (Testcontainers, needs Docker). |
 | `clients/admin`, `clients/dashboard` | The two React apps, each with its Dockerfile, which builds the app and the web app with the repository root as context. |
-| `scripts/` | `add-module.mjs`, `init-repo-setup.ps1`, `affected-tests.mjs`, `smoke-test.sh`, `test-clients.sh`, `check-template-manifest.ps1`, `update-from-template.mjs` ([scripts/README.md](scripts/README.md)). |
-| `template-manifest.yaml` | The ownership of every path, for `update-from-template` ([docs/template-releases.md](docs/template-releases.md)). Deleted by `init-repo-setup`. |
-| `docs/` | Getting started, architecture, configuration, deployment, modules, packages, template releases. |
+| `scripts/` | `add-module.mjs`, `affected-tests.mjs`, `smoke-test.sh`, `test-clients.sh`, `check-template-manifest.ps1`, `update-from-template.mjs` ([scripts/README.md](scripts/README.md)). |
+| `docs/` | Getting started, architecture, configuration, deployment, modules, packages, theme and local ports. |
 | `platform.yaml`, `.github/workflows/` | The images and app sizing for the platform; `ci.yml` (the check `ci / ci`), `deploy.yml`, `release.yml`, `audit.yml`, and `template-update.yml`, which opens the next template update every day. |
 
 ## Build & run
@@ -92,7 +89,7 @@ dotnet test src/App.slnx                    # all tests (integration REQUIRES Do
 bash scripts/smoke-test.sh                  # the app starts, migrates and seeds in multi-tenant mode (Docker)
 bash scripts/test-clients.sh                # lint and the Playwright tests of both React apps (API mocked)
 
-cd clients/dashboard && npm install && npm run dev   # http://localhost:20106 (admin: 20107)
+cd clients/dashboard && npm install && npm run dev   # http://localhost:20206 (admin: 20207)
 ```
 
 `ci / ci` runs `node scripts/affected-tests.mjs` on a PR, and every part on a push to `main`. Before starting work, check the open issues labelled `ci-main`: a red `main` is fixed by the next PR.
@@ -122,7 +119,7 @@ Migrations and seed (the migrator, a separate step): `DATABASE_URL=... dotnet ru
 9. **Frontend:** pass per-call data through `mutate(arg)`, never through state the mutation callbacks close over. Every text is in both languages, from `@trislabcompany/framework-ui`.
 10. **Colours only in a `theme.css`.** The front ends use the theme's variables; a product restyles itself in `clients/<app>/src/styles/theme.css`, and `scripts/test-clients.sh` fails on a raw colour ([docs/theme.md](docs/theme.md)).
 11. **Docs travel with the change**: a change to a setting, a module, an endpoint the front ends use or the way the product runs isn't done until `README.md` and `docs/` match it.
-12. **Tags `[module:<Name>]`** in code mark what `init-repo-setup` removes with a module. Keep them on the lines of a module's registration, seed and UI; a new line that belongs to a removable module gets the tag.
+12. **No `[module:<Name>]` tags.** Setup removed them: a module the product no longer wants is taken out by hand, as [docs/modules.md](docs/modules.md) says.
 13. **Reuse first, share at three (D-45).** Look in the framework before you write a new entity, module or page. A need a second product has too is a marked candidate; at the third, stop and report what could be shared and what moving it affects (`architecture.md`). Features never import each other; the app composes them.
 14. **Ports come from `ports.json`.** A pull request that adds or changes a local port or a service updates `ports.json`, the configuration that uses it, `scripts/ports.mjs` and `docs/local-ports.md`; `node scripts/ports.mjs` fails on any other fixed port (the precheck, and `ci / ci` except on a pull request of only documentation).
 15. **Run tests sparingly.** The affected tests once before the push, only what failed after a fix, never a re-run without an edit, never the whole suite locally, at most two heavy runs at once on the machine: .NET integration tests, Playwright suites, image builds, `docker compose up --build`; unit tests, lint and type checks run freely (`testing.md`).
@@ -146,7 +143,6 @@ Read the relevant file before you work (`.claude/rules/`, each scoped with `path
 | Logging, the log contract, metrics and traces, audit or log; localization | `logging.md`, `localization.md` |
 | Unit and integration tests, how agents run tests | `testing.md`, `integration-testing.md` |
 | Docker: building images, the AppHost's containers, volumes, cleaning up | `docker.md` |
-| A sample's quirks | `modules/catalog.md`, `modules/tickets.md`, `modules/chat.md` |
 
 ### Frontend
 
@@ -163,7 +159,7 @@ The rules were written inside the framework and mention its `src/BuildingBlocks`
 - **Worktrees and cleanup** follow [Working on a change](#working-on-a-change): one worktree per parallel change, removed with its branches as soon as it is merged.
 - The PR title is an imperative plain sentence of 72 characters or fewer; it becomes the squash commit. The body follows `.github/pull_request_template.md`.
 - A PR merges with the check `ci / ci` green and one code owner's approval, never your own. The author resolves the threads.
-- A release is a `vX.Y.Z` tag made with the `release` skill. The starter itself never takes a `v*` tag: it is released only with its `release-template` skill, which a product does not have.
+- A release is a `vX.Y.Z` tag made with the `release` skill.
 - `.github/workflows/ci.yml` only calls the platform's reusable workflow: never add steps to it other than the test command.
 - Before asking for review, run the `code-reviewer` and `architecture-guard` subagents.
 - In an agent team, each item is built by the `builder` agent (`.claude/agents/builder.md`): one worktree, one pull request, a report to the lead, never a merge.
@@ -193,10 +189,6 @@ Owned by the template. Every `update-from-template` PR rewrites this block; don'
 | [`query-patterns`](.agents/skills/query-patterns/SKILL.md) | Reference for EF Core query patterns (the agent loads it) |
 | [`testing-guide`](.agents/skills/testing-guide/SKILL.md) | Reference for the test conventions (the agent loads it) |
 <!-- template-skills:end -->
-
-### Template-only skills
-
-Only until the product is made; `init-repo-setup` removes it: `init-repo-setup` (turn a new copy into a product).
 
 ### Project skills
 

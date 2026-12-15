@@ -12,7 +12,6 @@ import {
   CreditCard,
   Gauge,
   Lock,
-  Package, // [module:Catalog]
   RefreshCw,
   ScrollText,
   Server,
@@ -695,15 +694,6 @@ const QUICK_ACTIONS: QuickAction[] = [
     icon: UsersRound,
     tone: "info",
   },
-  // [module:Catalog:begin]
-  {
-    to: "/catalog/products",
-    titleKey: "quick.browseCatalog.title",
-    descriptionKey: "quick.browseCatalog.description",
-    icon: Package,
-    tone: "success",
-  },
-  // [module:Catalog:end]
   {
     to: "/subscription",
     titleKey: "quick.subscription.title",
@@ -855,16 +845,6 @@ const SETUP_TILES: SetupTileSpec[] = [
     icon: UsersRound,
     tone: "info",
   },
-  // [module:Catalog:begin]
-  {
-    to: "/catalog/products",
-    step: "03",
-    titleKey: "firstRun.tile.catalog.title",
-    descriptionKey: "firstRun.tile.catalog.description",
-    icon: Package,
-    tone: "success",
-  },
-  // [module:Catalog:end]
   {
     to: "/activity",
     step: "04",

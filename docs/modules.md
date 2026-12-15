@@ -1,54 +1,51 @@
 # Modules
 
-The modules of the API, what each does, and how to add or delete one. `.claude/rules/` has the detail for the samples, written for coding agents and just as useful to people. The framework's own modules are documented in `tl-framework`.
+The modules of the API, what each does, and how to add or delete one. `.claude/rules/` has the detail, written for coding agents and just as useful to people. The framework's own modules are documented in `tl-framework`.
 
 ## 1. The modules
 
 A module is a bounded context with two projects: `Modules.<Name>`, its runtime, and `Modules.<Name>.Contracts`, the only part other modules may use: commands, queries, DTOs and integration events. Its endpoints are under `/api/v1/<module>`, and its tables in a schema of its own. It ships its own migrations and keeps its migrations history in its schema, so a product that leaves the module out gets none of its tables.
 
-The **framework modules** come from the packages `Trislab.Modules.<Name>` and `Trislab.Modules.<Name>.Contracts` at the framework version ([packages.md](packages.md)). The **samples** Catalog, Tickets and Chat are projects in `src/Samples/`, with their tests beside them: they show how a module is built, and the host registers them like any other.
+The **framework modules** come from the packages `Trislab.Modules.<Name>` and `Trislab.Modules.<Name>.Contracts` at the framework version ([packages.md](packages.md)). This product has no module of its own yet; each one is added with `node scripts/add-module.mjs <Name>` (section 2).
 
 | Module | What it does | Keep it? |
 | --- | --- | --- |
 | Identity | Sign-in with JWTs, users, roles, permissions, groups, sessions, impersonation, two-factor sign-in | Always |
 | Multitenancy | The tenant catalog, sign-up and a tenant's provisioning, activation and plan, its theme, and the tenant-expiry e-mails | Always: this host is multi-tenant through it |
 | Auditing | An append-only audit trail: entity changes, security events, exceptions and HTTP activity | Always: Identity writes its security events through it |
-| Files | Uploads and downloads with presigned URLs, used by Catalog's images, Chat's attachments and the users' avatars | While a module uses files |
+| Files | Uploads and downloads with presigned URLs, used by the users' avatars and by the modules that keep files | While a module uses files |
 | SubscriptionsUsage | Plans, subscriptions, usage, usage limits per plan, and monthly invoices, marked paid by hand: there is no payment provider | When the product bills its tenants |
 | Notifications | Each user's in-app inbox, pushed live over SignalR. Any module adds to it by publishing `UserNotificationRequestedIntegrationEvent` | Optional |
 | Webhooks | A tenant's outgoing webhooks, signed and retried | Optional |
 | Translations | Texts the root product admin changes without a release, by language, namespace and key, for the API's messages and both front ends (`admin.<ns>`, `dashboard.<ns>`). The same for every tenant; cached by the API and, with an ETag, by the browser | Recommended |
 | Parties | The register of the people and organizations a tenant deals with: a natural or a legal person with contact data, search and duplicate warnings, do-not-contact. Other modules keep a `PartyId` and read the party through `Parties.Contracts`. Its pages are `@trislabcompany/module-parties`, mounted at `/parties` in the dashboard. A module that keeps customers (InvoiceDocuments) needs it | Optional |
-| InvoiceDocuments | The documents a tenant issues to its own customers: customers (a profile on a Parties party) and items, pro formas, invoices and credit notes, numbering that never changes, a PDF, marked paid by hand. It holds no law: the Slovenian rule pack (`Trislab.Modules.InvoiceDocuments.Si`, `AddInvoiceDocumentsSi()` in the API and the migrator) is installed, and a product serving other countries adds their packs. Needs Parties. Its dashboard page is `/invoicing` (`clients/dashboard/src/pages/invoice-documents/`, gated by `Permissions.InvoiceDocuments.Documents.View`). `seed-demo` gives each demo tenant a made-up Slovenian issuer, two customers, three items and five documents: an issued pro forma, a paid invoice, an open invoice, a credit note to the paid one and a draft (`DemoSeed/InvoiceDocumentsDemoData.cs`, made through the module's own commands in the tenant's scope). `init-repo-setup` removes the module with its pack, page, demo data and tests together | Optional |
-| Catalog | Sample: products, categories and brands, with images, search and a trash. Declares the usage meter `catalog-products`, a limit per plan. Needs Files and SubscriptionsUsage | A pattern to copy |
-| Tickets | Sample: support tickets with comments | A pattern to copy |
-| Chat | Sample: direct messages, channels, threads, reactions, mentions. Needs Files and Notifications | A pattern to copy |
+| InvoiceDocuments | The documents a tenant issues to its own customers: customers (a profile on a Parties party) and items, pro formas, invoices and credit notes, numbering that never changes, a PDF, marked paid by hand. It holds no law: the Slovenian rule pack (`Trislab.Modules.InvoiceDocuments.Si`, `AddInvoiceDocumentsSi()` in the API and the migrator) is installed, and a product serving other countries adds their packs. Needs Parties. Its dashboard page is `/invoicing` (`clients/dashboard/src/pages/invoice-documents/`, gated by `Permissions.InvoiceDocuments.Documents.View`). `seed-demo` gives each demo tenant a made-up Slovenian issuer, two customers, three items and five documents: an issued pro forma, a paid invoice, an open invoice, a credit note to the paid one and a draft (`DemoSeed/InvoiceDocumentsDemoData.cs`, made through the module's own commands in the tenant's scope). | Optional |
 
-Every module registered here supports multi-tenant mode. `init-repo-setup` keeps the modules a new product chooses ([section 3](#3-delete-a-module)).
+Every module registered here supports multi-tenant mode.
 
 ### Usage limits per plan
 
-A product counts what a plan limits, and the plan decides how much. A module declares a meter in its `ConfigureServices`, the way Catalog does with `CatalogProductsMeter`: `AddScoped<IUsageMeter, CatalogProductsMeter>()`. A meter that counts what exists (products, members) is a gauge (`IUsageGauge`): call `IUsageLimits.EnsureWithinLimitAsync` before adding one, and a plan that is full answers 409 `Billing.LimitReached` with a message in the caller's language. A meter that counts a period's use calls `ConsumeAsync` instead. Root sets each plan's limit per meter in the admin app (the plans page, the limits button of a plan); a meter a plan leaves on Default uses the meter's `DefaultLimit`. The tenant sees its usage against its limits on the dashboard's subscription page. The root tenant is never limited. `seed-demo` gives the demo plans a product limit: `free` 12, `pro` 50, `pro-annual` 100. Each run of `seed-demo` sets a demo limit again when the plan has none, so a limit that root reset to Default comes back.
+A product counts what a plan limits, and the plan decides how much. A module declares a meter in its `ConfigureServices`, for example `AddScoped<IUsageMeter, MyMeter>()`. A meter that counts what exists (products, members) is a gauge (`IUsageGauge`): call `IUsageLimits.EnsureWithinLimitAsync` before adding one, and a plan that is full answers 409 `Billing.LimitReached` with a message in the caller's language. A meter that counts a period's use calls `ConsumeAsync` instead. Root sets each plan's limit per meter in the admin app (the plans page, the limits button of a plan); a meter a plan leaves on Default uses the meter's `DefaultLimit`. The tenant sees its usage against its limits on the dashboard's subscription page. The root tenant is never limited. `seed-demo` gives the demo plans a product limit: `free` 12, `pro` 50, `pro-annual` 100. Each run of `seed-demo` sets a demo limit again when the plan has none, so a limit that root reset to Default comes back.
 
 ## 2. Add a module
 
 A product's own module is one command: `node scripts/add-module.mjs <Name>` ([the add-module skill](../.agents/skills/add-module/SKILL.md)). It creates `src/Modules/<Name>` with its own schema, a first migration, tests and a tenant isolation integration test (`src/Tests/Integration.Tests/Tests/<Name>/`), and registers it in the host and the migrator, with module order 1000 and up. `ci / ci` runs the same script on a throw-away sample (`node scripts/add-module.mjs Sample --verify`) for every change to `src/`.
 
-**The data model file.** D-51: the data model is agreed before the build. Every module, the samples too, has a `data-model.md` next to its two projects (`src/Modules/<Name>/`, `src/Samples/<Name>/`), written in business terms, drafted before the code and built after the person's yes (step 0 of `add-module`, `add-entity` and `add-full-slice`). It has `## Entities` (one `###` per entity, with a table of shared name, kind of value, meaning and required or not) and `## Demo data`, and optionally `## Open questions` and `## Decisions`. The field names are the shared ones in tl-framework's `docs/field-names.md`; a module reuses a name that exists. `Every_Module_Has_A_Data_Model` in `Architecture.Tests` (`ModuleDataModelChecks` of `Trislab.Framework.Testing`) fails a module of this repository without the file or its two sections. The framework's own modules arrive as packages and are not checked here. A product has no allow-list.
+**The data model file.** D-51: the data model is agreed before the build. Every module has a `data-model.md` next to its two projects (`src/Modules/<Name>/`), written in business terms, drafted before the code and built after the person's yes (step 0 of `add-module`, `add-entity` and `add-full-slice`). It has `## Entities` (one `###` per entity, with a table of shared name, kind of value, meaning and required or not) and `## Demo data`, and optionally `## Open questions` and `## Decisions`. The field names are the shared ones in tl-framework's `docs/field-names.md`; a module reuses a name that exists. `Every_Module_Has_A_Data_Model` in `Architecture.Tests` (`ModuleDataModelChecks` of `Trislab.Framework.Testing`) fails a module of this repository without the file or its two sections. The framework's own modules arrive as packages and are not checked here. A product has no allow-list.
 
 The skill is also the step-by-step recipe, by hand. In short:
 
-1. Create `src/Modules/<Name>/Modules.<Name>` and `Modules.<Name>.Contracts`, with a class that implements `IModule` (`SupportedTenancyModes` is `TenancyModes.All` or `Multitenant`) and the attribute `[assembly: TrislabModule(typeof(<Name>Module), <order>)]`, and add both projects to `src/App.slnx`. Copy a sample's two `.csproj` files: they show the package references a module needs.
+1. Create `src/Modules/<Name>/Modules.<Name>` and `Modules.<Name>.Contracts`, with a class that implements `IModule` (`SupportedTenancyModes` is `TenancyModes.All` or `Multitenant`) and the attribute `[assembly: TrislabModule(typeof(<Name>Module), <order>)]`, and add both projects to `src/App.slnx`.
 2. Reference the runtime project from `App.Api` and `App.DbMigrator`.
 3. Register it in four places: in both `src/Host/App.Api/Program.cs` and `src/Host/App.DbMigrator/Program.cs`, a Contracts type and a module type in the Mediator assemblies, and the module's assembly in `moduleAssemblies`. A missing Mediator type leaves its handlers silently undiscovered.
 4. Register its `DbContext` with its schema, `AddTrislabDbContext<<Name>DbContext>(<Name>DbContext.Schema)`, and add its first migration, `Baseline`, into `Migrations/` of the runtime project (order 1000 and up for a product's own).
-5. Add its tests (`src/Samples/<Sample>/<Name>.Tests` shows the layout), and the pages in the front end that needs them.
+5. Add its tests (the generated `<Name>.Tests` project shows the layout), and the pages in the front end that needs them.
 
 A module that two products need belongs in `tl-framework`, not here.
 
 ## 3. Delete a module
 
-A new product keeps only the modules it chooses: `pwsh scripts/init-repo-setup.ps1 -Name <name> -Description <line> -Keep <modules> -PortBlock <n>` removes the others at creation ([the init-repo-setup skill](../.agents/skills/init-repo-setup/SKILL.md)). It handles the lines tagged `[module:<Name>]` in the host, the migrator, the demo seed, the solution and the front ends, and a sample's folder, tests, pages, API calls and catalogs. By hand, for a module of the product itself or a framework module's pages:
+By hand, for a module of the product itself or a framework module's pages:
 
 1. Remove it from the four places in the two `Program.cs` files, and its project or package references from `App.Api` and `App.DbMigrator`.
 2. Delete `src/Modules/<Name>` (its migrations go with it) and its tests, and remove them from `src/App.slnx`.

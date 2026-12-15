@@ -1,5 +1,5 @@
 import { createFrameworkI18n, namespacesFromGlob, SUPPORTED_LANGUAGES, type Catalog } from "@trislabcompany/framework-ui";
-import { env } from "@/env"; // [module:Translations]
+import { env } from "@/env";
 import enCommon from "@/locales/en-US/common.json";
 import enNav from "@/locales/en-US/nav.json";
 import enAuth from "@/locales/en-US/auth.json";
@@ -60,10 +60,10 @@ const framework = createFrameworkI18n<LazyNamespace>({
   languages: { "sl-SI": namespacesFromGlob(import.meta.glob("./locales/sl-SI/*.json")) },
   // The texts the root operator changed without a release (the framework's Translations module), over each
   // namespace once it has loaded, as `admin.<namespace>`; the browser revalidates them with their ETag.
-  overrides: { // [module:Translations]
-    get url() { return `${env.apiBase}/api/v1/translations/overrides`; }, // [module:Translations]
-    namespace: (ns) => `admin.${ns}`, // [module:Translations]
-  }, // [module:Translations]
+  overrides: {
+    get url() { return `${env.apiBase}/api/v1/translations/overrides`; },
+    namespace: (ns) => `admin.${ns}`,
+  },
   onMissingKey: (key) => {
     if (import.meta.env.DEV) {
       console.warn(`[i18n] missing key: ${key}`);

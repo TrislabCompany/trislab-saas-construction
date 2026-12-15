@@ -1,7 +1,7 @@
 import { createFrameworkI18n, namespacesFromGlob, SUPPORTED_LANGUAGES, type Catalog } from "@trislabcompany/framework-ui";
 import { identityTranslations } from "@trislabcompany/module-identity";
-import { partiesTranslations } from "@trislabcompany/module-parties"; // [module:Parties]
-import { env } from "@/env"; // [module:Translations]
+import { partiesTranslations } from "@trislabcompany/module-parties";
+import { env } from "@/env";
 import enCommon from "@/locales/en-US/common.json";
 import enAuth from "@/locales/en-US/auth.json";
 import enNotifications from "@/locales/en-US/notifications.json";
@@ -31,19 +31,16 @@ const lazyCatalogs = {
   // module-identity's pages (users, roles, groups, sessions, the sign-in policy, the account's security, the
   // invitation link): its own namespaces, all starting with `identity`, cached like the app's.
   ...identityTranslations["en-US"],
-  // module-parties' namespace `parties`, cached like the app's. // [module:Parties]
-  ...partiesTranslations["en-US"], // [module:Parties]
+  // module-parties' namespace `parties`, cached like the app's.
+  ...partiesTranslations["en-US"],
   overview: () => import("@/locales/en-US/overview.json"),
   subscription: () => import("@/locales/en-US/subscription.json"),
   activity: () => import("@/locales/en-US/activity.json"),
-  catalog: () => import("@/locales/en-US/catalog.json"), // [module:Catalog]
-  tickets: () => import("@/locales/en-US/tickets.json"), // [module:Tickets]
-  invoiceDocuments: () => import("@/locales/en-US/invoiceDocuments.json"), // [module:InvoiceDocuments]
+  invoiceDocuments: () => import("@/locales/en-US/invoiceDocuments.json"),
   files: () => import("@/locales/en-US/files.json"),
   audits: () => import("@/locales/en-US/audits.json"),
   commandPalette: () => import("@/locales/en-US/commandPalette.json"),
   system: () => import("@/locales/en-US/system.json"),
-  chat: () => import("@/locales/en-US/chat.json"), // [module:Chat]
   health: () => import("@/locales/en-US/health.json"),
 } satisfies Record<string, () => Promise<{ default: Catalog }>>;
 
@@ -67,15 +64,15 @@ const framework = createFrameworkI18n<LazyNamespace>({
     "sl-SI": {
       ...namespacesFromGlob(import.meta.glob("./locales/sl-SI/*.json")),
       ...identityTranslations["sl-SI"],
-      ...partiesTranslations["sl-SI"], // [module:Parties]
+      ...partiesTranslations["sl-SI"],
     },
   },
   // The texts the root operator changed without a release (the framework's Translations module), over each
   // namespace once it has loaded, as `dashboard.<namespace>`; the browser revalidates them with their ETag.
-  overrides: { // [module:Translations]
-    get url() { return `${env.apiBase}/api/v1/translations/overrides`; }, // [module:Translations]
-    namespace: (ns) => `dashboard.${ns}`, // [module:Translations]
-  }, // [module:Translations]
+  overrides: {
+    get url() { return `${env.apiBase}/api/v1/translations/overrides`; },
+    namespace: (ns) => `dashboard.${ns}`,
+  },
   onMissingKey: (key) => {
     if (import.meta.env.DEV) {
       console.warn(`[i18n] missing key: ${key}`);

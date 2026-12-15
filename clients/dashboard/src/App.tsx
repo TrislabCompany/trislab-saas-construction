@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { SessionProvider } from "@trislabcompany/framework-ui";
 import { IdentityProvider } from "@trislabcompany/module-identity";
-import { PartiesProvider } from "@trislabcompany/module-parties"; // [module:Parties]
+import { PartiesProvider } from "@trislabcompany/module-parties";
 import { queryClient } from "@/lib/query-client";
 import { apiClient } from "@/lib/api";
 import { env } from "@/env";
@@ -36,12 +36,12 @@ export function App() {
               basePath="/identity"
               ssoProviders={env.ssoProviders.map((name) => ({ name, label: SSO_LABELS[name] ?? name }))}
             >
-              <PartiesProvider client={apiClient} queryClient={queryClient} basePath="/parties"> {/* [module:Parties] */}
+              <PartiesProvider client={apiClient} queryClient={queryClient} basePath="/parties">
                 <CommandPaletteProvider>
                   <RouterProvider router={router} />
                   <TrislabToaster />
                 </CommandPaletteProvider>
-              </PartiesProvider> {/* [module:Parties] */}
+              </PartiesProvider>
             </IdentityProvider>
           </AuthProvider>
         </SessionProvider>

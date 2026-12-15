@@ -105,12 +105,12 @@ test.describe("overview (/)", () => {
   test("quick-action tiles are wide enough for their title and description", async ({ page }) => {
     // At desktop widths the card sits in a narrow column beside the 360px
     // rail, so tiles sized off the viewport squeeze titles past their box.
-    // A wide card must not spread the four tiles 3+1 or 4-up either.
+    // A wide card must not spread the three tiles 2+1 or 3-up either.
     for (const width of [1280, 2200]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/");
       const card = page.locator("section", { has: page.getByRole("heading", { name: "Quick actions" }) });
-      await expect(card.getByRole("link")).toHaveCount(4);
+      await expect(card.getByRole("link")).toHaveCount(3);
       await page.evaluate(() => document.fonts.ready);
 
       const columns = await card

@@ -9,13 +9,11 @@ import { seedAuthedSession, TEST_USER } from "../helpers/auth-seed";
 
 const GATED_ENDPOINTS = [
   "/api/v1/notifications/unread-count",
-  "/api/v1/chat/channels",
   "/api/v1/billing/usage",
 ] as const;
 
 const GRANTS = [
   "Permissions.Notifications.Inbox.View",
-  "Permissions.Chat.Channels.View",
   "Permissions.Billing.View",
 ];
 
@@ -48,7 +46,6 @@ test.describe("permission-gated background queries", () => {
     expect(counts).toEqual(Object.fromEntries(GATED_ENDPOINTS.map((p) => [p, 0])));
     await expect(page.getByText("No access to usage")).toBeVisible();
     await expect(page.getByRole("button", { name: /^notifications/i })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^chat/i })).toHaveCount(0);
   });
 
   test("with the permissions, each gated endpoint is called and its UI renders", async ({ page }) => {
@@ -57,7 +54,6 @@ test.describe("permission-gated background queries", () => {
 
     await page.goto("/");
     await expect(page.getByRole("button", { name: /^notifications/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^chat/i })).toBeVisible();
     await expect(page.getByText(/no usage captured yet/i)).toBeVisible();
 
     for (const path of GATED_ENDPOINTS) {

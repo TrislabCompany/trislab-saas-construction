@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { IDENTITY_ROUTES, type IdentityRouteId } from "@trislabcompany/module-identity";
-import { PARTIES_ROUTES, type PartiesRouteId } from "@trislabcompany/module-parties"; // [module:Parties]
+import { PARTIES_ROUTES, type PartiesRouteId } from "@trislabcompany/module-parties";
 import { AppShell } from "@/components/layout/app-shell";
 import { ProtectedRoute } from "@/auth/protected-route";
 import { RouteGuard } from "@/auth/route-guard";
@@ -38,7 +38,6 @@ function identityPage(id: IdentityRouteId) {
 }
 
 // module-parties' pages (the register of the tenant's people and organizations), loaded with their texts like the
-// identity pages. [module:Parties:begin]
 function partiesPage(id: PartiesRouteId) {
   const route = PARTIES_ROUTES.find((r) => r.id === id);
   if (!route) throw new Error(`module-parties has no page ${id}`);
@@ -47,7 +46,6 @@ function partiesPage(id: PartiesRouteId) {
     return page;
   });
 }
-// [module:Parties:end]
 
 function lazyNamed<T extends Record<string, unknown>, K extends keyof T>(
   importer: () => Promise<T>,
@@ -80,10 +78,6 @@ const InvoicesPage = lazyNamed(() => import("@/pages/invoices"), "InvoicesPage",
 const InvoiceDetailPage = lazyNamed(() => import("@/pages/invoice-detail"), "InvoiceDetailPage", ["subscription"]);
 const SubscriptionPage = lazyNamed(() => import("@/pages/subscription"), "SubscriptionPage", ["subscription"]);
 const WalletPage = lazyNamed(() => import("@/pages/wallet"), "WalletPage", ["subscription"]);
-const BrandsPage = lazyNamed(() => import("@/pages/catalog/brands"), "BrandsPage", ["catalog"]); // [module:Catalog]
-const CategoriesPage = lazyNamed(() => import("@/pages/catalog/categories"), "CategoriesPage", ["catalog"]); // [module:Catalog]
-const ProductsPage = lazyNamed(() => import("@/pages/catalog/products"), "ProductsPage", ["catalog"]); // [module:Catalog]
-const ProductDetailPage = lazyNamed(() => import("@/pages/catalog/product-detail"), "ProductDetailPage", ["catalog", "files"]); // [module:Catalog]
 const NotFoundPage = lazyNamed(() => import("@/pages/not-found"), "NotFoundPage");
 const TenantDeactivatedPage = lazyNamed(
   () => import("@/pages/tenant-deactivated"),
@@ -102,8 +96,6 @@ const NotificationsSettings = lazyNamed(() => import("@/pages/settings/notificat
 const ApiKeysSettings = lazyNamed(() => import("@/pages/settings/api-keys"), "ApiKeysSettings", ["settings"]);
 const HealthPage = lazyNamed(() => import("@/pages/health"), "HealthPage", ["health"]);
 const AuditsPage = lazyNamed(() => import("@/pages/audits"), "AuditsPage", ["audits"]);
-const TicketsPage = lazyNamed(() => import("@/pages/tickets/tickets"), "TicketsPage", ["tickets"]); // [module:Tickets]
-const TicketDetailPage = lazyNamed(() => import("@/pages/tickets/ticket-detail"), "TicketDetailPage", ["tickets"]); // [module:Tickets]
 const TrashPage = lazyNamed(() => import("@/pages/system/trash"), "TrashPage", ["system"]);
 // The identity pages are module-identity's (D-46): the package's page and its texts load together, as for the
 // app's own pages. The app mounts them under /identity, behind its own layout and gates; the account's security is
@@ -116,13 +108,10 @@ const RoleDetailPage = identityPage("role");
 const GroupsPage = identityPage("groups");
 const GroupDetailPage = identityPage("group");
 const SignInPolicyPage = identityPage("signInPolicy");
-// module-parties' pages: the register of the tenant's people and organizations. [module:Parties:begin]
 const PartiesPage = partiesPage("parties");
 const PartyDetailPage = partiesPage("party");
-// [module:Parties:end]
-const InvoiceDocumentsPage = lazyNamed(() => import("@/pages/invoice-documents/invoice-documents"), "InvoiceDocumentsPage", ["invoiceDocuments"]); // [module:InvoiceDocuments]
+const InvoiceDocumentsPage = lazyNamed(() => import("@/pages/invoice-documents/invoice-documents"), "InvoiceDocumentsPage", ["invoiceDocuments"]);
 const MyFilesPage = lazyNamed(() => import("@/pages/files/my-files"), "MyFilesPage", ["files"]);
-const ChatPage = lazyNamed(() => import("@/pages/chat/chat-page"), "ChatPage", ["chat"]); // [module:Chat]
 
 /**
  * Wrap a lazy route element in Suspense so each route boundary has its
@@ -209,13 +198,9 @@ export const router = createBrowserRouter([
           // The sessions page moved under /identity with module-identity; an old link still lands there.
           { path: "system/sessions", element: <Navigate to="/identity/sessions" replace /> },
           { path: "files", element: guarded(navGate("/files"), <MyFilesPage />) },
-          { path: "chat", element: guarded(navGate("/chat"), <ChatPage />) }, // [module:Chat]
-          { path: "chat/:channelId", element: guarded(navGate("/chat"), <ChatPage />) }, // [module:Chat]
-          { path: "tickets", element: guarded(navGate("/tickets"), <TicketsPage />) }, // [module:Tickets]
-          { path: "tickets/:ticketId", element: guarded(navGate("/tickets"), <TicketDetailPage />) }, // [module:Tickets]
-          { path: "parties", element: guarded(navGate("/parties"), <PartiesPage />) }, // [module:Parties]
-          { path: "parties/:partyId", element: guarded(navGate("/parties"), <PartyDetailPage />) }, // [module:Parties]
-          { path: "invoicing", element: guarded(navGate("/invoicing"), <InvoiceDocumentsPage />) }, // [module:InvoiceDocuments]
+          { path: "parties", element: guarded(navGate("/parties"), <PartiesPage />) },
+          { path: "parties/:partyId", element: guarded(navGate("/parties"), <PartyDetailPage />) },
+          { path: "invoicing", element: guarded(navGate("/invoicing"), <InvoiceDocumentsPage />) },
           { path: "identity", element: <Navigate to="/identity/users" replace /> },
           { path: "identity/users", element: guarded(navGate("/identity/users"), <UsersPage />) },
           { path: "identity/users/:userId", element: guarded(navGate("/identity/users"), <UserDetailPage />) },
@@ -228,16 +213,6 @@ export const router = createBrowserRouter([
           // module-identity links to the pages the app mounts elsewhere: the account's security and the audit log.
           { path: "identity/security", element: <Navigate to="/settings/security" replace /> },
           { path: "identity/audits", element: <Navigate to="/system/audits" replace /> },
-          // [module:Catalog:begin]
-          { path: "catalog", element: <Navigate to="/catalog/brands" replace /> },
-          { path: "catalog/brands", element: guarded(navGate("/catalog/brands"), <BrandsPage />) },
-          { path: "catalog/categories", element: guarded(navGate("/catalog/categories"), <CategoriesPage />) },
-          { path: "catalog/products", element: guarded(navGate("/catalog/products"), <ProductsPage />) },
-          {
-            path: "catalog/products/:productId",
-            element: guarded(navGate("/catalog/products"), <ProductDetailPage />),
-          },
-          // [module:Catalog:end]
           {
             path: "settings",
             element: withSuspense(<SettingsLayout />),

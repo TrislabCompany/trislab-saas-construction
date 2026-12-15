@@ -12,7 +12,6 @@ import {
 import { SseProvider } from "@/sse/sse-provider";
 import { RealtimeProvider } from "@/realtime/realtime-provider";
 import { UserInfoSync } from "@/realtime/user-info-sync";
-import { ChatGlobalNotifier } from "@/components/notifications/chat-global-notifier"; // [module:Chat]
 import { CommandPaletteRoot } from "@/components/command-palette/command-palette";
 import { InactivityGuard } from "@/components/auth/inactivity-guard";
 import { cn } from "@/lib/cn";
@@ -64,13 +63,6 @@ export function AppShell() {
             the Topbar. */}
         <MobileNavRoot />
       </MobileNavProvider>
-      {/* [module:Chat:begin] */}
-      {/* Background chat notifier — listens to ChatMessageCreated on the
-          shared SignalR connection and toasts when the user isn't currently
-          on that channel. Mounted inside the router subtree so the route
-          predicate (current /chat/:channelId) and navigate() both work. */}
-      <ChatGlobalNotifier />
-      {/* [module:Chat:end] */}
 
       {/* Mounted inside the router subtree so useNavigate inside the
           palette resolves correctly. */}

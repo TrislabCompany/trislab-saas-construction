@@ -4,17 +4,13 @@ import { useNavigate } from "react-router-dom";
 import { Command } from "cmdk";
 import {
   Activity,
-  Boxes, // [module:Catalog]
   Folder,
   HeartPulse,
   KeyRound,
   LayoutDashboard,
-  LifeBuoy, // [module:Tickets]
   LogOut,
-  MessageSquare, // [module:Chat]
   Monitor,
   Moon,
-  Package, // [module:Catalog]
   Palette,
   Plus,
   Receipt,
@@ -25,7 +21,6 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
-  Tag, // [module:Catalog]
   Users,
   UserRound,
 } from "lucide-react";
@@ -121,17 +116,6 @@ export function CommandPaletteDialog({
             keywords: t("keywords.nav-activity").split(" "),
             perform: go("/activity"),
           },
-          // [module:Chat:begin]
-          {
-            id: "nav-chat",
-            label: t("nav.chat.label"),
-            hint: t("nav.chat.hint"),
-            Icon: MessageSquare,
-            keywords: t("keywords.nav-chat").split(" "),
-            perform: go("/chat"),
-            perm: "Permissions.Chat.Channels.View",
-          },
-          // [module:Chat:end]
           {
             id: "nav-files",
             label: t("nav.files.label"),
@@ -168,50 +152,6 @@ export function CommandPaletteDialog({
             perform: go("/identity/groups"),
             perm: "Permissions.Groups.Update",
           },
-          // [module:Catalog:begin]
-          {
-            id: "nav-products",
-            label: t("nav.products.label"),
-            hint: t("nav.products.hint"),
-            Icon: Package,
-            keywords: t("keywords.nav-products").split(" "),
-            perform: go("/catalog/products"),
-            perm: "Permissions.Catalog.Products.View",
-          },
-          // [module:Catalog:end]
-          // [module:Catalog:begin]
-          {
-            id: "nav-brands",
-            label: t("nav.brands.label"),
-            hint: t("nav.brands.hint"),
-            Icon: Tag,
-            keywords: t("keywords.nav-brands").split(" "),
-            perform: go("/catalog/brands"),
-            perm: "Permissions.Catalog.Brands.View",
-          },
-          // [module:Catalog:end]
-          // [module:Catalog:begin]
-          {
-            id: "nav-categories",
-            label: t("nav.categories.label"),
-            hint: t("nav.categories.hint"),
-            Icon: Boxes,
-            keywords: t("keywords.nav-categories").split(" "),
-            perform: go("/catalog/categories"),
-            perm: "Permissions.Catalog.Categories.View",
-          },
-          // [module:Catalog:end]
-          // [module:Tickets:begin]
-          {
-            id: "nav-tickets",
-            label: t("nav.tickets.label"),
-            hint: t("nav.tickets.hint"),
-            Icon: LifeBuoy,
-            keywords: t("keywords.nav-tickets").split(" "),
-            perform: go("/tickets"),
-            perm: "Permissions.Tickets.View",
-          },
-          // [module:Tickets:end]
           {
             id: "nav-invoices",
             label: t("nav.invoices.label"),
@@ -296,61 +236,6 @@ export function CommandPaletteDialog({
             perform: go("/identity/groups?action=create"),
             perm: "Permissions.Groups.Create",
           },
-          // [module:Catalog:begin]
-          {
-            id: "create-product",
-            label: t("create.product.label"),
-            hint: t("create.product.hint"),
-            Icon: Plus,
-            keywords: t("keywords.create-product").split(" "),
-            perform: go("/catalog/products?action=create"),
-            perm: "Permissions.Catalog.Products.Create",
-          },
-          // [module:Catalog:end]
-          // [module:Catalog:begin]
-          {
-            id: "create-brand",
-            label: t("create.brand.label"),
-            hint: t("create.brand.hint"),
-            Icon: Plus,
-            keywords: t("keywords.create-brand").split(" "),
-            perform: go("/catalog/brands?action=create"),
-            perm: "Permissions.Catalog.Brands.Create",
-          },
-          // [module:Catalog:end]
-          // [module:Catalog:begin]
-          {
-            id: "create-category",
-            label: t("create.category.label"),
-            hint: t("create.category.hint"),
-            Icon: Plus,
-            keywords: t("keywords.create-category").split(" "),
-            perform: go("/catalog/categories?action=create"),
-            perm: "Permissions.Catalog.Categories.Create",
-          },
-          // [module:Catalog:end]
-          // [module:Tickets:begin]
-          {
-            id: "create-ticket",
-            label: t("create.ticket.label"),
-            hint: t("create.ticket.hint"),
-            Icon: Plus,
-            keywords: t("keywords.create-ticket").split(" "),
-            perform: go("/tickets?action=create"),
-            perm: "Permissions.Tickets.Create",
-          },
-          // [module:Tickets:end]
-          // [module:Chat:begin]
-          {
-            id: "create-channel",
-            label: t("create.channel.label"),
-            hint: t("create.channel.hint"),
-            Icon: Plus,
-            keywords: t("keywords.create-channel").split(" "),
-            perform: go("/chat?action=create-channel"),
-            perm: "Permissions.Chat.Channels.Create",
-          },
-          // [module:Chat:end]
           {
             id: "create-file",
             label: t("create.file.label"),

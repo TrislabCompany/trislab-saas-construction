@@ -18,7 +18,6 @@ src/Host (composition root)  →  Modules.{Name} (runtime)  →  Modules.{Name}.
 
 - **Framework building blocks and modules** are packages, at one version (`TrislabFrameworkVersion`). Their source is in `tl-framework`; never copy or change it here (`AGENTS.md`).
 - **A product's modules** (`src/Modules/{Name}/`) — bounded contexts. Each = a runtime project (internal, with its own `Migrations/`) + a `.Contracts` project (public API: commands, queries, events, DTOs, service interfaces).
-- **Samples** (`src/Samples/{Name}/`) — Catalog, Tickets and Chat, built like modules, with their tests beside them.
 - A module **MUST NOT** reference another module's runtime project — only its `.Contracts`. Enforced by `Architecture.Tests` (NetArchTest).
 
 ## Module = runtime + Contracts

@@ -3,8 +3,6 @@
 export const API_ENUMS = {
   AuditEventType: ["None", "EntityChange", "Security", "Activity", "Exception"],
   AuditSeverity: ["None", "Trace", "Debug", "Information", "Warning", "Error", "Critical"],
-  ChannelMemberRole: ["Member", "Admin"],
-  ChannelType: ["DirectMessage", "GroupMessage", "Channel"],
   DocumentStatus: ["Draft", "Issued", "Paid", "Converted"],
   DocumentType: ["Quote", "ProForma", "Invoice", "CreditNote", "AdvanceInvoice"],
   ExceptionArea: ["None", "Api", "Worker", "Ui", "Infra", "Unknown"],
@@ -20,8 +18,6 @@ export const API_ENUMS = {
   RestoreAdminAccessOutcome: ["RoleAssigned", "Invited"],
   SecurityAction: ["None", "LoginSucceeded", "LoginFailed", "TokenIssued", "TokenRevoked", "PasswordChanged", "RoleAssigned", "RoleRevoked", "PermissionDenied", "PolicyFailed", "ImpersonationStarted", "ImpersonationEnded", "TwoFactorEnabled", "TwoFactorDisabled", "InvitationSent", "InvitationAccepted", "InvitationRevoked", "InvitationExpired", "MembershipAdded", "MembershipRemoved", "MembershipDeactivated", "MembershipActivated", "TenantSwitched", "RefreshTokenReuseDetected", "SessionsRevoked", "PasswordReset", "AccountLockedOut", "ImpersonationRequested", "ImpersonationApproved", "ImpersonationDenied", "AdminAccessRestored", "RoleCreated", "RoleUpdated", "RoleDeleted", "RolePermissionsChanged", "GroupCreated", "GroupUpdated", "GroupDeleted", "GroupMembersAdded", "GroupMemberRemoved", "ServiceAccountCreated", "ServiceAccountDeleted", "ApiKeyCreated", "ApiKeyRevoked", "ApiKeyRejected", "AccountLocked", "AccountUnlocked", "InvitedByProductAdmin", "SignInLinked", "SignInPolicyChanged", "SignInUnlinked", "ImpersonationHandoffIssued", "ImpersonationHandoffRedeemed"],
   SubscriptionStatus: ["Active", "Suspended", "Cancelled"],
-  TicketPriority: ["Low", "Medium", "High", "Critical"],
-  TicketStatus: ["Open", "InProgress", "Resolved", "Closed"],
   TopupRequestStatus: ["Pending", "Invoiced", "Completed", "Rejected", "Cancelled"],
   UsageLimitMode: ["HardLimit", "ExtraUsage"],
   Visibility: ["Public", "Private"],

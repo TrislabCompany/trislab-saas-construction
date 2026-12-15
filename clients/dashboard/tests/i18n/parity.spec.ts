@@ -31,8 +31,8 @@ const catalogFiles = (locale: string): string[] =>
 
 // One entry per shipped namespace. Add new namespaces here as each wave lands.
 // The app's own catalogs. module-identity's namespaces (identity…) are the package's, checked in tl-framework.
-const NAMESPACES = ["common", "auth", "settings", "overview", "subscription", "activity", "catalog", "tickets", "files", "audits", "commandPalette", "notifications", "system", "chat", "health",
-  "invoiceDocuments", // [module:InvoiceDocuments]
+const NAMESPACES = ["common", "auth", "settings", "overview", "subscription", "activity", "files", "audits", "commandPalette", "notifications", "system", "health",
+  "invoiceDocuments",
 ];
 
 // Slovenian has four plural forms (_one, _two, _few, _other); English has two. A sl-SI plural

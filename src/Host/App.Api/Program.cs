@@ -12,13 +12,11 @@ using Trislab.Modules.Identity.Contracts.v1.Tokens.TokenGeneration;
 using Trislab.Modules.Identity.Features.v1.Tokens.TokenGeneration;
 using Trislab.Modules.Multitenancy;
 using Trislab.Modules.Multitenancy.Contracts.v1.GetTenantStatus;
-using Trislab.Modules.Webhooks; // [module:Webhooks]
-using Trislab.Modules.Parties; // [module:Parties]
-using Trislab.Modules.InvoiceDocuments; // [module:InvoiceDocuments]
-using Trislab.Modules.InvoiceDocuments.Si; // [module:InvoiceDocuments]
-using Trislab.Modules.SubscriptionsUsage; // [module:SubscriptionsUsage]
-using Trislab.Modules.Catalog; // [module:Catalog]
-using Trislab.Modules.Tickets; // [module:Tickets]
+using Trislab.Modules.Webhooks;
+using Trislab.Modules.Parties;
+using Trislab.Modules.InvoiceDocuments;
+using Trislab.Modules.InvoiceDocuments.Si;
+using Trislab.Modules.SubscriptionsUsage;
 using Trislab.Modules.Multitenancy.Features.v1.GetTenantStatus;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -48,26 +46,20 @@ builder.Services.AddMediator(o =>
         typeof(GetTenantStatusQueryHandler),
         typeof(Trislab.Modules.Auditing.Contracts.AuditEnvelope),
         typeof(Trislab.Modules.Auditing.Persistence.AuditDbContext),
-        typeof(Trislab.Modules.Webhooks.Contracts.v1.CreateWebhookSubscription.CreateWebhookSubscriptionCommand), // [module:Webhooks]
-        typeof(Trislab.Modules.Webhooks.WebhooksModule), // [module:Webhooks]
-        typeof(Trislab.Modules.SubscriptionsUsage.Contracts.BillingContractsMarker), // [module:SubscriptionsUsage]
-        typeof(Trislab.Modules.SubscriptionsUsage.SubscriptionsUsageModule), // [module:SubscriptionsUsage]
-        typeof(Trislab.Modules.Catalog.Contracts.CatalogContractsMarker), // [module:Catalog]
-        typeof(Trislab.Modules.Catalog.CatalogModule), // [module:Catalog]
-        typeof(Trislab.Modules.Tickets.Contracts.TicketsContractsMarker), // [module:Tickets]
-        typeof(Trislab.Modules.Tickets.TicketsModule), // [module:Tickets]
-        typeof(Trislab.Modules.Files.Contracts.v1.Commands.RequestUploadUrlCommand), // [module:Files]
-        typeof(Trislab.Modules.Files.FilesModule), // [module:Files]
-        typeof(Trislab.Modules.Chat.Contracts.v1.Commands.CreateChannelCommand), // [module:Chat]
-        typeof(Trislab.Modules.Chat.ChatModule), // [module:Chat]
-        typeof(Trislab.Modules.Notifications.Contracts.v1.Commands.MarkNotificationReadCommand), // [module:Notifications]
-        typeof(Trislab.Modules.Notifications.NotificationsModule), // [module:Notifications]
-        typeof(Trislab.Modules.Translations.Contracts.TranslationsContractsMarker), // [module:Translations]
-        typeof(Trislab.Modules.Translations.TranslationsModule), // [module:Translations]
-        typeof(Trislab.Modules.Parties.Contracts.PartiesContractsMarker), // [module:Parties]
-        typeof(Trislab.Modules.Parties.PartiesModule), // [module:Parties]
-        typeof(Trislab.Modules.InvoiceDocuments.Contracts.InvoiceDocumentsContractsMarker), // [module:InvoiceDocuments]
-        typeof(Trislab.Modules.InvoiceDocuments.InvoiceDocumentsModule), // [module:InvoiceDocuments]
+        typeof(Trislab.Modules.Webhooks.Contracts.v1.CreateWebhookSubscription.CreateWebhookSubscriptionCommand),
+        typeof(Trislab.Modules.Webhooks.WebhooksModule),
+        typeof(Trislab.Modules.SubscriptionsUsage.Contracts.BillingContractsMarker),
+        typeof(Trislab.Modules.SubscriptionsUsage.SubscriptionsUsageModule),
+        typeof(Trislab.Modules.Files.Contracts.v1.Commands.RequestUploadUrlCommand),
+        typeof(Trislab.Modules.Files.FilesModule),
+        typeof(Trislab.Modules.Notifications.Contracts.v1.Commands.MarkNotificationReadCommand),
+        typeof(Trislab.Modules.Notifications.NotificationsModule),
+        typeof(Trislab.Modules.Translations.Contracts.TranslationsContractsMarker),
+        typeof(Trislab.Modules.Translations.TranslationsModule),
+        typeof(Trislab.Modules.Parties.Contracts.PartiesContractsMarker),
+        typeof(Trislab.Modules.Parties.PartiesModule),
+        typeof(Trislab.Modules.InvoiceDocuments.Contracts.InvoiceDocumentsContractsMarker),
+        typeof(Trislab.Modules.InvoiceDocuments.InvoiceDocumentsModule),
         // [product-modules:mediator] scripts/add-module.mjs adds a product module's two markers above this line
     ];
 });
@@ -77,16 +69,13 @@ var moduleAssemblies = new Assembly[]
     typeof(IdentityModule).Assembly,
     typeof(MultitenancyModule).Assembly,
     typeof(AuditingModule).Assembly,
-    typeof(Trislab.Modules.Files.FilesModule).Assembly, // [module:Files]
-    typeof(WebhooksModule).Assembly, // [module:Webhooks]
-    typeof(SubscriptionsUsageModule).Assembly, // [module:SubscriptionsUsage]
-    typeof(CatalogModule).Assembly, // [module:Catalog]
-    typeof(TicketsModule).Assembly, // [module:Tickets]
-    typeof(Trislab.Modules.Chat.ChatModule).Assembly, // [module:Chat]
-    typeof(Trislab.Modules.Notifications.NotificationsModule).Assembly, // [module:Notifications]
-    typeof(Trislab.Modules.Translations.TranslationsModule).Assembly, // [module:Translations]
-    typeof(PartiesModule).Assembly, // [module:Parties]
-    typeof(InvoiceDocumentsModule).Assembly, // [module:InvoiceDocuments]
+    typeof(Trislab.Modules.Files.FilesModule).Assembly,
+    typeof(WebhooksModule).Assembly,
+    typeof(SubscriptionsUsageModule).Assembly,
+    typeof(Trislab.Modules.Notifications.NotificationsModule).Assembly,
+    typeof(Trislab.Modules.Translations.TranslationsModule).Assembly,
+    typeof(PartiesModule).Assembly,
+    typeof(InvoiceDocumentsModule).Assembly,
     // [product-modules:assemblies] scripts/add-module.mjs adds a product module's assembly above this line
 };
 
@@ -109,10 +98,8 @@ builder.AddTrislabPlatform(o =>
 builder.Services.AddEventingCore(builder.Configuration);
 
 builder.AddModules(moduleAssemblies);
-// [module:InvoiceDocuments:begin]
 // The Slovenian rule pack of InvoiceDocuments; a product adds the packs of the countries it serves.
 builder.Services.AddInvoiceDocumentsSi();
-// [module:InvoiceDocuments:end]
 
 // Self-heal deployments carrying retired per-module `{module}-outbox-dispatcher` Hangfire recurring jobs
 // (the outbox is now dispatched by OutboxDispatcherHostedService). No-op once the storage is clean.

@@ -1,5 +1,4 @@
 using Trislab.Modules.Auditing.Contracts;
-using Trislab.Modules.Chat.Contracts;
 using Trislab.Modules.Identity.Contracts;
 using Trislab.Modules.Multitenancy.Contracts;
 using NetArchTest.Rules;
@@ -18,7 +17,6 @@ public class ContractsPurityTests
     private static readonly Assembly[] ContractsAssemblies =
     [
         typeof(AuditingContractsMarker).Assembly,
-        typeof(ChatContractsMarker).Assembly,
         typeof(IdentityContractsMarker).Assembly,
         typeof(MultitenancyContractsMarker).Assembly
     ];
@@ -90,9 +88,6 @@ public class ContractsPurityTests
             "Trislab.Modules.Auditing.Features",
             "Trislab.Modules.Auditing.Data",
             "Trislab.Modules.Auditing.Persistence",
-            "Trislab.Modules.Chat.Features",
-            "Trislab.Modules.Chat.Data",
-            "Trislab.Modules.Chat.Domain",
             "Trislab.Modules.Identity.Features",
             "Trislab.Modules.Identity.Data",
             "Trislab.Modules.Identity.Persistence",
