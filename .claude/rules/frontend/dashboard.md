@@ -7,13 +7,8 @@ paths:
 
 Tenant-facing application. Read `frontend/shared.md` first; this file is only the divergences.
 
-<<<<<<< this repository
 - **Port** `app_dev` of `ports.json` (dev server; the e2e tests serve the build on `app_preview`) · dev proxy target: the dashboard's web app (`WEB_UPSTREAM`, else `http://localhost:20204`) for `/api` (with `ws: true` for the SignalR hub), `/bff`, `/storage` and, when `WEB_UPSTREAM` is set, `/config.json` · localStorage prefix `tl.dashboard.*` (no token in it).
 - **No token in the browser (D-46):** the web app's BFF keeps the session and names the app (`X-Trislab-App: dashboard`). `src/auth/session-store.ts` holds who is signed in, in memory; `AuthProvider` reads `GET /bff/session`, then `/identity/me` and `/identity/permissions`. Sign-out is `signOut()` from framework-ui (`POST /bff/logout`). SSO: `ssoLoginUrl(provider)` for each of `env.ssoProviders`, and `pendingSso` for the code or the tenant after it.
-=======
-- **Port** `app_dev` of `ports.json` (dev server; the e2e tests serve the build on `app_preview`) · dev proxy target: the dashboard's web app (`WEB_UPSTREAM`, else `http://localhost:20104`) for `/api` (with `ws: true` for the SignalR hub), `/bff`, `/storage` and, when `WEB_UPSTREAM` is set, `/config.json` · localStorage prefix `tl.dashboard.*` (no token in it).
-- **No token in the browser:** the web app's BFF keeps the session and names the app (`X-Trislab-App: dashboard`). `src/auth/session-store.ts` holds who is signed in, in memory; `AuthProvider` reads `GET /bff/session`, then `/identity/me` and `/identity/permissions`. Sign-out is `signOut()` from framework-ui (`POST /bff/logout`). SSO: `ssoLoginUrl(provider)` for each of `env.ssoProviders`, and `pendingSso` for the code or the tenant after it.
->>>>>>> v0.2.1
 - **Env** (`src/env.ts`): `{ apiBase, defaultTenant, demoMode, ssoProviders, … }`.
 
 ## No RHF/zod — hand-rolled forms
