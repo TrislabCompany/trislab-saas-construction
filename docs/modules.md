@@ -60,7 +60,7 @@ Deleting a module leaves its tables in an existing database: a later migration i
 
 | Area | Rules |
 | --- | --- |
-| Module boundaries | A module depends on another only through its `.Contracts`; no module depends on a host; no cycles between modules or projects. `ModuleBoundaryTests` runs the framework's `ModuleBoundaryChecks` (`Trislab.Framework.Testing`, D-45) on every module the host references: a module uses another's `.Contracts` only, owns the schema in the `const string Schema` of its DbContext, shares it with no other module, and has no SQL on another module's schema |
+| Module boundaries | A module depends on another only through its `.Contracts`; no module depends on a host; no cycles between modules or projects. `ModuleBoundaryTests` runs the framework's `ModuleBoundaryChecks` (`Trislab.Framework.Testing`) on every module the host references: a module uses another's `.Contracts` only, owns the schema in the `const string Schema` of its DbContext, shares it with no other module, and has no SQL on another module's schema |
 | Contracts | No `DbContext`, repository, EF Core, FluentValidation or Hangfire types, and no dependency on any module's runtime |
 | Features | Each feature is in a versioned folder (`Features/v1/…`); a version never depends on a newer one; commands and queries are records or sealed |
 | Handlers and validators | Every command handler, and every query handler with paging, has a validator for its command or query |
