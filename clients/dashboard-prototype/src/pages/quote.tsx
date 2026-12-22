@@ -46,7 +46,7 @@ export function QuotePage() {
   if (!project) return <NotFoundPage />;
   const wanted = Number(params.get("version"));
   const quote = project.quotes.find((q) => q.version === wanted) ?? project.quotes.at(-1);
-  if (!quote) return <Navigate to={`/projects/${project.id}`} replace />;
+  if (!quote) return <Navigate to={`/quotes/projects/${project.id}`} replace />;
 
   const draft = quote.status === "draft";
   const isLatest = quote.id === project.quotes.at(-1)?.id;
@@ -58,7 +58,7 @@ export function QuotePage() {
     <div className="space-y-8">
       <div className="space-y-3">
         <Link
-          to={`/projects/${project.id}`}
+          to={`/quotes/projects/${project.id}`}
           className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
@@ -201,7 +201,7 @@ export function QuotePage() {
                 onClick={() => {
                   reviseQuote(project.id, quote.id);
                   toast.success(t("toast.revised"));
-                  void navigate(`/projects/${project.id}/quote`);
+                  void navigate(`/quotes/projects/${project.id}/quote`);
                 }}
               >
                 <PencilLine aria-hidden="true" />
@@ -244,7 +244,7 @@ export function QuotePage() {
         onSend={(to) => {
           sendQuote(project.id, quote.id, to);
           toast.success(t("toast.sent", { client: project.client }));
-          void navigate(`/projects/${project.id}`);
+          void navigate(`/quotes/projects/${project.id}`);
         }}
       />
     </div>

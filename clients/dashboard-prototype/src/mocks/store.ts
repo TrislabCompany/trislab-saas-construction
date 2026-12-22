@@ -1,8 +1,15 @@
-// The data of the prototype and everything a button does to it, in memory. Names and amounts are made up. The shapes
-// follow what the planned contracts will carry (steps 1.2.1 to 1.4.3), but nothing here is read from an API: when the
-// real contracts exist, the pages read them instead and these actions become calls.
+// Module Quotes: the projects, their quotes and the price list. Names and amounts are made up. The shapes follow what
+// the planned contracts will carry (steps 1.2.1 to 1.4.3), but nothing here is read from an API: when the real
+// contracts exist, the pages read them instead and these actions become calls. The customer of a project is a snapshot
+// (`client`, `clientEmail`, `address` and the CRM id `customerId`) that follows `customer.changed`; an accepted quote is
+// published as `quote.accepted`, and the project follows the site (`site.started`) and the invoice (`invoice.created`).
 import { useSyncExternalStore } from "react";
+import { on, publish } from "@/mocks/bus";
+import type { CustomerRef } from "@/mocks/contracts";
 import { REVIEW_LINES, VAT_RATE, type PriceMatch, type ReadLine } from "@/mocks/review";
+import { addDays, newId, today } from "@/mocks/util";
+
+export { addDays, newId, today };
 
 export { VAT_RATE };
 
@@ -28,6 +35,8 @@ export type Quote = {
 export type Project = {
   id: string;
   name: string;
+  /** The CRM customer, and the snapshot of it this project keeps: its name, e-mail and the site address. */
+  customerId: string | null;
   client: string;
   clientEmail: string;
   address: string;
@@ -50,55 +59,17 @@ export type PriceItem = {
 };
 export type PriceCategory = "roof" | "facade" | "masonry" | "tiling" | "general";
 export const PRICE_CATEGORIES: PriceCategory[] = ["roof", "facade", "masonry", "tiling", "general"];
-export type HourEntry = { id: string; projectId: string; date: string; hours: number };
-export type Weather = "sunny" | "cloudy" | "rain" | "snow";
-export type DiaryEntry = {
-  id: string;
-  projectId: string;
-  date: string;
-  weather: Weather;
-  temperature: number;
-  crew: number;
-  work: string;
-  issues: string;
-  photos: number;
-};
 
 type Db = {
   projects: Project[];
   prices: PriceItem[];
-  hours: HourEntry[];
-  /** Weeks (the Monday's date) the person has handed in. */
-  submittedWeeks: string[];
-  /** The projects shown in the hours grid beyond the ones with hours in the week. */
-  hoursProjects: string[];
-  diary: DiaryEntry[];
 };
 
 // ── dates ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const iso = (date: Date) => {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-};
-export const today = () => iso(new Date());
-export const addDays = (date: string, days: number) => {
-  const next = new Date(`${date}T12:00:00`);
-  next.setDate(next.getDate() + days);
-  return iso(next);
-};
-/** The Monday of the week `date` is in. */
-export const weekStart = (date: string) => {
-  const day = new Date(`${date}T12:00:00`).getDay();
-  return addDays(date, -((day + 6) % 7));
-};
 
 // ── seed ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-let counter = 100;
-export const newId = (prefix: string) => `${prefix}${++counter}`;
 
 const quoteLines = (rows: [string, string, number, number][]): QuoteLine[] =>
   rows.map(([description, unit, quantity, unitPrice], index) => ({
@@ -127,13 +98,12 @@ const bill = (id: string, name: string, sizeKb: number, linesRead: number): Proj
 
 function seed(): Db {
   const day = today();
-  const monday = weekStart(day);
-  const lastMonday = addDays(monday, -7);
 
   const projects: Project[] = [
     {
       id: "zupan-streha",
       name: "Prenova strehe, Zupanova hiša",
+      customerId: "c-zupan",
       client: "Družina Zupan",
       clientEmail: "zupan@example.com",
       address: "Mlinska cesta 14, Ajdovščina",
@@ -147,6 +117,7 @@ function seed(): Db {
     {
       id: "kovac-kopalnica",
       name: "Adaptacija kopalnice",
+      customerId: "c-kovac",
       client: "Marko Kovač s.p.",
       clientEmail: "kovac@example.com",
       address: "Cesta 9. korpusa 31, Nova Gorica",
@@ -174,6 +145,7 @@ function seed(): Db {
     {
       id: "mlinska-fasada",
       name: "Fasada, Mlinska 12",
+      customerId: "c-mlinska",
       client: "Stanovanjska skupnost Mlinska 12",
       clientEmail: "mlinska12@example.com",
       address: "Mlinska ulica 12, Vipava",
@@ -190,6 +162,7 @@ function seed(): Db {
     {
       id: "krusnik-pekarna",
       name: "Preureditev peči, Pekarna Krušnik",
+      customerId: "c-krusnik",
       client: "Pekarna Krušnik d.o.o.",
       clientEmail: "krusnik@example.com",
       address: "Industrijska cona 3, Šempeter",
@@ -205,6 +178,7 @@ function seed(): Db {
     {
       id: "horvat-podstresje",
       name: "Ureditev podstrešja",
+      customerId: "c-horvat",
       client: "Anja Horvat",
       clientEmail: "horvat@example.com",
       address: "Trg svobode 5, Idrija",
@@ -220,6 +194,7 @@ function seed(): Db {
     {
       id: "dolina-igrisce",
       name: "Tlakovanje ob šoli",
+      customerId: "c-dolina",
       client: "Občina Dolina",
       clientEmail: "obcina.dolina@example.com",
       address: "Šolska ulica 2, Dolina",
@@ -263,22 +238,7 @@ function seed(): Db {
     price("p25", "Delovna ura, pomočnik", "h", 26, "general"),
   ];
 
-  const hours: HourEntry[] = [];
-  const entry = (projectId: string, date: string, hoursWorked: number) => hours.push({ id: newId("h"), projectId, date, hours: hoursWorked });
-  for (let i = 0; i < 5; i++) entry("mlinska-fasada", addDays(lastMonday, i), i === 4 ? 6 : 8);
-  entry("krusnik-pekarna", addDays(lastMonday, 3), 2);
-  entry("mlinska-fasada", monday, 8);
-  if (day > monday) entry("mlinska-fasada", addDays(monday, 1), 7.5);
-  if (day > monday) entry("krusnik-pekarna", addDays(monday, 1), 1);
-
-  const diary: DiaryEntry[] = [
-    { id: "d1", projectId: "mlinska-fasada", date: addDays(day, -1), weather: "cloudy", temperature: 6, crew: 5, work: "Lepljenje izolacije na južni strani, 2. nadstropje. Oder postavljen do strehe.", issues: "Dobava lepila zamuja en dan.", photos: 3 },
-    { id: "d2", projectId: "mlinska-fasada", date: addDays(day, -3), weather: "rain", temperature: 4, crew: 3, work: "Dež: delo samo pod nadstreškom, rezanje plošč in priprava robnih profilov.", issues: "", photos: 1 },
-    { id: "d3", projectId: "mlinska-fasada", date: addDays(day, -4), weather: "sunny", temperature: 8, crew: 5, work: "Montaža izolacije, severna stran, 1. nadstropje. Sanacija ometa pri vhodu končana.", issues: "", photos: 4 },
-    { id: "d4", projectId: "krusnik-pekarna", date: addDays(day, -6), weather: "cloudy", temperature: 5, crew: 2, work: "Ogled stare peči, meritve in dogovor o rušenju z lastnikom.", issues: "Odpadni material je treba odpeljati pred začetkom.", photos: 2 },
-  ];
-
-  return { projects, prices, hours, submittedWeeks: [lastMonday], hoursProjects: [], diary };
+  return { projects, prices };
 }
 
 // ── store ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -325,20 +285,19 @@ export const quoteExclVat = (quote: Quote) => quoteNet(quote) + quoteMargin(quot
 export const quoteVat = (quote: Quote) => quoteExclVat(quote) * VAT_RATE;
 export const quoteTotal = (quote: Quote) => quoteExclVat(quote) + quoteVat(quote);
 
-export const hoursOfProject = (state: Db, projectId: string, from: string) =>
-  state.hours.filter((h) => h.projectId === projectId && h.date >= from);
-
 // ── actions: projects ───────────────────────────────────────────────────────────────────────────────────────────
 
 const patchProject = (id: string, change: (project: Project) => Project) =>
   commit({ ...db, projects: db.projects.map((p) => (p.id === id ? { ...change(p), updated: today() } : p)) });
 
-export function createProject(input: { name: string; client: string; clientEmail: string; address: string }): string {
-  const id = `p-${input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "nov"}-${++counter}`;
+/** A project of a customer: the customer's name and e-mail are kept as the project's own snapshot. */
+export function createProject(input: { name: string; customer: CustomerRef; address: string }): string {
+  const id = newId("p-");
+  const { name, customer, address } = input;
   commit({
     ...db,
     projects: [
-      { id, ...input, status: "quoting", files: [], reviewLines: null, decisions: {}, quotes: [], updated: today() },
+      { id, name, customerId: customer.id, client: customer.name, clientEmail: customer.email, address, status: "quoting", files: [], reviewLines: null, decisions: {}, quotes: [], updated: today() },
       ...db.projects,
     ],
   });
@@ -402,6 +361,18 @@ export function sendQuote(projectId: string, quoteId: string, to: string) {
 export function answerQuote(projectId: string, quoteId: string, answer: "accepted" | "declined") {
   updateQuote(projectId, quoteId, (q) => ({ ...q, status: answer }));
   patchProject(projectId, (p) => ({ ...p, status: answer }));
+  const project = projectOf(db, projectId);
+  const accepted = project?.quotes.find((q) => q.id === quoteId);
+  if (answer === "accepted" && project && accepted) {
+    // What the other modules need of an accepted quote: the project, the amounts and the customer. Not its lines.
+    const net = Math.round(quoteExclVat(accepted) * 100) / 100;
+    const vat = Math.round(quoteVat(accepted) * 100) / 100;
+    publish({
+      type: "quote.accepted",
+      quote: { projectId, projectName: project.name, version: accepted.version, net, vat, total: Math.round((net + vat) * 100) / 100 },
+      customer: project.customerId ? { id: project.customerId, name: project.client, email: project.clientEmail, address: project.address } : null,
+    });
+  }
 }
 
 /** A new version of the quote, as a draft, to change after the client asked for it. */
@@ -413,13 +384,22 @@ export function reviseQuote(projectId: string, quoteId: string) {
   });
 }
 
-export function startBuilding(projectId: string) {
-  patchProject(projectId, (p) => ({ ...p, status: "building" }));
-}
+// The work starting on site and the invoice are other modules' doings: the project follows their events.
+on("site.started", ({ projectId }) => {
+  const project = projectOf(db, projectId);
+  if (project?.status === "accepted") patchProject(projectId, (p) => ({ ...p, status: "building" }));
+});
 
-export function sendInvoice(projectId: string) {
-  patchProject(projectId, (p) => ({ ...p, status: "invoiced" }));
-}
+on("invoice.created", ({ projectId }) => {
+  if (projectOf(db, projectId)) patchProject(projectId, (p) => ({ ...p, status: "invoiced" }));
+});
+
+on("customer.changed", ({ customer }) => {
+  commit({
+    ...db,
+    projects: db.projects.map((p) => (p.customerId === customer.id ? { ...p, client: customer.name, clientEmail: customer.email } : p)),
+  });
+});
 
 // ── actions: price list ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -456,44 +436,4 @@ export function acknowledgePriceChanges() {
   commit({ ...db, prices: db.prices.map((p) => ({ ...p, previous: null })) });
 }
 
-// ── actions: hours ──────────────────────────────────────────────────────────────────────────────────────────────
 
-export function setHours(projectId: string, date: string, value: number) {
-  const rest = db.hours.filter((h) => !(h.projectId === projectId && h.date === date));
-  commit({ ...db, hours: value > 0 ? [...rest, { id: newId("h"), projectId, date, hours: value }] : rest });
-}
-
-export function addHoursProject(projectId: string) {
-  if (!db.hoursProjects.includes(projectId)) commit({ ...db, hoursProjects: [...db.hoursProjects, projectId] });
-}
-
-export function copyWeek(from: string, to: string) {
-  const copied = db.hours.filter((h) => h.date >= from && h.date < addDays(from, 7));
-  const kept = db.hours.filter((h) => h.date < to || h.date >= addDays(to, 7));
-  commit({
-    ...db,
-    hours: [...kept, ...copied.map((h) => ({ ...h, id: newId("h"), date: addDays(h.date, 7 * Math.round((Date.parse(to) - Date.parse(from)) / (7 * 86_400_000))) }))],
-  });
-}
-
-export function submitWeek(week: string) {
-  if (!db.submittedWeeks.includes(week)) commit({ ...db, submittedWeeks: [...db.submittedWeeks, week] });
-}
-
-export function reopenWeek(week: string) {
-  commit({ ...db, submittedWeeks: db.submittedWeeks.filter((w) => w !== week) });
-}
-
-// ── actions: diary ──────────────────────────────────────────────────────────────────────────────────────────────
-
-export function saveDiaryEntry(entry: Omit<DiaryEntry, "id"> & { id?: string }) {
-  if (entry.id) {
-    commit({ ...db, diary: db.diary.map((d) => (d.id === entry.id ? { ...entry, id: d.id } : d)) });
-  } else {
-    commit({ ...db, diary: [{ ...entry, id: newId("d") }, ...db.diary] });
-  }
-}
-
-export function deleteDiaryEntry(id: string) {
-  commit({ ...db, diary: db.diary.filter((d) => d.id !== id) });
-}

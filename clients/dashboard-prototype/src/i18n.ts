@@ -33,6 +33,13 @@ const lazyCatalogs = {
   hours: () => import("@/locales/en-US/hours.json"),
   diary: () => import("@/locales/en-US/diary.json"),
   prefs: () => import("@/locales/en-US/prefs.json"),
+  crm: () => import("@/locales/en-US/crm.json"),
+  construction: () => import("@/locales/en-US/construction.json"),
+  hrm: () => import("@/locales/en-US/hrm.json"),
+  assets: () => import("@/locales/en-US/assets.json"),
+  schedule: () => import("@/locales/en-US/schedule.json"),
+  finance: () => import("@/locales/en-US/finance.json"),
+  overview: () => import("@/locales/en-US/overview.json"),
 } satisfies Record<string, () => Promise<{ default: Catalog }>>;
 
 export type LazyNamespace = keyof typeof lazyCatalogs;

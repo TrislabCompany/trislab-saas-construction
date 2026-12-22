@@ -1,0 +1,54 @@
+---
+name: add-screen
+description: Add a screen (a list, a detail, a form page) of a module to the dashboard prototype, built so the same screen is copied unchanged into the real client app once approved. Use when adding or changing any page of clients/dashboard-prototype. For the module's data and its links to other modules, read module-link.
+argument-hint: "[module] [feature] [list|detail|form]"
+metadata:
+  owner: project
+---
+
+# Add a screen
+
+A screen of the prototype is the screen of the real app, drawn first on mock data. When Trislab approves it (step
+1.1.6), its page, its parts and its texts move into `clients/dashboard` as they are; only the mock module behind it
+is replaced by the module's API. So write it as you would write the real one. Read `docs/prototypes.md` once, and
+`module-link` when the screen shows data of another module.
+
+## The route and the menu
+
+1. A route is `/<module>/<feature>`, then `/:id` for one item, `/new` for a form: `/crm/customers`,
+   `/crm/customers/:id`, `/crm/customers/new`. A module is one backend unit (`crm`, `quotes`, `construction`,
+   `schedule`, `hrm`, `assets`, `finance`); never a route that skips the module.
+2. Add the feature to its module in `src/components/layout/nav-data.ts`. A feature that is only planned has
+   `planned: true` and a `hintKey` (`planned.<id>` in `common.json`, both languages): its route opens the "not built
+   yet" page. When you build it, remove `planned`.
+3. Add the lazy route in `src/routes.tsx`, guarded with `navGate("/<module>/<feature>")`, and its namespace in the
+   `lazyNamed` call.
+
+## The page
+
+- **Lists** are made of `src/components/list-kit.tsx` (`ListToolbar`, `DataList`, `DataRow`, `EmptyState`,
+  `RowAction`). A list never styles its own rows: density in Settings, Appearance changes them all.
+- **A form is a page, not a dialog.** It is a route (`/new`, `/:id/edit`) built with `FormPage` and `FormSection` from
+  `src/components/form-kit.tsx`: one column, the actions in a bar fixed to the bottom on a phone, Back to the list, a
+  toast on save and a return to where the person came from. A dialog is only for a quick confirmation (delete,
+  discard), through `confirm-dialog.tsx`.
+- **Mobile first.** Write the phone layout first and widen with `sm:` and `lg:`. Targets are at least
+  `min-h-[var(--control-h)]` (44 px, 36 px when compact); no horizontal scroll at 375 px; inputs use `text-base`
+  (16 px) so a phone doesn't zoom; wide tables become rows on a phone.
+- **Data comes from the module's own mock file** (`src/mocks/<module>.ts`) through its hooks and actions, never from
+  another module's file. What a screen shows of another module is a snapshot stored in its own module (see
+  `module-link`).
+- Pages are named exports, one per file in `src/pages/<module>/<feature>.tsx`. Per-call data goes through the action's
+  argument. No raw colour: use the theme's variables (`scripts/test-clients.sh` fails on a raw colour).
+- Every text is in `src/locales/en-US/<namespace>.json` and `sl-SI/<namespace>.json`, with the namespace registered
+  in `src/i18n.ts`. Slovenian plural keys use `_one`, `_two`, `_few`, `_other`. A label says what the person does
+  ("Save the customer"), and an empty state says what to do next.
+
+## Check
+
+1. `npx tsc -b`, `npm run lint`, `npm run check:i18n`, and `framework-ui-check-colors src` in
+   `clients/dashboard-prototype`.
+2. Add a flow test to `tests/flows.spec.ts` that does what a person does (create, change, follow a link to the other
+   module), and the screen to the axe list of `tests/screens.spec.ts` for en and sl; the phone project checks the
+   layout. Run only what you changed, once.
+3. Update the module table in `docs/prototypes.md`.

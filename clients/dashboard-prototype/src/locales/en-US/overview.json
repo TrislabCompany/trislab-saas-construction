@@ -1,0 +1,19 @@
+{
+  "title": "Overview",
+  "description": "The firm today: one number from each part, and what needs a look.",
+  "tile.waiting": "Quotes waiting for an answer",
+  "tile.sites": "Sites in progress",
+  "tile.hours": "Hours this week",
+  "tile.defects": "Open defects",
+  "tile.owed": "Owed by customers",
+  "tile.expiring": "Vehicles and tools expiring within 30 days",
+  "tile.steps": "Steps planned today",
+  "tile.handover": "Sites in handover",
+  "attention.title": "Needs a look",
+  "attention.none": "Nothing needs a look today.",
+  "attention.check_one": "Check {{count}} line before the quote can be made",
+  "attention.check_other": "Check {{count}} lines before the quote can be made",
+  "attention.overdue": "Invoice {{number}} is overdue",
+  "attention.critical": "Critical defect, not yet confirmed",
+  "attention.expires": "Expires {{date}}"
+}

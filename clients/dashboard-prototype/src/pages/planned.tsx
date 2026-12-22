@@ -36,7 +36,7 @@ export function PlannedPage() {
           <p className="mt-1 text-base">{item.hintKey ? t(item.hintKey) : null}</p>
         </div>
         <Button asChild variant="outline" className="min-h-11">
-          <Link to="/projects">{t("planned.back")}</Link>
+          <Link to="/overview">{t("planned.back")}</Link>
         </Button>
       </section>
     </div>

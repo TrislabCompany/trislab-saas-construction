@@ -1,0 +1,59 @@
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { FormPage, TextField, useTried } from "@/components/form-kit";
+import { Switch } from "@/components/ui/switch";
+import type { WorkerKind } from "@/mocks/contracts";
+import { saveWorker, useHrm } from "@/mocks/hrm";
+import { slugOf } from "@/pages/hrm/kinds";
+
+// A person of the firm, of any of the three kinds. /hrm/employees/new, /hrm/students/:id/edit and so on. A subcontractor
+// is a company (its name is the company's); a student has the school or agency they work through.
+export function PersonFormPage({ kind }: { kind: WorkerKind }) {
+  const { t } = useTranslation("hrm");
+  const { t: tc } = useTranslation("common");
+  const { workerId } = useParams();
+  const navigate = useNavigate();
+  const { workers } = useHrm();
+  const existing = workers.find((w) => w.id === workerId);
+  const base = `/hrm/${slugOf(kind)}`;
+  const { tried, attempt } = useTried();
+  const [form, setForm] = useState({
+    name: existing?.name ?? "",
+    role: existing?.role ?? "",
+    organisation: existing?.organisation ?? "",
+    phone: existing?.phone ?? "",
+    email: existing?.email ?? "",
+    active: existing?.active ?? true,
+  });
+  const missing = form.name.trim() === "";
+  const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
+
+  return (
+    <FormPage
+      title={existing ? t("form.titleEdit", { name: existing.name }) : t(`${kind}.new`)}
+      description={t(`${kind}.form.hint`)}
+      backTo={existing ? `${base}/${existing.id}` : base}
+      backLabel={existing ? existing.name : t(`${kind}.title`)}
+      submitLabel={t("form.save")}
+      onSubmit={() => {
+        attempt();
+        if (missing) return false;
+        const id = saveWorker({ ...form, name: form.name.trim(), kind, id: existing?.id });
+        toast.success(t("form.saved", { name: form.name.trim() }));
+        void navigate(`${base}/${id}`);
+      }}
+    >
+      <TextField label={t(`${kind}.form.name`)} required value={form.name} onChange={set("name")} error={tried && missing && tc("form.required")} autoFocus />
+      <TextField label={t("form.role")} value={form.role} onChange={set("role")} />
+      {kind !== "employee" && <TextField label={t(`${kind}.form.organisation`)} value={form.organisation} onChange={set("organisation")} />}
+      <TextField label={t("form.phone")} type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} />
+      <TextField label={t("form.email")} type="email" inputMode="email" value={form.email} onChange={set("email")} />
+      <label className="flex min-h-[var(--control-h)] items-center gap-3 text-base">
+        <Switch checked={form.active} onCheckedChange={(active) => setForm({ ...form, active })} aria-label={t("form.active")} />
+        {t("form.active")}
+      </label>
+    </FormPage>
+  );
+}

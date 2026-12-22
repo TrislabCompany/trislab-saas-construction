@@ -10,25 +10,43 @@ Where the look and the way of working of Construction are decided, on example da
 
 - **It is the real dashboard with a few files laid over it.** `clients/dashboard-prototype` holds only what Construction adds or changes. Everything else (the shell with its sidebar, top bar, search, bell and profile menu, the sign-in pages, the settings pages for profile, security and appearance, the components, the translations) is read from `clients/dashboard/src` in place, never copied. What you see is what the real dashboard will be, and when the dashboard changes the prototype follows.
 - **How the overlay works.** A Vite plugin in `vite.config.ts` resolves `@/x` to the prototype's `src/x` when that file exists, and to `clients/dashboard/src/x` otherwise. A file of the dashboard that imports a file the prototype also has (by a relative path) gets the prototype's. `tsconfig.app.json` has the same two paths for the type check.
-- **The files laid over the dashboard:** `src/components/layout/nav-data.ts` (the navigation), `src/routes.tsx` (the routes), `src/pages/settings/notifications.tsx`, and the silent realtime and SSE providers. Everything else is new: `src/pages/` (projects, project, review, quote, prices, hours, diary), `src/components/`, `src/mocks/store.ts` (the example data and its actions), `src/locales/` and `src/styles/theme.css`.
-- **No backend.** `src/prototype/mock-api.ts` answers the dashboard's own calls (`/bff/*`, `/api/v1/identity/*`, notifications and so on) in the browser, with a short delay. Any e-mail and password sign in. Anything it does not know answers 404 ("is not part of the prototype"). The construction data (projects, quotes, prices, hours, diary) is in `src/mocks/store.ts`, in memory: **every button works, and a reload starts the example over**.
+- **The files laid over the dashboard:** `src/components/layout/nav-data.ts` (the navigation), `src/routes.tsx` (the routes), `src/pages/settings/notifications.tsx`, and the silent realtime and SSE providers. Everything else is new: `src/pages/` (one folder per module), `src/components/` (with `form-kit.tsx` for the form pages and `list-kit` for the lists), `src/mocks/` (one example-data file per module), `src/locales/` and `src/styles/theme.css`.
+- **No backend.** `src/prototype/mock-api.ts` answers the dashboard's own calls (`/bff/*`, `/api/v1/identity/*`, notifications and so on) in the browser, with a short delay. Any e-mail and password sign in. Anything it does not know answers 404 ("is not part of the prototype"). The construction data lives in the module files of `src/mocks/`, in memory: **every button works, and a reload starts the example over**.
 - **The example data is invented.** The firms, clients, addresses and prices are made up, and (like the sample file names) are in Slovenian in both languages: they stand for what a firm types in, which is not translated.
 - **It follows the rules of a real app**, so the move is a copy and not a rewrite: every text in English and Slovenian, every colour in `src/styles/theme.css` (`framework-ui-check-colors`), the components of `framework-ui` where they exist, the same lint.
 - It is not a feature. `docs/product/README.md` does not change for it, and no screen in it is a promise: a screen becomes real in the step that builds its backend.
 
 ## Menu and modules
 
-The menu is the whole product on one page, grouped by the business module a page belongs to. A page that is planned and not built opens a "not built yet" page that says what it will do (`planned: true` in `nav-data.ts`), so the menu can be judged before the screens exist. Settings is not in the menu: it is in the profile menu of the top bar, the one place for it.
+The menu is the whole product on one page, grouped by the business module a page belongs to. **Every address is `base url / module / feature`** (`/crm/customers`, `/construction/sites/:id`, `/assets/fleet`), and a form is a page under it (`/new`, `/:id/edit`), never a dialog. A page that is planned and not built opens a "not built yet" page that says what it will do (`planned: true` in `nav-data.ts`). Settings is not in the menu: it is in the profile menu of the top bar, the one place for it. The Overview is the dashboard.
 
-| Module (industry word) | Pages | Plan (`mvp.md`) | Backend unit |
+| Module | Features (routes) | Plan (`mvp.md`) | Mock store |
 | --- | --- | --- | --- |
-| Overview | Overview | owner's dashboard (F29), later | reads the others through their Contracts |
-| **CRM** (customer relationship management) | Clients, Enquiries | clients (F4), client pipeline (F30) | `Crm` module on the framework's party: a client is a party with a client profile |
-| **Construction** (project, estimating and site management) | Projects, Quotes, Sites, Site diary, Price list, Schedule, Measurements, Fleet and tools | price list (F1), quote (F2, F3), site and log (F7), schedule (F33), measured quantities (F23), fleet (F26, F34) | `Construction` module: projects, quotes, price list, sites, diary |
-| **HRM** (human resource management) | Employees, Hours, Announcements, Chat | employee records (F27), working hours (F7), announcements (F28), chat (F24) | `Hrm` module on the party: an employee is a party with an employee profile |
-| **Finance** | Invoices | advance, interim and final invoices (F12, F25) | `Invoicing`, on the framework's invoice documents |
+| Overview | `/overview` | owner's dashboard (F29) | reads the others' hooks |
+| **CRM** | `/crm/customers`; enquiries (planned) | customers (F4), pipeline (F30) | `mocks/crm.ts` |
+| **Quotes** | `/quotes/projects` (bill check, quote), `/quotes/prices` | price list (F1), quote (F2, F3) | `mocks/store.ts` |
+| **Construction** | `/construction/sites` (overview: start, end, stage), `diary`, `deliveries` (delivery notes), `defects`; measurements (planned) | site and log (F7), handover and defects (F8), measured quantities (F23) | `mocks/construction.ts` |
+| **Schedule** | `/schedule/planner`: waves, lanes and steps over year, quarter, month, week and day | schedule (F33) | `mocks/schedule.ts` |
+| **HRM** | `/hrm/employees`, `subcontractors`, `students`, `hours`; announcements and chat (planned) | employee records (F27), hours (F7), announcements (F28), chat (F24) | `mocks/hrm.ts` |
+| **Assets** | `/assets/fleet`, `/assets/tools` | fleet (F26), tools (F34) | `mocks/assets.ts` |
+| **Finance** | `/finance/invoices`, `/finance/balance-sheet` (assets and liabilities, light) | invoices (F12, F25), D-54 | `mocks/finance.ts` |
 
-A page of one module reads another module's data only through its Contracts: a project holds the `PartyId` of its client and reads the name and address from CRM. This follows the rule of "a party with profiles" in `.claude/rules/architecture.md`. Built pages today: Projects (with its bill check and quote), Site diary, Price list and Hours. Everything else in the table opens the "not built yet" page.
+### Module links: a module keeps what it needs, not everything
+
+Each module has its own mock file and one day its own service. The only things modules share are `src/mocks/contracts.ts` (the small snapshot types and the events) and `src/mocks/bus.ts` (`publish` / `on`, standing for the Outbox). A module that needs data of another stores **the id and a snapshot of only the fields it needs**, and follows the other module by its events; it never reads the other's store. A page may compose several modules, because a page is the app, not a module. The `module-link` skill says how to add a link.
+
+| Provider | Consumer | What the consumer keeps | Event |
+| --- | --- | --- | --- |
+| CRM | Quotes, Construction, Finance | `CustomerRef`: id, name, address, e-mail | `customer.changed` |
+| Quotes | Construction (a todo site is made), Finance (billable quote) | `QuoteRef`: project id and name, total | `quote.accepted` |
+| Construction | Quotes (accepted → building) | project id | `site.started` |
+| Finance | Quotes (→ invoiced) | project id, invoice id | `invoice.created` |
+| HRM | Construction, Assets, Schedule | `WorkerRef`: id, name, kind (employee, subcontractor, student) | `worker.changed` |
+| Assets | Construction, Schedule | `AssetRef`: id, name, kind | `asset.changed` |
+| Construction | HRM, Assets, Schedule | `SiteRef`: id, name | `site.changed` |
+| Construction diary | HRM | the hours of the people on site, per day | `diary.saved`, `diary.deleted` |
+
+Hours reach HRM from the diary, from the planner, or are typed in by hand (`source` on each entry), and a worker's page shows all of them.
 
 ## One list, one look
 
@@ -42,7 +60,9 @@ The dashboard is an operations console for a person at a desk with a mouse: a 13
 
 Appearance keeps what is a person's own choice (light, dark or system; density; reduced motion) and drops accent colour and font (`APPEARANCE_CHOICES` in `nav-data.ts`): the colour and the type are the product's identity, and a person picking another accent or one of nine fonts would change Construction into something else, and break the contrast the theme is checked for. The company's own look is the tenant's, through Settings, Branding: the name and logo at the top of the sidebar, and the colours. The sidebar's name is the tenant's own, and "Construction" until it sets one (`PRODUCT_BRAND`). Logo and photo are uploaded through the Files module's three steps (the mock plays them in the browser and keeps the photo and the branding after a reload).
 
-**Changes to the real `clients/dashboard`** that this prototype needed, made there and not as copies: `SidebarBrand` (the brand row reads the tenant's theme), `displayName` in the theme's brand assets (the API's theme needs the field, a `tl-framework` follow-up), logo upload instead of a URL field in Branding, the `APPEARANCE_CHOICES` and `PRODUCT_BRAND` settings in `nav-data.ts`, and `inert` on a closed menu section (its links took focus while hidden).
+**Changes to the real `clients/dashboard`** that this prototype needed, made there and not as copies: `SidebarBrand` (the brand row reads the tenant's theme), `displayName` in the theme's brand assets (the API's theme needs the field, a `tl-framework` follow-up), logo upload instead of a URL field in Branding, the `APPEARANCE_CHOICES` and `PRODUCT_BRAND` settings in `nav-data.ts`, and `inert` on a closed menu section (its links took focus while hidden), and the route error page, whose message can be selected and copied with a "Copy the error" button (an error such as a failed dynamic import is then easy to report; in the prototype it is usually a stale Vite cache, fixed by restarting the dev server or `npm ci`).
+
+**Screens are written to be copied.** A screen is added with the `add-screen` skill: a page under `/<module>/<feature>`, a form as a page (`FormPage`), a list from the list kit, phone first (44 px targets, no sideways scroll at 375 px), data from its module's mock file only. Dialogs stay for confirmations only (`ConfirmDialog`), and for the quote's "send" and "preview" steps. Once approved, the same file is created in the real client app and only the mock hook becomes an API call.
 
 ## Run it
 
@@ -64,7 +84,7 @@ docker run --rm -it --name tl-tmp-dashboard-prototype -p 20226:20226 \
 
 ## The checks
 
-`bash scripts/test-clients.sh dashboard-prototype` runs lint, the colour check, the catalog check and the Playwright tests. `tests/flows.spec.ts` walks every flow (a project from the first file to the invoice, the price list, hours, diary, notifications, profile, sign out, language). `tests/screens.spec.ts` opens every screen in both languages, in light and dark, on a desktop and a phone, and fails on any WCAG 2.1 AA violation that axe finds. `scripts/affected-tests.mjs` runs them when a file in the prototype or in `clients/dashboard` changes.
+`bash scripts/test-clients.sh dashboard-prototype` runs lint, the colour check, the catalog check and the Playwright tests. `tests/flows.spec.ts` walks the flows (a project from the first file through the customer, the site and the invoice, a renamed customer following into the projects, the diary giving hours to HRM, the price list, hours, defects, the planner views, the balance sheet, notifications, profile, sign out, language). A reload starts the mock data over, so a flow that changes data moves through the menu. `tests/screens.spec.ts` opens every screen in both languages, in light and dark, on a desktop and a phone, and fails on any WCAG 2.1 AA violation that axe finds. `scripts/affected-tests.mjs` runs them when a file in the prototype or in `clients/dashboard` changes.
 
 Two things to know when you run Playwright by hand: pass `--tsconfig tsconfig.tests.json` (the `test:e2e` script does), because the app's path mapping would otherwise make Playwright load the wrong build of `@playwright/test`; and set `E2E_PORT` to run the tests next to a dev server on 20226.
 

@@ -1,28 +1,25 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, BookOpenText, Check, Download, FileUp, Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, Input } from "@trislabcompany/framework-ui";
+import { Button } from "@trislabcompany/framework-ui";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DataList, DataRow, EmptyState, ListToolbar, RowAction } from "@/components/list-kit";
 import { NativeSelect } from "@/components/controls";
-import { NumberInput } from "@/components/number-input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { EntityPageHeader, Field } from "@/components/list";
+import { EntityPageHeader } from "@/components/list";
 import { useFormat } from "@/hooks/use-format";
 import {
   PRICE_CATEGORIES,
   acknowledgePriceChanges,
   deletePrice,
   importPrices,
-  savePrice,
   useDb,
   type PriceCategory,
   type PriceItem,
 } from "@/mocks/store";
 
 type Filter = "all" | PriceCategory;
-const UNITS = ["m²", "m", "m³", "kos", "h", "pavšal"];
 
 export function PricesPage() {
   const { t } = useTranslation("prices");
@@ -31,7 +28,7 @@ export function PricesPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<"name" | "price">("name");
-  const [editing, setEditing] = useState<PriceItem | "new" | null>(null);
+  const navigate = useNavigate();
   const [deleting, setDeleting] = useState<PriceItem | null>(null);
 
   const changed = prices.filter((p) => p.previous !== null);
@@ -56,9 +53,11 @@ export function PricesPage() {
   return (
     <div className="space-y-6">
       <EntityPageHeader icon={BookOpenText} title={t("title")} description={<span aria-live="polite">{t("count", { count: visible.length })}</span>}>
-        <Button size="lg" className="min-h-11 flex-1 sm:flex-none" onClick={() => setEditing("new")}>
-          <Plus aria-hidden="true" />
-          {t("add")}
+        <Button asChild className="min-h-[var(--control-h)] flex-1 sm:flex-none">
+          <Link to="/quotes/prices/new">
+            <Plus aria-hidden="true" />
+            {t("add")}
+          </Link>
         </Button>
       </EntityPageHeader>
 
@@ -144,7 +143,7 @@ export function PricesPage() {
               }
               actions={
                 <>
-                  <RowAction label={t("edit", { name: item.name })} onClick={() => setEditing(item)}>
+                  <RowAction label={t("edit", { name: item.name })} onClick={() => void navigate(`/quotes/prices/${item.id}`)}>
                     <Pencil aria-hidden="true" />
                   </RowAction>
                   <RowAction label={t("delete.action", { name: item.name })} onClick={() => setDeleting(item)}>
@@ -157,7 +156,6 @@ export function PricesPage() {
         </DataList>
       )}
 
-      <PriceDialog key={editing === null ? "closed" : editing === "new" ? "new" : editing.id} item={editing} onClose={() => setEditing(null)} />
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
@@ -175,74 +173,3 @@ export function PricesPage() {
   );
 }
 
-function PriceDialog({ item, onClose }: { item: PriceItem | "new" | null; onClose: () => void }) {
-  const { t } = useTranslation("prices");
-  const uid = useId();
-  const existing = item !== null && item !== "new" ? item : null;
-  const [form, setForm] = useState({
-    name: existing?.name ?? "",
-    unit: existing?.unit ?? "m²",
-    unitPrice: existing?.unitPrice ?? 0,
-    category: existing?.category ?? ("general" as PriceCategory),
-  });
-  const [tried, setTried] = useState(false);
-  const bad = { name: form.name.trim() === "", price: form.unitPrice <= 0 };
-
-  return (
-    <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <form
-          noValidate
-          className="space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setTried(true);
-            if (bad.name || bad.price) return;
-            savePrice({ ...form, name: form.name.trim(), id: existing?.id });
-            toast.success(existing ? t("toast.saved", { name: form.name.trim() }) : t("toast.added", { name: form.name.trim() }));
-            onClose();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>{existing ? t("dialog.edit") : t("dialog.add")}</DialogTitle>
-            <DialogDescription>{t("dialog.hint")}</DialogDescription>
-          </DialogHeader>
-          <Field id={`${uid}-n`} label={t("dialog.name")} required>
-            <Input id={`${uid}-n`} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-invalid={tried && bad.name} className="h-11 text-base" autoFocus />
-            {tried && bad.name && <p className="text-sm font-medium text-destructive">{t("dialog.required")}</p>}
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field id={`${uid}-c`} label={t("dialog.category")}>
-              <NativeSelect id={`${uid}-c`} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as PriceCategory })}>
-                {PRICE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {t(`category.${c}`)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field id={`${uid}-u`} label={t("dialog.unit")}>
-              <NativeSelect id={`${uid}-u`} value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}>
-                {UNITS.map((u) => (
-                  <option key={u}>{u}</option>
-                ))}
-              </NativeSelect>
-            </Field>
-          </div>
-          <Field id={`${uid}-p`} label={t("dialog.price")} required hint={t("dialog.priceHint")}>
-            <NumberInput value={form.unitPrice} label={t("dialog.price")} onCommit={(unitPrice) => setForm((f) => ({ ...f, unitPrice }))} className="text-left" />
-            {tried && bad.price && <p className="text-sm font-medium text-destructive">{t("dialog.priceRequired")}</p>}
-          </Field>
-          <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
-              {t("dialog.cancel")}
-            </Button>
-            <Button type="submit" className="min-h-11">
-              {t("dialog.save")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}

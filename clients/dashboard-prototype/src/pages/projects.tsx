@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { FolderKanban, Plus } from "lucide-react";
 import { Button } from "@trislabcompany/framework-ui";
 import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
-import { NewProjectDialog } from "@/components/new-project-dialog";
 import { NextStep } from "@/components/next-step";
 import { StatusBadge } from "@/components/status-badge";
 import { useFormat } from "@/hooks/use-format";
@@ -19,7 +19,6 @@ export function ProjectsPage() {
   const { projects } = useDb();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [creating, setCreating] = useState(false);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -31,9 +30,11 @@ export function ProjectsPage() {
   }, [projects, query, filter]);
 
   const add = (
-    <Button className="min-h-[var(--control-h)]" onClick={() => setCreating(true)}>
-      <Plus aria-hidden="true" />
-      {t("new")}
+    <Button asChild className="min-h-[var(--control-h)] w-full sm:w-auto">
+      <Link to="/quotes/projects/new">
+        <Plus aria-hidden="true" />
+        {t("new")}
+      </Link>
     </Button>
   );
 
@@ -42,7 +43,6 @@ export function ProjectsPage() {
       <EntityPageHeader icon={FolderKanban} title={t("title")} description={<span aria-live="polite">{t("count", { count: visible.length })}</span>}>
         {add}
       </EntityPageHeader>
-      <NewProjectDialog open={creating} onOpenChange={setCreating} />
 
       <ListToolbar
         search={{ value: query, onChange: setQuery, label: t("search.label"), placeholder: t("search.placeholder") }}
@@ -81,7 +81,7 @@ export function ProjectsPage() {
             return (
               <DataRow
                 key={project.id}
-                to={`/projects/${project.id}`}
+                to={`/quotes/projects/${project.id}`}
                 title={project.name}
                 badge={<StatusBadge status={project.status} />}
                 meta={

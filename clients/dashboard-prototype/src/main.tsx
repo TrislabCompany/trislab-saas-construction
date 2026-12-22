@@ -4,6 +4,7 @@ import { App } from "@/App";
 import { env, loadRuntimeConfig } from "@/env";
 import { initI18n } from "@/i18n";
 import { installMockApi } from "@/prototype/mock-api";
+import "@/mocks";
 import "@/lib/client-errors";
 import "@/styles/globals.css";
 

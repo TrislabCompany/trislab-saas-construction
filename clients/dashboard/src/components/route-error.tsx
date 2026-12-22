@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { isRouteErrorResponse, useNavigate, useRouteError } from "react-router-dom";
@@ -26,15 +26,27 @@ export function RouteError() {
     if (!isRouteErrorResponse(error)) reportRenderError(clientErrorReporter)(error);
   }, [error]);
 
+  const [copied, setCopied] = useState(false);
   const { title, detail } = describe(error, t);
   const showDetail = import.meta.env.DEV && detail;
+
+  // What a person pastes into a message: the error, where and when. The stack only in a development build.
+  const report = [title, window.location.pathname, new Date().toISOString(), showDetail ? detail : null].filter(Boolean).join("\n");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(report);
+      setCopied(true);
+    } catch {
+      // The clipboard is not available (an insecure page): the text above is selectable.
+    }
+  };
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-6">
       <Card className="w-full max-w-lg">
         <CardHeader>
           <CardTitle>{t("routeError.title")}</CardTitle>
-          <CardDescription>{title}</CardDescription>
+          <CardDescription className="select-text break-words" data-testid="route-error-message">{title}</CardDescription>
         </CardHeader>
         {showDetail && (
           <CardContent>
@@ -46,6 +58,9 @@ export function RouteError() {
         <CardFooter className="gap-2">
           <Button onClick={() => navigate(0)}>{t("routeError.reload")}</Button>
           <Button variant="outline" onClick={() => navigate("/")}>{t("routeError.goHome")}</Button>
+          <Button variant="outline" onClick={copy} aria-live="polite">
+            {copied ? t("routeError.copied") : t("routeError.copy")}
+          </Button>
         </CardFooter>
       </Card>
     </div>

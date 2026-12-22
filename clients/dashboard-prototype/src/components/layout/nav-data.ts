@@ -1,35 +1,44 @@
 import {
   BookOpenText,
+  Boxes,
   CalendarRange,
   Contact,
   FolderKanban,
   Funnel,
+  GraduationCap,
   HardHat,
+  Handshake,
+  Landmark,
   LayoutDashboard,
   MapPin,
   Megaphone,
   MessageSquare,
-  FileText,
+  NotebookPen,
+  PackageCheck,
   Receipt,
   Ruler,
+  Scale,
+  ShieldAlert,
   Timer,
   Truck,
   UserRound,
   UsersRound,
   Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type { ParseKeys } from "i18next";
 import { isGranted, type RouteGate } from "@/auth/route-gate";
 
 // The menu of Construction, in the shape of the dashboard's own nav-data.ts (the sidebar, the phone menu, the command
-// palette and the route guards read the same exports). It is the whole product on one page: the menu is grouped by
-// the business module a page belongs to (CRM, Construction, HRM, Finance), and a page that is planned and not built
-// yet is in the menu too and opens a "not built yet" page (`planned: true`). Settings is not here: it is in the profile
-// menu of the top bar, the one place for it.
+// palette and the route guards read the same exports). It is the whole product on one page, grouped by the business
+// module a page belongs to, and every address is `/<module>/<feature>`: `/crm/customers`, `/construction/sites`. A page
+// that is planned and not built yet is in the menu too and opens a "not built yet" page (`planned: true`). Settings is
+// not here: it is in the profile menu of the top bar, the one place for it.
 //
-// The modules are the units the backend is made of (docs/prototypes.md, "Menu and modules"): a page of one module reads
-// another module's data only through its Contracts, as a project reads its client from CRM.
+// A module is a unit of the backend (docs/prototypes.md, "Menu and modules"). A page of one module reads another
+// module's data only through what that module published: a snapshot it keeps and the events that update it (the skill
+// `module-link`).
 
 export type NavSpec = {
   to: string;
@@ -50,9 +59,8 @@ export type NavSection = {
   items: NavSpec[];
 };
 
-export const topNavTop: NavSpec[] = [
-  { to: "/overview", labelKey: "nav.overview", icon: LayoutDashboard, planned: true, hintKey: "planned.overview" },
-];
+/** The owner's dashboard: not a module, the view over all of them. */
+export const topNavTop: NavSpec[] = [{ to: "/overview", labelKey: "nav.overview", icon: LayoutDashboard }];
 
 export const topNavBottom: NavSpec[] = [];
 
@@ -62,8 +70,17 @@ export const sections: NavSection[] = [
     captionKey: "nav.section.crm",
     icon: Contact,
     items: [
-      { to: "/clients", labelKey: "nav.clients", icon: Users, planned: true, hintKey: "planned.clients" },
-      { to: "/enquiries", labelKey: "nav.enquiries", icon: Funnel, planned: true, hintKey: "planned.enquiries" },
+      { to: "/crm/customers", labelKey: "nav.customers", icon: Users },
+      { to: "/crm/enquiries", labelKey: "nav.enquiries", icon: Funnel, planned: true, hintKey: "planned.enquiries" },
+    ],
+  },
+  {
+    id: "quotes",
+    captionKey: "nav.section.quotes",
+    icon: Handshake,
+    items: [
+      { to: "/quotes/projects", labelKey: "nav.projects", icon: FolderKanban },
+      { to: "/quotes/prices", labelKey: "nav.priceList", icon: BookOpenText },
     ],
   },
   {
@@ -71,32 +88,49 @@ export const sections: NavSection[] = [
     captionKey: "nav.section.construction",
     icon: HardHat,
     items: [
-      { to: "/projects", labelKey: "nav.projects", icon: FolderKanban },
-      { to: "/quotes", labelKey: "nav.quotes", icon: FileText, planned: true, hintKey: "planned.quotes" },
-      { to: "/sites", labelKey: "nav.sites", icon: MapPin, planned: true, hintKey: "planned.sites" },
-      { to: "/diary", labelKey: "nav.diary", icon: HardHat },
-      { to: "/prices", labelKey: "nav.priceList", icon: BookOpenText },
-      { to: "/schedule", labelKey: "nav.schedule", icon: CalendarRange, planned: true, hintKey: "planned.schedule" },
-      { to: "/measurements", labelKey: "nav.measurements", icon: Ruler, planned: true, hintKey: "planned.measurements" },
-      { to: "/equipment", labelKey: "nav.equipment", icon: Truck, planned: true, hintKey: "planned.equipment" },
+      { to: "/construction/sites", labelKey: "nav.sites", icon: MapPin },
+      { to: "/construction/diary", labelKey: "nav.diary", icon: NotebookPen },
+      { to: "/construction/deliveries", labelKey: "nav.deliveries", icon: PackageCheck },
+      { to: "/construction/defects", labelKey: "nav.defects", icon: ShieldAlert },
+      { to: "/construction/measurements", labelKey: "nav.measurements", icon: Ruler, planned: true, hintKey: "planned.measurements" },
     ],
+  },
+  {
+    id: "schedule",
+    captionKey: "nav.section.schedule",
+    icon: CalendarRange,
+    items: [{ to: "/schedule/planner", labelKey: "nav.planner", icon: CalendarRange }],
   },
   {
     id: "hrm",
     captionKey: "nav.section.hrm",
     icon: UsersRound,
     items: [
-      { to: "/employees", labelKey: "nav.employees", icon: UserRound, planned: true, hintKey: "planned.employees" },
-      { to: "/hours", labelKey: "nav.hours", icon: Timer },
-      { to: "/announcements", labelKey: "nav.announcements", icon: Megaphone, planned: true, hintKey: "planned.announcements" },
-      { to: "/chat", labelKey: "nav.chat", icon: MessageSquare, planned: true, hintKey: "planned.chat" },
+      { to: "/hrm/employees", labelKey: "nav.employees", icon: UserRound },
+      { to: "/hrm/subcontractors", labelKey: "nav.subcontractors", icon: Wrench },
+      { to: "/hrm/students", labelKey: "nav.students", icon: GraduationCap },
+      { to: "/hrm/hours", labelKey: "nav.hours", icon: Timer },
+      { to: "/hrm/announcements", labelKey: "nav.announcements", icon: Megaphone, planned: true, hintKey: "planned.announcements" },
+      { to: "/hrm/chat", labelKey: "nav.chat", icon: MessageSquare, planned: true, hintKey: "planned.chat" },
+    ],
+  },
+  {
+    id: "assets",
+    captionKey: "nav.section.assets",
+    icon: Boxes,
+    items: [
+      { to: "/assets/fleet", labelKey: "nav.fleet", icon: Truck },
+      { to: "/assets/tools", labelKey: "nav.tools", icon: Wrench },
     ],
   },
   {
     id: "finance",
     captionKey: "nav.section.finance",
-    icon: Receipt,
-    items: [{ to: "/invoices", labelKey: "nav.invoices", icon: Receipt, planned: true, hintKey: "planned.invoices" }],
+    icon: Landmark,
+    items: [
+      { to: "/finance/invoices", labelKey: "nav.invoices", icon: Receipt },
+      { to: "/finance/balance-sheet", labelKey: "nav.balanceSheet", icon: Scale },
+    ],
   },
 ];
 

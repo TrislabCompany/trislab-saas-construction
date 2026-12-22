@@ -26,7 +26,7 @@ export function ReviewPage() {
 
   if (!project) return <NotFoundPage />;
   // Nothing to check (any more): the quote has been made, or no bill of quantities has been added yet.
-  if (!project.reviewLines && !leaving) return <Navigate to={`/projects/${project.id}`} replace />;
+  if (!project.reviewLines && !leaving) return <Navigate to={`/quotes/projects/${project.id}`} replace />;
 
   const unresolved = linesToCheck(project);
   const priced = lines.filter((line) => lineUnitPrice(project, line) !== undefined);
@@ -43,7 +43,7 @@ export function ReviewPage() {
     if (createQuote(project.id)) {
       setLeaving(true);
       toast.success(t("gate.created"));
-      void navigate(`/projects/${project.id}/quote`);
+      void navigate(`/quotes/projects/${project.id}/quote`);
     }
   };
 
@@ -51,7 +51,7 @@ export function ReviewPage() {
     <div className="space-y-6">
       <div className="space-y-3">
         <Link
-          to={`/projects/${project.id}`}
+          to={`/quotes/projects/${project.id}`}
           className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <ArrowLeft className="size-5" aria-hidden="true" />

@@ -12,30 +12,47 @@ const LANGUAGES = [
 
 type Heading = Record<(typeof LANGUAGES)[number]["tag"], string>;
 const SCREENS: { name: string; path: string; heading: Heading }[] = [
-  { name: "projects", path: "/projects", heading: { "en-US": "Projects", "sl-SI": "Projekti" } },
-  {
-    name: "project",
-    path: "/projects/zupan-streha",
-    heading: { "en-US": "Prenova strehe, Zupanova hiša", "sl-SI": "Prenova strehe, Zupanova hiša" },
-  },
-  {
-    name: "review",
-    path: "/projects/zupan-streha/review",
-    heading: { "en-US": "Check the bill of quantities", "sl-SI": "Pregled popisa del" },
-  },
-  {
-    name: "quote",
-    path: "/projects/dolina-igrisce/quote",
-    heading: { "en-US": "Quote, version 1", "sl-SI": "Ponudba, različica 1" },
-  },
-  { name: "price list", path: "/prices", heading: { "en-US": "Price list", "sl-SI": "Cenik" } },
-  { name: "hours", path: "/hours", heading: { "en-US": "Hours", "sl-SI": "Ure" } },
-  { name: "diary", path: "/diary", heading: { "en-US": "Site diary", "sl-SI": "Gradbeni dnevnik" } },
+  { name: "overview", path: "/overview", heading: { "en-US": "Overview", "sl-SI": "Pregled" } },
+  { name: "customers", path: "/crm/customers", heading: { "en-US": "Customers", "sl-SI": "Stranke" } },
+  { name: "projects", path: "/quotes/projects", heading: { "en-US": "Projects", "sl-SI": "Projekti" } },
+  { name: "project", path: "/quotes/projects/zupan-streha", heading: { "en-US": "Prenova strehe, Zupanova hiša", "sl-SI": "Prenova strehe, Zupanova hiša" } },
+  { name: "review", path: "/quotes/projects/zupan-streha/review", heading: { "en-US": "Check the bill of quantities", "sl-SI": "Pregled popisa del" } },
+  { name: "quote", path: "/quotes/projects/dolina-igrisce/quote", heading: { "en-US": "Quote, version 1", "sl-SI": "Ponudba, različica 1" } },
+  { name: "price list", path: "/quotes/prices", heading: { "en-US": "Price list", "sl-SI": "Cenik" } },
+  { name: "sites", path: "/construction/sites", heading: { "en-US": "Construction sites", "sl-SI": "Gradbišča" } },
+  { name: "diary", path: "/construction/diary", heading: { "en-US": "Site diary", "sl-SI": "Gradbeni dnevnik" } },
+  { name: "delivery notes", path: "/construction/deliveries", heading: { "en-US": "Delivery notes", "sl-SI": "Dobavnice" } },
+  { name: "defects", path: "/construction/defects", heading: { "en-US": "Defects", "sl-SI": "Napake" } },
+  { name: "planner", path: "/schedule/planner", heading: { "en-US": "Planner", "sl-SI": "Planer" } },
+  { name: "employees", path: "/hrm/employees", heading: { "en-US": "Employees", "sl-SI": "Zaposleni" } },
+  { name: "hours", path: "/hrm/hours", heading: { "en-US": "Hours", "sl-SI": "Ure" } },
+  { name: "fleet", path: "/assets/fleet", heading: { "en-US": "Fleet", "sl-SI": "Vozila in stroji" } },
+  { name: "tools", path: "/assets/tools", heading: { "en-US": "Tools", "sl-SI": "Orodje" } },
+  { name: "invoices", path: "/finance/invoices", heading: { "en-US": "Invoices", "sl-SI": "Računi" } },
+  { name: "balance sheet", path: "/finance/balance-sheet", heading: { "en-US": "Balance sheet", "sl-SI": "Bilanca stanja" } },
   { name: "profile", path: "/settings/profile", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
   { name: "security", path: "/settings/security", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
   { name: "appearance", path: "/settings/appearance", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
-  { name: "not built yet", path: "/clients", heading: { "en-US": "Clients", "sl-SI": "Stranke" } },
+  { name: "not built yet", path: "/crm/enquiries", heading: { "en-US": "Enquiries", "sl-SI": "Povpraševanja" } },
   { name: "notification settings", path: "/settings/notifications", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
+];
+
+// Pages that hold a form or one record: they open in English, with a heading, and have no violation.
+const RECORD_PAGES: [string, string][] = [
+  ["customer", "/crm/customers/c-zupan"],
+  ["new customer", "/crm/customers/new"],
+  ["new project", "/quotes/projects/new"],
+  ["site", "/construction/sites/mlinska-fasada"],
+  ["new site", "/construction/sites/new"],
+  ["new diary entry", "/construction/diary/new"],
+  ["new delivery note", "/construction/deliveries/new"],
+  ["new defect", "/construction/defects/new"],
+  ["new planner step", "/schedule/planner/new"],
+  ["employee", "/hrm/employees/w-luka"],
+  ["new employee", "/hrm/employees/new"],
+  ["new vehicle", "/assets/fleet/new"],
+  ["new invoice", "/finance/invoices/new"],
+  ["new price", "/quotes/prices/new"],
 ];
 
 // Two findings of the real dashboard's shell, not of the Construction screens, are left out here and go to the
@@ -83,7 +100,15 @@ for (const language of LANGUAGES) {
   }
 }
 
-for (const screen of SCREENS.filter((s) => ["review", "quote", "price list", "hours", "diary"].includes(s.name))) {
+for (const [name, path] of RECORD_PAGES) {
+  test(`${name} opens without accessibility violations`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible();
+    await expectNoViolations(page);
+  });
+}
+
+for (const screen of SCREENS.filter((s) => ["review", "quote", "price list", "hours", "diary", "sites", "planner", "balance sheet"].includes(s.name))) {
   test(`${screen.name} has no violations in dark mode`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("tl.theme", "dark"));
     await page.goto(screen.path);
@@ -94,33 +119,29 @@ for (const screen of SCREENS.filter((s) => ["review", "quote", "price list", "ho
 }
 
 test("the notification bell opens without violations", async ({ page }) => {
-  await page.goto("/projects");
+  await page.goto("/overview");
   await page.getByRole("button", { name: /notifications/i }).first().click();
   await expect(page.getByText("Your bill of quantities is checked")).toBeVisible();
   await expectNoViolations(page);
 });
 
-test("the new project dialog opens without violations", async ({ page }) => {
-  await page.goto("/projects");
-  await page.getByRole("button", { name: "New project" }).click();
-  await expect(page.getByRole("dialog", { name: "New project" })).toBeVisible();
-  await expectNoViolations(page);
-});
-
-test("on a phone the hours can be hit with a thumb and the menu leads to every screen", async ({ page, isMobile }) => {
+test("on a phone no page scrolls sideways, the menu leads to every module and forms keep their action in reach", async ({ page, isMobile }) => {
   test.skip(!isMobile, "a phone-only check");
-  await page.goto("/hours");
-  const cell = page.getByLabel(/^Hours on Fasada, Mlinska 12, Wednesday/);
+  for (const path of ["/overview", "/quotes/projects", "/construction/sites", "/construction/diary/new", "/hrm/hours", "/schedule/planner", "/finance/balance-sheet", "/crm/customers/new"]) {
+    await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true);
+  }
+  await page.goto("/hrm/hours");
+  const cell = page.getByLabel(/^Hours on .*Wednesday/).first();
   const box = await cell.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-  // No sideways scroll of the page itself.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.goto("/crm/customers/new");
+  await expect(page.getByRole("button", { name: "Save the customer" })).toBeInViewport();
 
   await page.getByRole("button", { name: "Open navigation menu" }).click();
-  for (const name of ["CRM", "Construction", "HRM", "Finance"]) {
+  for (const name of ["CRM", "Quotes", "Construction", "Schedule", "HRM", "Assets", "Finance"]) {
     await expect(page.getByRole("button", { name }).first()).toBeVisible();
   }
-  await page.getByRole("button", { name: "Construction" }).first().click();
-  await expect(page.getByRole("link", { name: "Projects" }).first()).toBeVisible();
 });

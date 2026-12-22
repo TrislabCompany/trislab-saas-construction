@@ -1,0 +1,21 @@
+{
+  "title": "Pregled",
+  "description": "Podjetje danes: ena številka iz vsakega dela in kaj potrebuje pogled.",
+  "tile.waiting": "Ponudbe, ki čakajo na odgovor",
+  "tile.sites": "Gradbišča v delu",
+  "tile.hours": "Ure ta teden",
+  "tile.defects": "Odprte napake",
+  "tile.owed": "Dolgujejo stranke",
+  "tile.expiring": "Vozila in orodje, ki poteče v 30 dneh",
+  "tile.steps": "Koraki, planirani danes",
+  "tile.handover": "Gradbišča v predaji",
+  "attention.title": "Potrebuje pogled",
+  "attention.none": "Danes nič ne potrebuje pogleda.",
+  "attention.check_one": "Preverite {{count}} postavko, preden lahko izdelate ponudbo",
+  "attention.check_two": "Preverite {{count}} postavki, preden lahko izdelate ponudbo",
+  "attention.check_few": "Preverite {{count}} postavke, preden lahko izdelate ponudbo",
+  "attention.check_other": "Preverite {{count}} postavk, preden lahko izdelate ponudbo",
+  "attention.overdue": "Račun {{number}} zamuja",
+  "attention.critical": "Kritična napaka, še ni potrjena",
+  "attention.expires": "Poteče {{date}}"
+}
