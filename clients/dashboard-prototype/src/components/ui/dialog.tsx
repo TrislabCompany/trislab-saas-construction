@@ -62,7 +62,7 @@ export const DialogContent = React.forwardRef<
           data-slot="dialog-close"
           aria-label={t("close")}
           className={cn(
-            "absolute right-3 top-3 flex size-10 cursor-pointer items-center justify-center rounded-lg",
+            "absolute right-2.5 top-2.5 flex size-11 cursor-pointer items-center justify-center rounded-lg",
             "text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
             "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
             "[&_svg]:pointer-events-none [&_svg]:shrink-0",
