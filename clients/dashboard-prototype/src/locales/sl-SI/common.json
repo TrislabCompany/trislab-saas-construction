@@ -1,0 +1,19 @@
+{
+  "skipToContent": "Preskoči na glavno vsebino",
+  "brand.name": "Construction",
+  "prototype.banner": "Prototip z zgledi podatkov. Nič, kar tu naredite, se ne shrani.",
+  "nav.label": "Glavni meni",
+  "nav.projects": "Projekti",
+  "nav.priceList": "Cenik",
+  "nav.hours": "Ure",
+  "nav.diary": "Dnevnik",
+  "nav.settings": "Nastavitve",
+  "language": "Jezik",
+  "theme.toDark": "Preklopi na temni način",
+  "theme.toLight": "Preklopi na svetli način",
+  "notDrawn.title": "Ta zaslon narišemo v naslednjem krogu",
+  "notDrawn.hint": "Najprej narišemo seznam projektov, projekt in pregled popisa del.",
+  "notDrawn.back": "Nazaj na projekte",
+  "notFound.title": "Te strani ni",
+  "notFound.back": "Nazaj na projekte"
+}

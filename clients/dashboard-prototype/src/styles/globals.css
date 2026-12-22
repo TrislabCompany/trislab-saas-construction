@@ -1,0 +1,49 @@
+@import "tailwindcss";
+/* The Trislab theme of framework-ui, then the product's own look: ./theme.css, the only file with colours
+   (docs/theme.md). Nothing below sets a colour: it reads the variables. The fonts are self-hosted. */
+@import "@trislabcompany/framework-ui/theme.css";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-semi-condensed/500.css";
+@import "@fontsource/barlow-semi-condensed/600.css";
+@import "@fontsource/barlow-semi-condensed/700.css";
+@import "./theme.css";
+/* framework-ui's components: their classes, built from the package, and the theme's variables as Tailwind colours. */
+@import "@trislabcompany/framework-ui/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* The highlighter of theme.css as utilities: bg-mark, bg-mark-soft, text-mark-foreground. */
+  --color-mark: var(--mark);
+  --color-mark-foreground: var(--mark-foreground);
+  --color-mark-soft: var(--mark-soft);
+  --font-display: var(--font-display);
+}
+
+/* Figures line up: totals, quantities and times use tabular numerals everywhere. */
+:root {
+  font-feature-settings: "tnum";
+}
+
+/* Motion that answers a touch is welcome; the rest stays still for people who ask for that. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* A line the AI is unsure of: drawn like a highlighter stroke, with a hard-edged start so it reads as ink and
+   not as a tinted box. Its icon and words say the same thing, so the colour is never the only signal. */
+.mark-stroke {
+  background-image: linear-gradient(to right, var(--mark-soft), var(--mark-soft));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-shadow: inset 3px 0 0 var(--mark);
+}

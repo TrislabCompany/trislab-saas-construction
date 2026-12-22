@@ -33,6 +33,8 @@ export const PARTS = {
   contract: ['node scripts/api-contract.mjs --check'],
   admin: ['bash scripts/test-clients.sh admin'],
   dashboard: ['bash scripts/test-clients.sh dashboard'],
+  // The UI prototypes of step 1.1.5 (docs/prototypes.md): the same checks, on mock data.
+  'dashboard-prototype': ['bash scripts/test-clients.sh dashboard-prototype'],
   smoke: ['bash scripts/smoke-test.sh'],
   scripts: [`node --test ${SCRIPT_TESTS.join(' ')}`],
 };
@@ -101,7 +103,8 @@ export const RULES = [
   // Each React app on its own. Their Playwright tests mock the API, so an API change doesn't run them.
   ['clients/admin/**', ['ports', 'admin']],
   ['clients/dashboard/**', ['ports', 'dashboard']],
-  ['scripts/test-clients.sh', ['admin', 'dashboard']],
+  ['clients/dashboard-prototype/**', ['ports', 'dashboard-prototype']],
+  ['scripts/test-clients.sh', ['admin', 'dashboard', 'dashboard-prototype']],
 ];
 
 const toRegex = (pattern) =>

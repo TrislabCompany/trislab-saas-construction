@@ -1,0 +1,128 @@
+/* The look of Construction: the one file with colours (docs/theme.md).
+
+   Drawn from the trade, not from a template:
+   - Plaster, graphite and concrete for the surfaces: a page that stays quiet next to a bill of quantities.
+   - Plumb teal for the one main action on a screen.
+   - Tape yellow as a highlighter, only for "look at this line": a line the AI is unsure of, a total that changed.
+     It is never a status on its own; an icon and words always say the same thing.
+   - Barlow, a face drawn after road and site signage, for text; Barlow Semi Condensed for tables and headings, so a
+     line of figures fits a phone.
+
+   Contrast: every *-foreground has 4.5:1 on its colour, --primary-text and --muted-foreground have it on the
+   background, the card and --muted, and the borders of a field and the focus ring have 3:1. The pairs are checked
+   in the step's review; keep them when a value changes. */
+:root {
+  --background: #fafaf7;
+  --foreground: #1b2124;
+  --card: #ffffff;
+  --card-foreground: #1b2124;
+  --popover: #ffffff;
+  --popover-foreground: #1b2124;
+
+  --primary: #0e5560;
+  --primary-foreground: #ffffff;
+  --primary-hover: #0a434c;
+  --primary-soft: color-mix(in srgb, #0e5560 10%, transparent);
+  --primary-text: #0e5560;
+
+  --secondary: #edefe9;
+  --secondary-foreground: #1b2124;
+  --muted: #edefe9;
+  --muted-foreground: #525c62;
+  --accent: #e4e8e1;
+  --accent-foreground: #1b2124;
+
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --success: #1f7a45;
+  --success-foreground: #ffffff;
+  --success-text: #17603a;
+  --warning: #8a5a00;
+  --warning-foreground: #ffffff;
+  --warning-text: #6e4800;
+  --info: #1d5f8a;
+  --info-foreground: #ffffff;
+  --overlay: rgb(27 33 36 / 0.55);
+  --overlay-foreground: #ffffff;
+
+  --border: #d9dcd5;
+  --border-strong: #bfc4bb;
+  --input: #8a9288;
+  --ring: #0e5560;
+
+  --surface-1: #f1f2ee;
+  --surface-2: #ffffff;
+  --surface-3: #ffffff;
+  --surface-4: #e9ece5;
+
+  /* The highlighter. */
+  --mark: #f5cf3e;
+  --mark-foreground: #1b2124;
+  --mark-soft: color-mix(in srgb, #f5cf3e 38%, transparent);
+
+  --chart-1: #0e5560;
+  --chart-2: #b3261e;
+  --chart-3: #8a5a00;
+  --chart-4: #1d5f8a;
+  --chart-5: #525c62;
+
+  --font-sans: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Barlow Semi Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
+
+  /* Small corners: a tool, not a toy. */
+  --radius: 0.375rem;
+}
+
+.dark {
+  --background: #12171a;
+  --foreground: #e7eae4;
+  --card: #181f22;
+  --card-foreground: #e7eae4;
+  --popover: #1e272b;
+  --popover-foreground: #e7eae4;
+
+  --primary: #5fb8c4;
+  --primary-foreground: #0b1a1d;
+  --primary-hover: #7ccbd5;
+  --primary-soft: color-mix(in srgb, #5fb8c4 16%, transparent);
+  --primary-text: #7ccbd5;
+
+  --secondary: #1e272b;
+  --secondary-foreground: #e7eae4;
+  --muted: #1e272b;
+  --muted-foreground: #a3adb0;
+  --accent: #263137;
+  --accent-foreground: #e7eae4;
+
+  --destructive: #e0584e;
+  --destructive-foreground: #12171a;
+  --success: #4cc27f;
+  --success-foreground: #08140d;
+  --success-text: #6fd59a;
+  --warning: #e3a72f;
+  --warning-foreground: #1b1405;
+  --warning-text: #f0c060;
+  --info: #5aa9d6;
+  --info-foreground: #0a1620;
+  --overlay: rgb(2 6 8 / 0.7);
+
+  --border: #2a3439;
+  --border-strong: #3a474d;
+  --input: #667479;
+  --ring: #7ccbd5;
+
+  --surface-1: #12171a;
+  --surface-2: #181f22;
+  --surface-3: #1e272b;
+  --surface-4: #263137;
+
+  --mark: #e8c547;
+  --mark-foreground: #1b2124;
+  --mark-soft: color-mix(in srgb, #e8c547 26%, transparent);
+
+  --chart-1: #5fb8c4;
+  --chart-2: #e0584e;
+  --chart-3: #e3a72f;
+  --chart-4: #5aa9d6;
+  --chart-5: #a3adb0;
+}

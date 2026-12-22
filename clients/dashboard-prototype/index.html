@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0e5560" />
+    <title>Construction - Dashboard prototype</title>
+    <!-- Colour scheme before React mounts, so the first paint matches the stored choice. -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("tl.theme");
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (stored === "dark" || (stored !== "light" && prefersDark)) document.documentElement.classList.add("dark");
+        } catch (_) {
+          /* localStorage may be unavailable (privacy mode). Fall back to light. */
+        }
+      })();
+    </script>
+  </head>
+  <body class="h-full bg-background text-foreground antialiased">
+    <div id="root" class="h-full"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -26,7 +26,8 @@ test('a change to one React app runs only its tests', () => {
   assert.deepEqual(parts('clients/admin/src/App.tsx'), ['ports', 'admin']);
   assert.deepEqual(parts('clients/dashboard/src/api/tickets.ts'), ['ports', 'dashboard']);
   assert.deepEqual(parts('clients/dashboard/package.json'), ['ports', 'contract', 'dashboard']);
-  assert.deepEqual(parts('scripts/test-clients.sh'), ['admin', 'dashboard']);
+  assert.deepEqual(parts('clients/dashboard-prototype/src/pages/review.tsx'), ['ports', 'dashboard-prototype']);
+  assert.deepEqual(parts('scripts/test-clients.sh'), ['admin', 'dashboard', 'dashboard-prototype']);
 });
 
 test('the parts run in PARTS order', () => {
