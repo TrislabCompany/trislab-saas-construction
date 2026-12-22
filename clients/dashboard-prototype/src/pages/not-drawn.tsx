@@ -9,7 +9,7 @@ export function NotDrawnPage() {
     <div className="space-y-3 py-10">
       <h1 className="font-display text-3xl font-semibold">{t("notDrawn.title")}</h1>
       <p className="max-w-prose text-base text-muted-foreground">{t("notDrawn.hint")}</p>
-      <Button asChild variant="outline">
+      <Button asChild variant="outline" className="min-h-11">
         <Link to="/projects">{t("notDrawn.back")}</Link>
       </Button>
     </div>

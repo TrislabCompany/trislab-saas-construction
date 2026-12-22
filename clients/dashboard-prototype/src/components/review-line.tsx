@@ -4,6 +4,7 @@ import { CircleCheck, CircleHelp, ScanSearch, TriangleAlert, type LucideIcon } f
 import { Button, Input, Label, cn } from "@trislabcompany/framework-ui";
 import type { ParseKeys } from "i18next";
 import { useFormat } from "@/hooks/use-format";
+import { parsePrice } from "@/lib/parse-price";
 import type { PriceMatch, ReadLine } from "@/mocks/review";
 
 /** What the person decided for a line: the price that goes into the quote. */
@@ -46,18 +47,33 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
 
   const price = decision?.unitPrice ?? (line.status === "matched" ? line.match?.unitPrice : undefined);
   const matchShown = decision ?? line.match;
-  const manualPrice = Number(manual.replace(",", "."));
-  const canUseManual = manual.trim() !== "" && Number.isFinite(manualPrice) && manualPrice > 0;
+  const manualPrice = parsePrice(manual);
+  const manualTyped = manual.trim() !== "";
+  const canUseManual = manualTyped && Number.isFinite(manualPrice) && manualPrice > 0;
   const canChange = !open && (line.status !== "unmatched" || decision !== undefined);
+
+  // Closing the panel removes the button that had focus, so focus goes on deliberately: to the next line that needs a
+  // look, or, when none is left, back to this line's own "Change". The panel's first control takes it when it opens.
+  const focusAfter = (find: () => HTMLElement | null | undefined) => requestAnimationFrame(() => find()?.focus());
+  const lineElement = () => document.getElementById(`line-${line.id}`);
+
+  const afterDecision = () =>
+    focusAfter(() => document.querySelector<HTMLElement>("[data-needs-look] button") ?? lineElement()?.querySelector<HTMLElement>("[data-change]"));
 
   const accept = () => {
     const picked = candidates.find((candidate) => candidate.item === choice);
     if (picked) onDecide(line.id, picked);
     setOpen(false);
+    afterDecision();
   };
   const useManual = () => {
     onDecide(line.id, { item: line.description, unitPrice: manualPrice });
     setOpen(false);
+    afterDecision();
+  };
+  const openPanel = () => {
+    setOpen(true);
+    focusAfter(() => lineElement()?.querySelector<HTMLElement>("fieldset input, input[inputmode]"));
   };
 
   return (
@@ -73,7 +89,7 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
             type="button"
             aria-pressed={selected}
             onClick={() => onSelect(line.id)}
-            className="block w-full rounded-sm text-left text-base leading-snug hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="block min-h-11 w-full rounded-sm py-1 text-left text-base leading-snug hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {line.description}
           </button>
@@ -93,9 +109,10 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
               <Button
                 variant="ghost"
                 size="sm"
-                className="ml-auto"
+                className="ml-auto min-h-11 min-w-11"
+                data-change
                 aria-label={t("action.change.line", { number: line.number })}
-                onClick={() => setOpen(true)}
+                onClick={openPanel}
               >
                 {t("action.change")}
               </Button>
@@ -132,7 +149,7 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
                     </label>
                   ))}
                   <div className="pt-1">
-                    <Button size="lg" aria-label={t("action.accept.line", { number: line.number })} onClick={accept}>
+                    <Button size="lg" className="min-h-11" aria-label={t("action.accept.line", { number: line.number })} onClick={accept}>
                       {t("action.accept")}
                     </Button>
                   </div>
@@ -152,11 +169,14 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
                     inputMode="decimal"
                     value={manual}
                     onChange={(event) => setManual(event.target.value)}
+                    aria-invalid={manualTyped && !canUseManual}
+                    aria-describedby={manualTyped && !canUseManual ? `${uid}-price-hint` : undefined}
                     className="h-11 w-32 text-base tabular-nums"
                   />
                   <Button
                     variant="outline"
                     size="lg"
+                    className="min-h-11"
                     disabled={!canUseManual}
                     aria-label={t("price.use.line", { number: line.number })}
                     onClick={useManual}
@@ -164,6 +184,11 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
                     {t("price.use")}
                   </Button>
                 </div>
+                {manualTyped && !canUseManual && (
+                  <p id={`${uid}-price-hint`} className="text-sm font-medium text-destructive">
+                    {t("price.invalid")}
+                  </p>
+                )}
               </div>
             </div>
           )}

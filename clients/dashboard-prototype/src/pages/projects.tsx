@@ -35,7 +35,7 @@ export function ProjectsPage() {
             {t("count", { count: visible.length })}
           </p>
         </div>
-        <Button size="lg">
+        <Button size="lg" className="min-h-11">
           <Plus aria-hidden="true" />
           {t("new")}
         </Button>
@@ -79,7 +79,7 @@ export function ProjectsPage() {
           <p className="mt-1 text-muted-foreground">{t("noResults.hint")}</p>
           <Button
             variant="outline"
-            className="mt-4"
+            className="mt-4 min-h-11"
             onClick={() => {
               setQuery("");
               setFilter("all");

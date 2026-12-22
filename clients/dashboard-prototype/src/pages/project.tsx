@@ -49,7 +49,7 @@ export function ProjectPage() {
         <NextStep project={project} />
         {project.next === "review" && (
           <div>
-            <Button asChild size="lg" className="w-full sm:w-auto">
+            <Button asChild size="lg" className="min-h-11 w-full sm:w-auto">
               <Link to={`/projects/${project.id}/review`}>
                 <ScanSearch aria-hidden="true" />
                 {t("detail.checkLines")}
@@ -64,7 +64,7 @@ export function ProjectPage() {
           <h2 id="files" className="font-display text-2xl font-semibold">
             {t("detail.files")}
           </h2>
-          <Button variant="outline">
+          <Button variant="outline" className="min-h-11">
             <Plus aria-hidden="true" />
             {t("detail.files.add")}
           </Button>
@@ -82,7 +82,7 @@ export function ProjectPage() {
                 )}
                 <span className="min-w-0 flex-1 truncate text-base font-medium">{file.name}</span>
                 <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                  {file.linesRead === null ? `${number(file.sizeKb)} kB` : t("detail.files.read", { count: file.linesRead })}
+                  {file.linesRead === null ? t("detail.files.size", { size: number(file.sizeKb) }) : t("detail.files.read", { count: file.linesRead })}
                 </span>
               </li>
             ))}

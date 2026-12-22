@@ -39,6 +39,7 @@
   "detail.files": "Datoteke",
   "detail.files.empty": "Datotek še ni. Dodajte popis del, načrte ali fotografije.",
   "detail.files.add": "Dodaj datoteko",
+  "detail.files.size": "{{size}} kB",
   "detail.files.read_one": "{{count}} prebrana postavka",
   "detail.files.read_two": "{{count}} prebrani postavki",
   "detail.files.read_few": "{{count}} prebrane postavke",

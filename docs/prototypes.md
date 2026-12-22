@@ -35,6 +35,9 @@ The decisions live in `src/styles/theme.css`, the one file that moves into the r
 - **Type:** Barlow for text and Barlow Semi Condensed for headings and figures, self-hosted. Figures are tabular and right-aligned.
 - **Shape:** small corners, sentence case, no grid of cards. Phone first: a bottom bar of five places and touch targets of at least 44 px; on a desktop the bar becomes a rail.
 
+- **Touch:** every control is at least 44 px tall. `framework-ui`'s buttons are 32 to 40 px, so the prototype adds `min-h-11`; a candidate for the framework (a touch size), to be decided when the design moves into the real apps.
+- **One colour outside `theme.css`:** the `theme-color` meta tag in `index.html` (the browser bar on a phone) holds the primary colour's hex, because a static tag cannot read a variable and the colour check scans `src` only. Keep it equal to `--primary` in `theme.css`.
+
 ## Removing a prototype
 
 When step 1.1.6 has taken the approved design into the apps, delete the folder, its row above, its port in `ports.json`, `scripts/ports.mjs` and `docs/local-ports.md`, and its part in `scripts/affected-tests.mjs`.

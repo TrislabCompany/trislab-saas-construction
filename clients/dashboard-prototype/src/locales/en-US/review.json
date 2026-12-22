@@ -25,6 +25,7 @@
   "action.change": "Change",
   "action.change.line": "Change line {{number}}",
   "price.label": "Or enter the unit price, excl. VAT",
+  "price.invalid": "Enter a price above 0, for example 38,50.",
   "price.use": "Use this price",
   "price.use.line": "Use this price for line {{number}}",
   "total.label": "Total, excl. VAT",

@@ -67,6 +67,43 @@ test("a quote cannot be created until every flagged line has been looked at", as
   await expect(create).toBeEnabled();
 });
 
+test("focus moves to the next line to check after a line is accepted", async ({ page }) => {
+  await page.goto("/projects/zupan-streha/review");
+  await page.getByRole("button", { name: "Accept line 2.2" }).click();
+  await expect(page.locator("#line-l7 button").first()).toBeFocused();
+});
+
+test("a price that is not a number is explained, and a price in either habit is accepted", async ({ page }) => {
+  await page.goto("/projects/zupan-streha/review");
+  const unpriced = page.locator("#line-l8");
+  const field = unpriced.getByLabel("Or enter the unit price, excl. VAT");
+  const use = unpriced.getByRole("button", { name: "Use this price for line 4.1" });
+
+  await field.fill("abc");
+  await expect(unpriced.getByText("Enter a price above 0, for example 38,50.")).toBeVisible();
+  await expect(use).toBeDisabled();
+
+  await field.fill("1.234,50");
+  await expect(unpriced.getByText("Enter a price above 0, for example 38,50.")).toBeHidden();
+  await expect(use).toBeEnabled();
+  await use.click();
+  await expect(unpriced.getByText("€29,628.00")).toBeVisible();
+});
+
+test("every control is at least 44 px tall, for a hand with a glove on", async ({ page }) => {
+  for (const path of ["/projects", "/projects/zupan-streha", "/projects/zupan-streha/review"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("button, a[href], select, input:not([type=radio]):not([type=checkbox])")]
+        .map((element) => ({ element, box: element.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 1 && box.height > 1 && box.height < 43.5)
+        .map(({ element, box }) => `${path}: ${element.tagName.toLowerCase()} "${(element.textContent || element.getAttribute("aria-label") || "").trim().slice(0, 40)}" is ${Math.round(box.height)} px`),
+    );
+    expect(small).toEqual([]);
+  }
+});
+
 test("the project list narrows by stage and by search, and says when nothing matches", async ({ page }) => {
   await page.goto("/projects");
   await expect(page.getByText("6 projects")).toBeVisible();

@@ -103,23 +103,23 @@ export function ReviewPage() {
           </ul>
 
           {/* The gate: what the quote comes to, why it cannot be created yet, and the way to the next line. */}
-          <div className="sticky bottom-[4.5rem] z-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 border-foreground bg-background py-3 lg:bottom-0">
+          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 border-foreground bg-background py-3 lg:bottom-0">
             <div className="min-w-0 flex-1 basis-64">
               <p id="gate-message" className="text-base font-medium" aria-live="polite">
                 {unresolved.length > 0 ? t("gate.blocked", { count: unresolved.length }) : t("gate.ready")}
               </p>
               <p className="text-sm text-muted-foreground">{t("total.priced", { count: priced.length, all: REVIEW_LINES.length })}</p>
             </div>
-            <p className="font-display text-2xl font-semibold tabular-nums" aria-label={`${t("total.label")}: ${money(total)}`}>
+            <p className="font-display text-2xl font-semibold tabular-nums">
+              <span className="mr-2 text-sm font-medium text-muted-foreground">{t("total.label")}</span>
               {money(total)}
-              <span className="ml-2 text-sm font-medium text-muted-foreground">{t("total.label")}</span>
             </p>
             <div className="flex gap-3">
-              <Button size="lg" disabled={unresolved.length > 0} aria-describedby="gate-message">
+              <Button size="lg" className="min-h-11" disabled={unresolved.length > 0} aria-describedby="gate-message">
                 {t("gate.create")}
               </Button>
               {unresolved.length > 0 && (
-                <Button size="lg" variant="outline" onClick={goToNext}>
+                <Button size="lg" variant="outline" className="min-h-11" onClick={goToNext}>
                   <ScanSearch aria-hidden="true" />
                   {t("gate.next")}
                 </Button>

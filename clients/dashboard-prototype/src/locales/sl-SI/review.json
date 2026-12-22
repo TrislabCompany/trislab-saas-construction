@@ -25,6 +25,7 @@
   "action.change": "Spremeni",
   "action.change.line": "Spremeni postavko {{number}}",
   "price.label": "Ali vnesite ceno na enoto, brez DDV",
+  "price.invalid": "Vnesite ceno, večjo od 0, na primer 38,50.",
   "price.use": "Uporabi to ceno",
   "price.use.line": "Uporabi to ceno za postavko {{number}}",
   "total.label": "Skupaj, brez DDV",
