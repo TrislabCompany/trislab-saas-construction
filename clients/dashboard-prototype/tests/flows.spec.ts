@@ -269,6 +269,116 @@ test("signing out leads to the sign-in page, and signing in comes back", async (
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
 });
 
+// A 1 x 1 PNG: a picture the upload accepts.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+const picture = { name: "picture.png", mimeType: "image/png", buffer: PNG };
+
+test("the menu is grouped by module, has no Settings, and every planned place says it is not built yet", async ({ page }) => {
+  await page.goto("/projects");
+  const nav = page.getByRole("navigation");
+  for (const section of ["CRM", "Construction", "HRM", "Finance"]) {
+    await expect(nav.getByRole("button", { name: section })).toBeVisible();
+  }
+  await expect(nav.getByRole("link", { name: "Settings" })).toHaveCount(0);
+
+  const planned: [string, string][] = [
+    ["/overview", "Overview"],
+    ["/clients", "Clients"],
+    ["/enquiries", "Enquiries"],
+    ["/quotes", "Quotes"],
+    ["/sites", "Sites"],
+    ["/schedule", "Schedule"],
+    ["/measurements", "Measurements"],
+    ["/equipment", "Fleet and tools"],
+    ["/employees", "Employees"],
+    ["/announcements", "Announcements"],
+    ["/chat", "Chat"],
+    ["/invoices", "Invoices"],
+  ];
+  for (const [path, name] of planned) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "This page is not built yet" })).toBeVisible();
+  }
+
+  // The menu leads there too: open a section, take a place.
+  await page.goto("/projects");
+  await nav.getByRole("button", { name: "CRM" }).click();
+  await nav.getByRole("link", { name: "Clients" }).click();
+  await expect(page).toHaveURL(/\/clients$/);
+});
+
+test("the profile menu leads to settings, the only way in", async ({ page }) => {
+  await page.goto("/projects");
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings\/profile$/);
+});
+
+test("a person can upload their photo and the top bar shows it", async ({ page }) => {
+  await page.goto("/settings/profile");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: /Choose image/ }).click();
+  await (await chooser).setFiles(picture);
+  await toast(page, "Profile image updated");
+  await expect(page.getByRole("button", { name: "Open profile menu" }).locator("img")).toBeVisible();
+});
+
+test("a tenant sets the name and the logo of the sidebar", async ({ page }) => {
+  await page.goto("/projects");
+  await expect(page.getByRole("complementary").getByText("Construction", { exact: true }).first()).toBeVisible();
+  await page.goto("/settings/branding");
+  await page.getByLabel("Name in the sidebar").fill("Novak Gradnja");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: /Choose image/ }).first().click();
+  await (await chooser).setFiles(picture);
+  await expect(page.getByRole("button", { name: /Replace image/ })).toBeVisible();
+  await page.getByRole("button", { name: "Save branding" }).click();
+  await toast(page, "Branding saved");
+  const aside = page.getByRole("complementary");
+  await expect(aside.getByText("Novak Gradnja")).toBeVisible();
+  await expect(aside.locator("img")).toBeVisible();
+});
+
+test("security: two-factor is enabled with a code and a session can be revoked", async ({ page }) => {
+  await page.goto("/settings/security");
+  await expect(page.getByText("2 active")).toBeVisible();
+  await page.getByRole("button", { name: "Revoke" }).click();
+  await expect(page.getByText("1 active")).toBeVisible();
+
+  await page.getByRole("button", { name: /Enable two-factor/ }).click();
+  await page.getByLabel(/6-digit/).fill("123456");
+  await page.getByRole("button", { name: /Confirm/ }).click();
+  await toast(page, /Two-factor/i);
+  await expect(page.getByText("enabled", { exact: true })).toBeVisible();
+});
+
+test("appearance: no accent or font choice, and the density changes every list at once", async ({ page }) => {
+  await page.goto("/settings/appearance");
+  await expect(page.getByText("Density", { exact: true })).toBeVisible();
+  await expect(page.getByText("Accent", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Font", { exact: true })).toHaveCount(0);
+
+  const rowHeight = async (path: string, row: RegExp) => {
+    await page.goto(path);
+    return (await page.getByRole("listitem").filter({ hasText: row }).first().boundingBox())?.height ?? 0;
+  };
+  const before = { projects: await rowHeight("/projects", /Adaptacija kopalnice/), prices: await rowHeight("/prices", /Rušenje strešne kritine/), diary: await rowHeight("/diary", /Lepljenje izolacije/) };
+  await page.goto("/settings/appearance");
+  await page.getByRole("switch", { name: "Compact density" }).click();
+  expect(await rowHeight("/projects", /Adaptacija kopalnice/)).toBeLessThan(before.projects);
+  expect(await rowHeight("/prices", /Rušenje strešne kritine/)).toBeLessThan(before.prices);
+  expect(await rowHeight("/diary", /Lepljenje izolacije/)).toBeLessThan(before.diary);
+});
+
+test("the lists of projects, price list and diary are made of the same parts", async ({ page }) => {
+  for (const path of ["/projects", "/prices", "/diary"]) {
+    await page.goto(path);
+    await expect(page.getByRole("searchbox")).toBeVisible();
+    await expect(page.locator("ul.divide-y").first()).toBeVisible();
+  }
+});
+
 test("the language can be switched and the texts follow", async ({ page }) => {
   await page.goto("/projects?culture=sl-SI");
   await expect(page.getByRole("heading", { level: 1, name: "Projekti" })).toBeVisible();

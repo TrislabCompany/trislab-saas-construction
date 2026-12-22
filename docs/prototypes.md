@@ -16,6 +16,34 @@ Where the look and the way of working of Construction are decided, on example da
 - **It follows the rules of a real app**, so the move is a copy and not a rewrite: every text in English and Slovenian, every colour in `src/styles/theme.css` (`framework-ui-check-colors`), the components of `framework-ui` where they exist, the same lint.
 - It is not a feature. `docs/product/README.md` does not change for it, and no screen in it is a promise: a screen becomes real in the step that builds its backend.
 
+## Menu and modules
+
+The menu is the whole product on one page, grouped by the business module a page belongs to. A page that is planned and not built opens a "not built yet" page that says what it will do (`planned: true` in `nav-data.ts`), so the menu can be judged before the screens exist. Settings is not in the menu: it is in the profile menu of the top bar, the one place for it.
+
+| Module (industry word) | Pages | Plan (`mvp.md`) | Backend unit |
+| --- | --- | --- | --- |
+| Overview | Overview | owner's dashboard (F29), later | reads the others through their Contracts |
+| **CRM** (customer relationship management) | Clients, Enquiries | clients (F4), client pipeline (F30) | `Crm` module on the framework's party: a client is a party with a client profile |
+| **Construction** (project, estimating and site management) | Projects, Quotes, Sites, Site diary, Price list, Schedule, Measurements, Fleet and tools | price list (F1), quote (F2, F3), site and log (F7), schedule (F33), measured quantities (F23), fleet (F26, F34) | `Construction` module: projects, quotes, price list, sites, diary |
+| **HRM** (human resource management) | Employees, Hours, Announcements, Chat | employee records (F27), working hours (F7), announcements (F28), chat (F24) | `Hrm` module on the party: an employee is a party with an employee profile |
+| **Finance** | Invoices | advance, interim and final invoices (F12, F25) | `Invoicing`, on the framework's invoice documents |
+
+A page of one module reads another module's data only through its Contracts: a project holds the `PartyId` of its client and reads the name and address from CRM. This follows the rule of "a party with profiles" in `.claude/rules/architecture.md`. Built pages today: Projects (with its bill check and quote), Site diary, Price list and Hours. Everything else in the table opens the "not built yet" page.
+
+## One list, one look
+
+Projects, the price list and the diary are made of the same parts in `src/components/list-kit.tsx`: `ListToolbar` (search, filter chips and the page's own controls), `DataList` and `DataRow` (title, badge, meta, figure at the end, actions, a free body), `EmptyState` and `RowAction`. A page decides what a row says, never how it looks; the lists to come (clients, quotes, employees, invoices) use the same parts. They follow the person's settings with no code in a page: the density (Settings, Appearance) sets `--control-h` and `--list-row-py` on the root (`theme.css`), and the scheme and language are the app's. A test (`flows.spec.ts`) checks that compact density shrinks all three lists.
+
+## 44 px or 13 px
+
+The dashboard is an operations console for a person at a desk with a mouse: a 13 px text scale and 32 px controls give a screen full of rows and fields. Construction is also used by a foreman on a phone, in gloves and sunlight, so its pages use a 16 px text scale and 44 px touch targets (the size Apple and WCAG 2.5.5 recommend for a thumb). The two are one choice per person, not per page: **comfortable** (44 px) is the default and **compact** (36 px, tighter rows) is a switch in Settings, Appearance, for the person at a desk. The dashboard's own shell (sidebar, top bar, settings) stays on its 13 px scale; if the product wants it larger too, that is a theme change in `theme.css`, not in the pages.
+
+## Appearance and branding
+
+Appearance keeps what is a person's own choice (light, dark or system; density; reduced motion) and drops accent colour and font (`APPEARANCE_CHOICES` in `nav-data.ts`): the colour and the type are the product's identity, and a person picking another accent or one of nine fonts would change Construction into something else, and break the contrast the theme is checked for. The company's own look is the tenant's, through Settings, Branding: the name and logo at the top of the sidebar, and the colours. The sidebar's name is the tenant's own, and "Construction" until it sets one (`PRODUCT_BRAND`). Logo and photo are uploaded through the Files module's three steps (the mock plays them in the browser and keeps the photo and the branding after a reload).
+
+**Changes to the real `clients/dashboard`** that this prototype needed, made there and not as copies: `SidebarBrand` (the brand row reads the tenant's theme), `displayName` in the theme's brand assets (the API's theme needs the field, a `tl-framework` follow-up), logo upload instead of a URL field in Branding, the `APPEARANCE_CHOICES` and `PRODUCT_BRAND` settings in `nav-data.ts`, and `inert` on a closed menu section (its links took focus while hidden).
+
 ## Run it
 
 ```bash

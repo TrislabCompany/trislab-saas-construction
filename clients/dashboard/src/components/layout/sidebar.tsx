@@ -8,8 +8,10 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/auth/use-auth";
+import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import {
   findSectionForPath,
+  PRODUCT_BRAND,
   topNavBottom,
   topNavTop,
   visibleItems,
@@ -86,27 +88,7 @@ export function Sidebar() {
           collapsed ? "justify-center px-0" : "justify-between px-4",
         )}
       >
-        <div className={cn("flex items-center", collapsed ? "" : "gap-2.5")}>
-          <span
-            aria-hidden
-            className={cn(
-              "brand-mark grid size-8 place-items-center rounded-lg shrink-0",
-              "font-display text-[12px] font-bold text-[var(--color-primary-foreground)]",
-            )}
-          >
-            T
-          </span>
-          {!collapsed && (
-            <div className="flex flex-col">
-              <span className="whitespace-nowrap font-display text-[15px] font-bold leading-none tracking-tight text-[var(--color-foreground)]">
-                Tris<span className="text-[var(--color-primary)]">lab</span>
-              </span>
-              <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                {t("brand.dashboard")}
-              </span>
-            </div>
-          )}
-        </div>
+        <SidebarBrand collapsed={collapsed} />
 
         {!collapsed && (
           <button
@@ -158,7 +140,7 @@ export function Sidebar() {
           </button>
         ) : (
           <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--color-muted-foreground)]">
-            v0.1 · dashboard
+            v0.1{PRODUCT_BRAND.caption ? " · dashboard" : ""}
           </p>
         )}
       </div>
@@ -355,6 +337,8 @@ function AccordionSection({
         <div className="min-h-0 overflow-hidden">
           <div
             aria-hidden={!isOpen}
+            // A closed section is hidden from the keyboard too: its links must not take focus (aria-hidden-focus).
+            inert={!isOpen}
             className={cn(
               "space-y-0.5",
               "transition-opacity ease-[var(--ease-out-cubic)]",

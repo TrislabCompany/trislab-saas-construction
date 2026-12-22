@@ -55,7 +55,7 @@ export function NumberInput({
           if (event.key === "Enter") commit();
           if (event.key === "Escape") setText(null);
         }}
-        className={cn("h-11 text-right text-base tabular-nums", className)}
+        className={cn("h-[var(--control-h)] text-right text-base tabular-nums", className)}
       />
       {invalid && (
         <p id={`${uid}-hint`} className="text-sm font-medium text-destructive">

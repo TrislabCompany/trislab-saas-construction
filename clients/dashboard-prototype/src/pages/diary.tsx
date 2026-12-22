@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Camera, Cloud, CloudRain, CloudSnow, HardHat, ImagePlus, NotebookPen, Pencil, Plus, Sun, Trash2, TriangleAlert, Users, X, type LucideIcon } from "lucide-react";
 import { Button, Input, cn } from "@trislabcompany/framework-ui";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { DataList, DataRow, EmptyState, ListToolbar, RowAction } from "@/components/list-kit";
 import { NativeSelect, Textarea } from "@/components/controls";
 import { NumberInput } from "@/components/number-input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,11 +24,15 @@ export function DiaryPage() {
   const [editing, setEditing] = useState<DiaryEntry | "new" | null>(null);
   const [deleting, setDeleting] = useState<DiaryEntry | null>(null);
 
-  const visible = useMemo(
-    () => diary.filter((d) => project === "all" || d.projectId === project).sort((a, b) => b.date.localeCompare(a.date)),
-    [diary, project],
-  );
+  const [query, setQuery] = useState("");
   const nameOf = (id: string) => projects.find((p) => p.id === id)?.name ?? "";
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return diary
+      .filter((d) => project === "all" || d.projectId === project)
+      .filter((d) => needle === "" || `${d.work} ${d.issues} ${projects.find((p) => p.id === d.projectId)?.name ?? ""}`.toLowerCase().includes(needle))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [diary, project, query, projects]);
 
   return (
     <div className="space-y-6">
@@ -38,14 +43,12 @@ export function DiaryPage() {
         </Button>
       </EntityPageHeader>
 
-      <div className="max-w-md">
-        <label htmlFor="diary-project" className="mb-1 block text-sm font-medium text-muted-foreground">
-          {t("filter.label")}
-        </label>
+      <ListToolbar search={{ value: query, onChange: setQuery, label: t("search.label"), placeholder: t("search.placeholder") }}>
         <NativeSelect
-          id="diary-project"
+          aria-label={t("filter.label")}
           value={project}
           onChange={(e) => (e.target.value === "all" ? setParams({}) : setParams({ project: e.target.value }))}
+          className="w-auto max-w-72"
         >
           <option value="all">{t("filter.all")}</option>
           {projects.map((p) => (
@@ -54,67 +57,72 @@ export function DiaryPage() {
             </option>
           ))}
         </NativeSelect>
-      </div>
+      </ListToolbar>
 
       {visible.length === 0 ? (
-        <div className="rounded-md border border-dashed border-border-strong px-6 py-12 text-center">
-          <h2 className="font-display text-2xl font-semibold">{t("empty.title")}</h2>
-          <p className="mt-1 text-muted-foreground">{t("empty.hint")}</p>
-          <Button className="mt-4 min-h-11" onClick={() => setEditing("new")}>
-            <Plus aria-hidden="true" />
-            {t("new")}
-          </Button>
-        </div>
+        <EmptyState
+          title={t("empty.title")}
+          hint={t("empty.hint")}
+          action={
+            <Button className="min-h-[var(--control-h)]" onClick={() => setEditing("new")}>
+              <Plus aria-hidden="true" />
+              {t("new")}
+            </Button>
+          }
+        />
       ) : (
-        <ul className="space-y-4">
+        <DataList>
           {visible.map((entry) => {
             const Icon = WEATHER[entry.weather];
             return (
-              <li key={entry.id} className="space-y-3 rounded-md border border-border-strong bg-card p-4">
-                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                  <div className="min-w-0">
-                    <p className="font-display text-xl font-semibold leading-tight">{date(entry.date)}</p>
-                    <p className="text-base text-muted-foreground">{nameOf(entry.projectId)}</p>
-                  </div>
-                  <div className="flex shrink-0">
-                    <Button variant="ghost" size="icon" className="size-11" aria-label={t("edit", { date: date(entry.date) })} onClick={() => setEditing(entry)}>
+              <DataRow
+                key={entry.id}
+                title={date(entry.date)}
+                meta={nameOf(entry.projectId)}
+                actions={
+                  <>
+                    <RowAction label={t("edit", { date: date(entry.date) })} onClick={() => setEditing(entry)}>
                       <Pencil aria-hidden="true" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="size-11" aria-label={t("delete.action", { date: date(entry.date) })} onClick={() => setDeleting(entry)}>
+                    </RowAction>
+                    <RowAction label={t("delete.action", { date: date(entry.date) })} onClick={() => setDeleting(entry)}>
                       <Trash2 aria-hidden="true" />
-                    </Button>
+                    </RowAction>
+                  </>
+                }
+                body={
+                  <div className="space-y-2">
+                    <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-base">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Icon className="size-5" aria-hidden="true" />
+                        {t(`weather.${entry.weather}`)}, {t("temperature", { value: entry.temperature })}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Users className="size-5" aria-hidden="true" />
+                        {t("crew", { count: entry.crew })}
+                      </span>
+                      {entry.photos > 0 && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Camera className="size-5" aria-hidden="true" />
+                          {t("photos", { count: entry.photos })}
+                        </span>
+                      )}
+                    </p>
+                    <p className="whitespace-pre-line text-base leading-relaxed">{entry.work}</p>
+                    {entry.issues && (
+                      <p className="mark-stroke flex items-start gap-2 rounded-sm py-1.5 pl-4 pr-2 text-base font-medium">
+                        <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                        <span>
+                          <span className="sr-only">{t("issues")}: </span>
+                          {entry.issues}
+                        </span>
+                      </p>
+                    )}
                   </div>
-                </div>
-                <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-base">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Icon className="size-5" aria-hidden="true" />
-                    {t(`weather.${entry.weather}`)}, {t("temperature", { value: entry.temperature })}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Users className="size-5" aria-hidden="true" />
-                    {t("crew", { count: entry.crew })}
-                  </span>
-                  {entry.photos > 0 && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Camera className="size-5" aria-hidden="true" />
-                      {t("photos", { count: entry.photos })}
-                    </span>
-                  )}
-                </p>
-                <p className="whitespace-pre-line text-base leading-relaxed">{entry.work}</p>
-                {entry.issues && (
-                  <p className="mark-stroke flex items-start gap-2 rounded-sm py-1.5 pl-4 pr-2 text-base font-medium">
-                    <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                    <span>
-                      <span className="sr-only">{t("issues")}: </span>
-                      {entry.issues}
-                    </span>
-                  </p>
-                )}
-              </li>
+                }
+              />
             );
           })}
-        </ul>
+        </DataList>
       )}
 
       <EntryDialog key={editing === null ? "closed" : editing === "new" ? `new-${project}` : editing.id} entry={editing} defaultProject={project === "all" ? undefined : project} onClose={() => setEditing(null)} />

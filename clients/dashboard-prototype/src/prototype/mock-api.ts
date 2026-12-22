@@ -33,12 +33,94 @@ const permissions = [
   "Permissions.Files.Upload",
   "Permissions.Users.View",
   "Permissions.Sessions.View",
+  "Permissions.Tenants.ViewTheme",
+  "Permissions.Tenants.UpdateTheme",
 ];
 
+const UPLOAD_PATH = "/storage/mock-upload/";
+const STATE_KEY = "tl.prototype.kept";
+
+type StoredFile = { id: string; name: string; contentType: string; sizeBytes: number; ownerType: string; dataUrl: string | null };
+const files = new Map<string, StoredFile>();
+
+// The palettes are data the theme endpoint returns, not styling: the values are those of src/styles/theme.css, so the
+// Branding tab starts from the colours Construction really has.
+const CONSTRUCTION_LIGHT = {
+  primary: "#0E5560", // raw-color-allowed: the API's tenant palette, data and not styling
+  secondary: "#1B2124", // raw-color-allowed: the API's tenant palette, data and not styling
+  tertiary: "#E8C547", // raw-color-allowed: the API's tenant palette, data and not styling
+  background: "#FAFAF7", // raw-color-allowed: the API's tenant palette, data and not styling
+  surface: "#FFFFFF", // raw-color-allowed: the API's tenant palette, data and not styling
+  error: "#B3261E", // raw-color-allowed: the API's tenant palette, data and not styling
+  warning: "#8A5A00", // raw-color-allowed: the API's tenant palette, data and not styling
+  success: "#1E7B3C", // raw-color-allowed: the API's tenant palette, data and not styling
+  info: "#1E6E96", // raw-color-allowed: the API's tenant palette, data and not styling
+};
+const CONSTRUCTION_DARK = {
+  primary: "#7CCBD5", // raw-color-allowed: the API's tenant palette, data and not styling
+  secondary: "#A3ADB0", // raw-color-allowed: the API's tenant palette, data and not styling
+  tertiary: "#E8C547", // raw-color-allowed: the API's tenant palette, data and not styling
+  background: "#0B0F11", // raw-color-allowed: the API's tenant palette, data and not styling
+  surface: "#12171A", // raw-color-allowed: the API's tenant palette, data and not styling
+  error: "#E0584E", // raw-color-allowed: the API's tenant palette, data and not styling
+  warning: "#E3A72F", // raw-color-allowed: the API's tenant palette, data and not styling
+  success: "#4CB36F", // raw-color-allowed: the API's tenant palette, data and not styling
+  info: "#5AA9D6", // raw-color-allowed: the API's tenant palette, data and not styling
+};
+
+const defaultTheme = () => ({
+  lightPalette: CONSTRUCTION_LIGHT,
+  darkPalette: CONSTRUCTION_DARK,
+  brandAssets: { displayName: null as string | null, logoUrl: null as string | null, logoDarkUrl: null as string | null, faviconUrl: null as string | null },
+  typography: { fontFamily: "Barlow", headingFontFamily: "Barlow Semi Condensed", fontSizeBase: 16, lineHeightBase: 1.5 },
+  layout: { borderRadius: "6px", defaultElevation: 1 },
+  isDefault: true,
+});
+
+// What a person or a tenant sets and expects to find again after a reload (the photo, the company name and logo) is
+// kept in the browser. The example data of the screens is not: it starts over, so every walk-through starts alike.
+const kept = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(STATE_KEY) ?? "null") as { imageUrl?: string | null; theme?: ReturnType<typeof defaultTheme> } | null;
+  } catch {
+    return null;
+  }
+})();
+function remember() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({ imageUrl: profile.imageUrl, theme }));
+  } catch {
+    // A full or blocked storage: the choice then lasts until the page is closed.
+  }
+}
+
+function fileDto(id: string | undefined) {
+  const file = id ? files.get(id) : undefined;
+  return {
+    id: file?.id ?? id ?? "",
+    ownerType: file?.ownerType ?? "",
+    ownerId: null,
+    originalFileName: file?.name ?? "",
+    contentType: file?.contentType ?? "",
+    sizeBytes: file?.sizeBytes ?? 0,
+    visibility: "Public",
+    status: "Available",
+    scanStatus: 0,
+    createdAtUtc: new Date().toISOString(),
+    publicUrl: file?.dataUrl ?? null,
+    createdByUserId: "u-marko",
+  };
+}
+
 let signedIn = sessionStorage.getItem(SIGNED_IN_KEY) !== "false";
-let profile = { ...prototypeUser.profile };
+let profile = { ...prototypeUser.profile, imageUrl: kept?.imageUrl ?? prototypeUser.profile.imageUrl };
+let theme = kept?.theme ?? defaultTheme();
 let profileVersion = 1;
 let notifications: MockNotification[] = seedNotifications();
+let sessions = [
+  { id: "s-1", device: "Chrome on Linux", browser: "Chrome", browserVersion: "126", operatingSystem: "Linux", deviceType: "Desktop", ipAddress: "192.0.2.10", createdAt: ago(0, 2), lastActivityAt: ago(0, 0), expiresAt: ago(-30), isActive: true, isCurrentSession: true },
+  { id: "s-2", device: "Safari on iPhone", browser: "Safari", browserVersion: "17", operatingSystem: "iOS", deviceType: "Mobile", ipAddress: "192.0.2.44", createdAt: ago(2), lastActivityAt: ago(0, 6), expiresAt: ago(-28), isActive: true, isCurrentSession: false },
+].map((s) => ({ ...s, userId: "u-marko", userName: "Marko Novak", userEmail: "marko@example.com", osVersion: null }));
 let preferences = { ...prototypeUser.notificationPreferences };
 
 const routes: Route[] = [
@@ -102,15 +184,46 @@ const routes: Route[] = [
   },
   { method: "GET", pattern: /^\/api\/v1\/identity\/profile\/tenants$/, handle: () => json([]) },
   {
-    // The photo the person chose, kept as a local address for as long as the page is open.
-    method: "POST",
+    // The photo of the person: the address of an uploaded file, or none.
+    method: "PUT",
     pattern: /^\/api\/v1\/identity\/profile\/image$/,
     handle: ({ body }) => {
-      if (body instanceof FormData) {
-        const file = [...body.values()].find((value): value is File => value instanceof File);
-        if (file) profile = { ...profile, imageUrl: URL.createObjectURL(file) };
-      }
+      profile = { ...profile, imageUrl: (body as { imageUrl?: string | null } | null)?.imageUrl ?? null };
       profileVersion += 1;
+      remember();
+      return noContent();
+    },
+  },
+  // Files: the three steps of an upload (a presigned address, the bytes, finalize), as the Files module does them.
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/files\/upload-url$/,
+    handle: ({ body }) => {
+      const input = body as { fileName: string; contentType: string; sizeBytes: number; ownerType: string };
+      const id = crypto.randomUUID();
+      files.set(id, { id, name: input.fileName, contentType: input.contentType, sizeBytes: input.sizeBytes, ownerType: input.ownerType, dataUrl: null });
+      return json({ fileAssetId: id, uploadUrl: `${UPLOAD_PATH}${id}`, requiredHeaders: {}, expiresAt: ago(-1) });
+    },
+  },
+  { method: "POST", pattern: /^\/api\/v1\/files\/[^/]+\/finalize$/, handle: ({ url }) => json(fileDto(url.pathname.split("/").at(-2))) },
+  { method: "GET", pattern: /^\/api\/v1\/files\/[^/]+$/, handle: ({ url }) => json(fileDto(url.pathname.split("/").at(-1))) },
+  // The tenant's own branding: the name and logo at the top of the sidebar, and the colours.
+  { method: "GET", pattern: /^\/api\/v1\/tenants\/theme$/, handle: () => json(theme) },
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/tenants\/theme$/,
+    handle: ({ body }) => {
+      theme = { ...(body as typeof theme), isDefault: false };
+      remember();
+      return noContent();
+    },
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/tenants\/theme\/reset$/,
+    handle: () => {
+      theme = defaultTheme();
+      remember();
       return noContent();
     },
   },
@@ -122,9 +235,11 @@ const routes: Route[] = [
   {
     method: "POST",
     pattern: /^\/api\/v1\/identity\/2fa\/verify$/,
-    handle: () => {
-      profile = { ...profile, twoFactorEnabled: true };
-      return json({ recoveryCodes: ["8f3k-2m9d", "q7x1-p4ws", "b6zn-81vc", "d2hr-k5ty", "m9ae-3jfu", "w4lc-7gxo"] });
+    // Any six digits are the right code in the prototype.
+    handle: ({ body }) => {
+      const ok = /^\d{6}$/.test(String((body as { code?: string } | null)?.code ?? ""));
+      if (ok) profile = { ...profile, twoFactorEnabled: true };
+      return json({ success: ok });
     },
   },
   {
@@ -132,23 +247,31 @@ const routes: Route[] = [
     pattern: /^\/api\/v1\/identity\/2fa\/disable$/,
     handle: () => {
       profile = { ...profile, twoFactorEnabled: false };
-      return noContent();
+      return json({ success: true });
     },
   },
   { method: "GET", pattern: /^\/api\/v1\/identity\/impersonation\/requests\/mine$/, handle: () => json([]) },
   { method: "POST", pattern: /^\/api\/v1\/identity\/change-password$/, handle: () => noContent() },
   { method: "GET", pattern: /^\/api\/v1\/identity\/sso-links$/, handle: () => json([]) },
+  // The signed-in devices of the person (the Security page): self-service, so no user id in the path.
+  { method: "GET", pattern: /^\/api\/v1\/identity\/sessions\/me$/, handle: () => json(sessions) },
   {
-    method: "GET",
-    pattern: /^\/api\/v1\/identity\/users\/[^/]+\/sessions$/,
-    handle: () =>
-      json([
-        { id: "s-1", device: "Chrome on Linux", ipAddress: "192.0.2.10", createdAtUtc: ago(0, 2), lastSeenAtUtc: ago(0, 0), isCurrent: true },
-        { id: "s-2", device: "Safari on iPhone", ipAddress: "192.0.2.44", createdAtUtc: ago(2), lastSeenAtUtc: ago(0, 6), isCurrent: false },
-      ]),
+    method: "POST",
+    pattern: /^\/api\/v1\/identity\/sessions\/revoke-all$/,
+    handle: () => {
+      sessions = sessions.map((s) => (s.isCurrentSession ? s : { ...s, isActive: false }));
+      return json({ revokedCount: 1 });
+    },
   },
-  { method: "DELETE", pattern: /^\/api\/v1\/identity\/users\/[^/]+\/sessions\/[^/]+$/, handle: () => noContent() },
-  { method: "POST", pattern: /^\/api\/v1\/identity\/users\/[^/]+\/sessions\/revoke-all$/, handle: () => json({ revokedCount: 1 }) },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/identity\/sessions\/[^/]+$/,
+    handle: ({ url }) => {
+      const id = decodeURIComponent(url.pathname.split("/").at(-1) ?? "");
+      sessions = sessions.map((s) => (s.id === id ? { ...s, isActive: false } : s));
+      return noContent();
+    },
+  },
   {
     method: "GET",
     pattern: /^\/api\/v1\/tenants\/me\/status$/,
@@ -256,7 +379,49 @@ function ago(days: number, hours = 0): string {
 /** The live and long-lived transports have no server here; the shell shows its offline state, as in its own tests. */
 const refused = /^\/api\/v1\/(sse|realtime)\/|\/negotiate/;
 
+/**
+ * The bytes of an upload go to a presigned address with an XMLHttpRequest (for the progress bar). Here that address is
+ * ours: the file is read and kept as a data address, which the finished upload then hands back as its public URL.
+ */
+function installMockUploads(): void {
+  const RealXhr = window.XMLHttpRequest;
+  class MockUploadXhr extends RealXhr {
+    #target: string | null = null;
+    override open(method: string, url: string | URL, ...rest: [boolean?, string?, string?]) {
+      const address = String(url);
+      this.#target = address.startsWith(UPLOAD_PATH) ? address : null;
+      if (this.#target === null) super.open(method, url, ...(rest as [boolean, string?, string?]));
+    }
+    override setRequestHeader(name: string, value: string) {
+      if (this.#target === null) super.setRequestHeader(name, value);
+    }
+    override send(body?: Document | XMLHttpRequestBodyInit | null) {
+      if (this.#target === null) {
+        super.send(body);
+        return;
+      }
+      const id = this.#target.slice(UPLOAD_PATH.length);
+      const blob = body as Blob;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const file = files.get(id);
+        if (file) file.dataUrl = String(reader.result);
+        Object.defineProperty(this, "status", { value: 200, configurable: true });
+        this.upload.dispatchEvent(new ProgressEvent("progress", { lengthComputable: true, loaded: blob.size, total: blob.size }));
+        this.dispatchEvent(new ProgressEvent("load"));
+      };
+      reader.onerror = () => this.dispatchEvent(new ProgressEvent("error"));
+      reader.readAsDataURL(blob);
+    }
+    override abort() {
+      if (this.#target === null) super.abort();
+    }
+  }
+  window.XMLHttpRequest = MockUploadXhr;
+}
+
 export function installMockApi(): void {
+  installMockUploads();
   const realFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const request = new Request(input, init);

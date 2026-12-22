@@ -2,6 +2,8 @@
   "title": "Gradbeni dnevnik",
   "description": "Kaj je bilo narejeno na gradbišču vsak dan, vreme in kaj je oviralo delo.",
   "new": "Nov vnos",
+  "search.label": "Išči po dnevniku",
+  "search.placeholder": "Kaj je bilo narejeno ali kaj je oviralo",
   "filter.label": "Projekt",
   "filter.all": "Vsi projekti",
   "empty.title": "Vnosov še ni",

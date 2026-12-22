@@ -2,6 +2,8 @@
   "title": "Site diary",
   "description": "What was done on site each day, the weather, and what got in the way.",
   "new": "New entry",
+  "search.label": "Search the diary",
+  "search.placeholder": "What was done, or what got in the way",
   "filter.label": "Project",
   "filter.all": "All projects",
   "empty.title": "No entries yet",

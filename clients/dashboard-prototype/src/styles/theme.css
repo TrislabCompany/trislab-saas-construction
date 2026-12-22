@@ -11,6 +11,18 @@
    Contrast: every *-foreground has 4.5:1 on its colour, --primary-text and --muted-foreground have it on the
    background, the card and --muted, and the borders of a field and the focus ring have 3:1. The pairs are checked
    in the step's review; keep them when a value changes. */
+/* Size of the things a thumb hits. The list and form parts of Construction (components/list-kit.tsx) read these, so
+   the person's choice of density in Settings, Appearance, changes every list at once: comfortable is 44 px for a
+   person on a site, compact 36 px for a person at a desk. */
+:root {
+  --control-h: 2.75rem;
+  --list-row-py: 1rem;
+}
+.density-compact {
+  --control-h: 2.25rem;
+  --list-row-py: 0.5rem;
+}
+
 :root {
   --background: #fafaf7;
   --foreground: #1b2124;
