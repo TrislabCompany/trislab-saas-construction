@@ -13,6 +13,7 @@ import { PERIODS, rangeOf, type Period } from "@/lib/periods";
 import { closureOn, holidayOn, useCalendar } from "@/mocks/calendar";
 import { useConstruction } from "@/mocks/construction";
 import { onLeave, useLeave } from "@/mocks/leave";
+import { isOn, settingNow, useSettings } from "@/mocks/settings";
 import { shiftSite, shiftStep, spanOf, useSchedule, WAVES, type Step, type Wave } from "@/mocks/schedule";
 import { addDays, daysBetween, today } from "@/mocks/util";
 
@@ -165,7 +166,9 @@ export function PlannerPage() {
   const { sites } = useConstruction();
   const calendar = useCalendar();
   const leave = useLeave();
-  const [view, setView] = useState<View>("month");
+  const setup = useSettings();
+  const calendarOn = isOn(setup, "schedule", "calendar");
+  const [view, setView] = useState<View>(() => String(settingNow("schedule", "view")) as View);
   const [group, setGroup] = useState<Group>("site");
   const [anchor, setAnchor] = useState(today());
   const [announce, setAnnounce] = useState("");
@@ -201,8 +204,8 @@ export function PlannerPage() {
     const out: Shade[] = [];
     for (let i = 0; i < days; i++) {
       const d = addDays(start, i);
-      const holiday = holidayOn(d);
-      const closed = closureOn(calendar, d);
+      const holiday = calendarOn ? holidayOn(d) : undefined;
+      const closed = calendarOn ? closureOn(calendar, d) : undefined;
       const weekday = at(d).getDay();
       const kind: Shade["kind"] | null = holiday ? "holiday" : closed ? "closed" : (weekday === 0 || weekday === 6) && view !== "year" ? "weekend" : null;
       if (!kind) continue;
@@ -212,14 +215,14 @@ export function PlannerPage() {
       else out.push({ i, len: 1, kind, label });
     }
     return out;
-  }, [days, start, calendar, view, t]);
+  }, [days, start, calendar, calendarOn, view, t]);
   const daysOff = shades.filter((s) => s.kind !== "weekend").reduce((n, s) => n + s.len, 0);
   const todayLeft = (daysBetween(start, today()) / days) * 100;
   const showToday = todayLeft >= 0 && todayLeft <= 100;
 
   // Conflicts: a person on two sites on overlapping days, or planned on days of approved leave.
   const conflicts = new Map<string, string>();
-  for (const s of visible) {
+  for (const s of isOn(setup, "schedule", "conflicts") ? visible : []) {
     for (const w of s.workers) {
       if (w.kind === "subcontractor") continue;
       const other = visible.find((o) => o.id !== s.id && o.site.id !== s.site.id && o.workers.some((x) => x.id === w.id) && o.startOn <= s.endOn && s.startOn <= o.endOn);

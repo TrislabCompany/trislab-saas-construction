@@ -22,8 +22,8 @@ The menu is the whole product on one page, grouped by the business module a page
 
 | Module | Features (routes) | Plan (`mvp.md`) | Mock store |
 | --- | --- | --- | --- |
-| Overview | `/overview` | owner's dashboard (F29) | reads the others' hooks |
-| **CRM** | `/crm/overview`, `/crm/customers`, `/crm/contracts` (works, supply, subcontract and framework contracts: send, sign, documents), `/crm/enquiries` (a won enquiry makes the customer and a project) | customers (F4), pipeline (F30), contracts (F39) | `mocks/crm.ts` |
+| Overview | `/overview` (quick actions, four figures that link to their pages, what needs a look, tasks, the month's money, the team today, the sites in progress; each block can be turned off at `/overview/settings`) | owner's dashboard (F29) | reads the others' hooks |
+| **Customers** (the module `crm`; "Stranke" in Slovenian) | `/crm/overview`, `/crm/customers`, `/crm/contracts` (works, supply, subcontract and framework contracts: send, sign, documents), `/crm/enquiries` (a won enquiry makes the customer and a project) | customers (F4), pipeline (F30), contracts (F39) | `mocks/crm.ts` |
 | **Quotes** | `/quotes/overview`, `/quotes/projects` (bill check, quote, files, investor chat), `/quotes/prices` | price list (F1), quote (F2, F3) | `mocks/store.ts` |
 | **Construction** | `/construction/overview`, `sites` (overview with income and expense, files, three chats), `diary` (photos), `deliveries` (delivery notes, paid or not), `defects`, `measurements` (certified measures make a draft invoice), `tasks` (for a person, a site or everyone; also on the site and person pages), and the diary's cover sheet at `sites/:id/intro` (sections 1-4, printable) | site and log (F7), handover and defects (F8), measured quantities (F23), tasks (F35) | `mocks/construction.ts` |
 | **Schedule** | `/schedule/overview`, `/schedule/planner`: a tree of sites and phases with collapsible lanes, progress, people, shaded holidays, closures and weekends, approved leave, and a flag where a person is on two sites or on leave; a bar is dragged (or moved with the arrow keys) to change its start, the end follows the phases. `/schedule/calendar`: public holidays (computed for Slovenia) and the firm's collective closures | schedule (F33), company calendar (F36) | `mocks/schedule.ts` |
@@ -55,6 +55,34 @@ Each module has its own mock file and one day its own service. The only things m
 | Schedule | Construction | site id, start, end | `schedule.changed` |
 
 Hours reach HRM from the diary, from the planner, or are typed in by hand (`source` on each entry), and a worker's page shows all of them.
+
+## Setup of each module
+
+Every module has its own **Setup** page (`/<module>/settings`, the last item of its menu section; the Overview's is at `/overview/settings`) that says which of its pages are on and which rules and defaults its features follow. The page and the list of settings are one thing: `src/mocks/settings.ts` holds the list per module, `pages/setup.tsx` draws it, so a feature that gains a setting gains its row without a new page. In the product each module keeps its own settings, for the whole tenant, with an audit trail; the owner and a role given the right change them.
+
+Two kinds, decided by one rule: **a setting is on the list only if a feature reads it**. A setting nothing reads is a dead switch, and a test would not notice.
+
+- **Pages and blocks** (a switch with a `route`): turning one off removes its menu item and shows a "turned off" page at its address, with the way to the setup; nothing is deleted. A feature that every firm uses (customers, projects, sites, the diary, the planner, hours, invoices, vehicles) has no switch.
+- **Rules and defaults**: what a new record starts with, and what the module does by itself.
+
+| Module | Pages and blocks | Rules and defaults (what reads each) |
+| --- | --- | --- |
+| Overview | quick actions, tasks, money, team, sites | none |
+| Customers | enquiries, contracts | kind of a new contract (the contract form) |
+| Quotes | none | how long a new quote is valid (a new quote version) |
+| Construction | delivery notes, defects, measurements, tasks | a new task is due in N days (the task form) |
+| Schedule | company calendar (also shading in the planner) | the scale the planner opens in; warn about conflicts (the planner) |
+| HRM | subcontractors, students, leave, pay overview, forms, announcements, chat | hours in a working day (the pay overview); leave days a year of a new employee (the person form); leave needs approval (a new request is approved at once when off) |
+| Assets | tools | first reminder before a date runs out: 30, 14 or 7 days (a new date) |
+| Finance | balance sheet | a new invoice is due in N days and bills N % (the invoice form) |
+
+Considered and left out until a feature reads them: week start, currency and VAT (a country's rule pack, not a setting), numbering of invoices and quotes, notification channels per module (the person's own Settings, Notifications, decides those), roles and permissions (the identity module).
+
+The menu reads the setup when the page changes, so each control makes a new location at the same address; the Setup page does it after every change and after Reset.
+
+## Dialogs
+
+A dialog is for a short question or a preview, never for a form (a form is a page). `components/ui/dialog.tsx` overrides the dashboard's file with the same exports, so every dialog picks the look up. Three bands share one left edge: the header (an optional icon tile for the kind of dialog, the title, one line of help), the body (`DialogBody`: the fields, always inside it) and the footer (the answers on a tinted strip, Cancel first and the main answer last). On a phone a dialog is a sheet on the bottom edge with the main answer on top, so the thumb reaches it.
 
 ## One list, one look
 

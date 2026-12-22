@@ -108,7 +108,7 @@ test("a customer is made, renamed, and the new name follows into the projects", 
   await expect(page.getByText("Gradnja Test d.o.o.").first()).toBeVisible();
 
   // Rename the customer in CRM: the project, which holds only a copy of the name, follows.
-  await goTo(page, "CRM", "Customers");
+  await goTo(page, "Customers", "Customer list");
   await page.getByRole("link", { name: /Gradnja Test d\.o\.o\./ }).click();
   await page.getByRole("link", { name: "Edit" }).first().click();
   await page.getByLabel(/^Name/).fill("Gradnja Nova d.o.o.");
@@ -283,14 +283,14 @@ const picture = { name: "picture.png", mimeType: "image/png", buffer: PNG };
 test("the menu is grouped by module, has no Settings, and only four places say they are not built yet", async ({ page }) => {
   await page.goto("/overview");
   const nav = page.getByRole("navigation");
-  for (const section of ["CRM", "Quotes", "Construction", "Schedule", "HRM", "Assets", "Finance"]) {
+  for (const section of ["Customers", "Quotes", "Construction", "Schedule", "HRM", "Assets", "Finance"]) {
     await expect(nav.getByRole("button", { name: section })).toBeVisible();
   }
   await expect(nav.getByRole("link", { name: "Settings" })).toHaveCount(0);
 
   await page.goto("/overview");
-  await nav.getByRole("button", { name: "CRM" }).click();
-  await nav.getByRole("link", { name: "Customers" }).click();
+  await nav.getByRole("button", { name: "Customers" }).click();
+  await nav.getByRole("link", { name: "Customer list" }).click();
   await expect(page).toHaveURL(/\/crm\/customers$/);
 });
 
@@ -385,7 +385,7 @@ test("the planner moves the start of a site with the arrow keys and can undo it"
 
 test("an enquiry that is won becomes a customer and a project", async ({ page }) => {
   await page.goto("/overview");
-  await goTo(page, "CRM", "Enquiries");
+  await goTo(page, "Customers", "Enquiries");
   await page.getByRole("link", { name: /Quote sent|Site visit/ }).first().click();
   await page.getByRole("button", { name: "Won: start a quote" }).click();
   await toast(page, /is a customer and a project is started/);
@@ -437,6 +437,52 @@ test("leave: a request counts working days only and the owner approves it", asyn
   await toast(page, "is approved");
 });
 
+test("setup: a page its module turned off leaves the menu, says so at its address, and comes back when turned on", async ({ page }) => {
+  await page.goto("/overview");
+  const nav = page.getByRole("navigation");
+  await goTo(page, "Customers", "Setup");
+  await page.getByRole("switch", { name: "Contracts" }).click();
+  await expect(nav.getByRole("link", { name: "Contracts", exact: true })).toHaveCount(0);
+
+  // The address is still there, and it says why the page is not: a client-side move, because a reload would reset the mock.
+  await page.evaluate(() => {
+    window.history.pushState({}, "", "/crm/contracts");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page.getByRole("heading", { name: "Contracts is turned off" })).toBeVisible();
+  await page.getByRole("link", { name: "Open the setup" }).click();
+  await expect(page.getByText("1 setting differs from the default")).toBeVisible();
+  await page.getByRole("button", { name: "Back to the defaults" }).click();
+  await expect(nav.getByRole("link", { name: "Contracts", exact: true })).toBeVisible();
+  await expect(page.getByText("Every setting is at its default.")).toBeVisible();
+});
+
+test("setup: leave counts as approved at once when the setup of HRM says it needs no approval", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "HRM", "Setup");
+  await page.getByRole("switch", { name: "Leave needs approval" }).click();
+  await goTo(page, "HRM", "Leave");
+  await page.getByRole("link", { name: "Request leave" }).click();
+  await page.getByLabel(/^Person/).selectOption({ label: "Luka Kranjc" });
+  await page.getByLabel(/^From/).fill("2027-03-01");
+  await page.getByLabel(/^Until/).fill("2027-03-07");
+  await page.getByRole("button", { name: "Send the request" }).click();
+  await toast(page, "The request is sent.");
+  await expect(page.getByRole("button", { name: "Approve the leave of Luka Kranjc" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Approve the leave of Dejan Blatnik" })).toBeVisible();
+});
+
+test("setup: the overview shows only the blocks the owner chose", async ({ page }) => {
+  await page.goto("/overview");
+  await expect(page.getByRole("heading", { name: "This month" })).toBeVisible();
+  await page.getByRole("link", { name: "Choose what to show" }).click();
+  await page.getByRole("switch", { name: "Money this month" }).click();
+  await goTo(page, "Customers", "Customer list");
+  await page.getByRole("link", { name: "Overview", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Needs a look" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This month" })).toHaveCount(0);
+});
+
 test("calendar: a closed period is added and removed", async ({ page }) => {
   await page.goto("/overview");
   await goTo(page, "Schedule", "Calendar");
@@ -458,7 +504,7 @@ test("the planner hides the phases of a site and shows them again", async ({ pag
 
 test("contracts: a contract is written for a customer and marked as signed", async ({ page }) => {
   await page.goto("/overview");
-  await goTo(page, "CRM", "Contracts");
+  await goTo(page, "Customers", "Contracts");
   await page.getByRole("link", { name: "New contract" }).click();
   await page.getByLabel(/^Title/).fill("Roof of the barn");
   await page.getByLabel(/^Customer/).selectOption({ label: "Peter Novak" });

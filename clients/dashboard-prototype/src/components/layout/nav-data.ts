@@ -26,6 +26,7 @@ import {
   Ruler,
   Scale,
   ShieldAlert,
+  SlidersHorizontal,
   Timer,
   TrendingUp,
   Truck,
@@ -37,6 +38,7 @@ import {
 } from "lucide-react";
 import type { ParseKeys } from "i18next";
 import { isGranted, type RouteGate } from "@/auth/route-gate";
+import { featureOffNow } from "@/mocks/settings";
 
 // The menu of Construction, in the shape of the dashboard's own nav-data.ts (the sidebar, the phone menu, the command
 // palette and the route guards read the same exports). It is the whole product on one page, grouped by the business
@@ -82,6 +84,7 @@ export const sections: NavSection[] = [
       { to: "/crm/customers", labelKey: "nav.customers", icon: Users },
       { to: "/crm/enquiries", labelKey: "nav.enquiries", icon: Funnel },
       { to: "/crm/contracts", labelKey: "nav.contracts", icon: FileSignature },
+      { to: "/crm/settings", labelKey: "nav.setup", icon: SlidersHorizontal },
     ],
   },
   {
@@ -92,6 +95,7 @@ export const sections: NavSection[] = [
       { to: "/quotes/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/quotes/projects", labelKey: "nav.projects", icon: FolderKanban },
       { to: "/quotes/prices", labelKey: "nav.priceList", icon: BookOpenText },
+      { to: "/quotes/settings", labelKey: "nav.setup", icon: SlidersHorizontal },
     ],
   },
   {
@@ -106,6 +110,7 @@ export const sections: NavSection[] = [
       { to: "/construction/defects", labelKey: "nav.defects", icon: ShieldAlert },
       { to: "/construction/measurements", labelKey: "nav.measurements", icon: Ruler },
       { to: "/construction/tasks", labelKey: "nav.tasks", icon: ListChecks },
+      { to: "/construction/settings", labelKey: "nav.setup", icon: SlidersHorizontal },
     ],
   },
   {
@@ -116,6 +121,7 @@ export const sections: NavSection[] = [
       { to: "/schedule/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/schedule/planner", labelKey: "nav.planner", icon: CalendarRange },
       { to: "/schedule/calendar", labelKey: "nav.calendar", icon: CalendarDays },
+      { to: "/schedule/settings", labelKey: "nav.setup", icon: SlidersHorizontal },
     ],
   },
   {
@@ -134,6 +140,7 @@ export const sections: NavSection[] = [
       { to: "/hrm/forms", labelKey: "nav.forms", icon: ClipboardCheck },
       { to: "/hrm/announcements", labelKey: "nav.announcements", icon: Megaphone },
       { to: "/hrm/chat", labelKey: "nav.chat", icon: MessageSquare },
+      { to: "/hrm/settings", labelKey: "nav.setup", icon: SlidersHorizontal },
     ],
   },
   {
@@ -144,6 +151,7 @@ export const sections: NavSection[] = [
       { to: "/assets/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/assets/fleet", labelKey: "nav.fleet", icon: Truck },
       { to: "/assets/tools", labelKey: "nav.tools", icon: Wrench },
+      { to: "/assets/settings", labelKey: "nav.setup", icon: SlidersHorizontal },
     ],
   },
   {
@@ -155,6 +163,7 @@ export const sections: NavSection[] = [
       { to: "/finance/invoices", labelKey: "nav.invoices", icon: Receipt },
       { to: "/finance/cashflow", labelKey: "nav.cashflow", icon: TrendingUp },
       { to: "/finance/balance-sheet", labelKey: "nav.balanceSheet", icon: Scale },
+      { to: "/finance/settings", labelKey: "nav.setup", icon: SlidersHorizontal },
     ],
   },
 ];
@@ -163,7 +172,8 @@ export const sections: NavSection[] = [
 export const allItems: NavSpec[] = [...topNavTop, ...sections.flatMap((s) => s.items), ...topNavBottom];
 
 function isNavItemVisible(item: NavSpec, permissions: readonly string[]): boolean {
-  return isGranted(item, permissions);
+  // A page its module's setup has turned off leaves the menu (the sidebar re-reads this on every navigation).
+  return isGranted(item, permissions) && featureOffNow(item.to) === null;
 }
 
 /** The Branding tab of Settings: the permission the tenant /theme endpoints enforce. */

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, Input, cn } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
-import { DEFAULT_REMINDERS, REMINDER_CHOICES, newExpiryId, type Expiry } from "@/lib/expiry";
+import { defaultReminders, REMINDER_CHOICES, newExpiryId, type Expiry } from "@/lib/expiry";
 import { today } from "@/mocks/util";
 
 // The dates that run out on a vehicle, a tool or a person (a registration, a vignette, a work visa): each with its own
@@ -97,7 +97,7 @@ export function ExpiryEditor({ value, onChange, kinds, label }: { value: Expiry[
         disabled={unused.length === 0}
         onClick={() => {
           const first = unused[0];
-          if (first) onChange([...value, { id: newExpiryId(), kind: first.id, on: today(), remindDays: DEFAULT_REMINDERS }]);
+          if (first) onChange([...value, { id: newExpiryId(), kind: first.id, on: today(), remindDays: defaultReminders() }]);
         }}
       >
         <Plus aria-hidden="true" />

@@ -11,6 +11,8 @@ import { DataList, EmptyState, ListToolbar } from "@/components/list-kit";
 import { TaskRow } from "@/components/tasks-panel";
 import { listSiteRefs, useConstruction } from "@/mocks/construction";
 import { listWorkerRefs, ME, useHrm } from "@/mocks/hrm";
+import { settingNow } from "@/mocks/settings";
+import { addDays, today } from "@/mocks/util";
 import { TASK_PRIORITIES, TASK_STATUSES, deleteTask, saveTask, taskById, useTasks, type TaskPriority, type TaskStatus } from "@/mocks/tasks";
 
 // The tasks of the firm: for a person, for a site, or for both. The list can be narrowed to one person, one site and one
@@ -109,7 +111,7 @@ export function TaskFormPage() {
     note: existing?.note ?? "",
     assigneeId: existing?.assignee?.id ?? params.get("assignee") ?? "",
     siteId: existing?.site?.id ?? params.get("site") ?? "",
-    due: existing?.due ?? "",
+    due: existing ? (existing.due ?? "") : Number(settingNow("construction", "taskDueDays")) > 0 ? addDays(today(), Number(settingNow("construction", "taskDueDays"))) : "",
     status: existing?.status ?? ("open" as TaskStatus),
     priority: existing?.priority ?? ("normal" as TaskPriority),
   });

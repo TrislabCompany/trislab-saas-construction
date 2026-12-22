@@ -1,5 +1,6 @@
 // A date that runs out (a registration, a vignette, a work visa) and the days before it the firm wants to be told.
 // Assets and HRM each keep their own list of these; this file only holds the arithmetic they share.
+import { settingNow } from "@/mocks/settings";
 import { daysBetween, newId, today } from "@/mocks/util";
 
 export const newExpiryId = () => newId("x");
@@ -16,6 +17,11 @@ export type Expiry = {
 
 /** The reminders every new date starts with: a month and a week before. */
 export const DEFAULT_REMINDERS = [30, 7];
+/** The same for a date added now: the first reminder is what the setup of Assets says (30, 14 or 7 days), the second is a week before. */
+export const defaultReminders = (): number[] => {
+  const first = Number(settingNow("assets", "reminderLead"));
+  return first > 7 ? [first, 7] : [7];
+};
 /** The reminders offered as one tap; a person can add any other number of days. */
 export const REMINDER_CHOICES = [30, 14, 7, 1];
 

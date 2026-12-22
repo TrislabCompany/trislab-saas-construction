@@ -12,6 +12,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useCalendar, workDaysBetween } from "@/mocks/calendar";
 import { useHrm } from "@/mocks/hrm";
 import { setRate, useLeave } from "@/mocks/leave";
+import { numberOf, useSettings } from "@/mocks/settings";
 import { addDays, today } from "@/mocks/util";
 import { slugOf } from "@/pages/hrm/kinds";
 
@@ -21,10 +22,10 @@ const shiftMonth = (month: string, by: number) => {
   d.setMonth(d.getMonth() + by);
   return monthOf(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`);
 };
-const HOURS_PER_DAY = 8;
 
 // What each person earns for a month, the gross figure the owner hands to the accountant: the hours worked at the person's
-// hourly rate, plus the days of paid leave (annual, sick and study leave are paid at eight hours a day; unpaid leave is not).
+// hourly rate, plus the days of paid leave (annual, sick and study leave are paid at the hours of a working day that the
+// setup of HRM says, eight by default; unpaid leave is not).
 // The rate is changed here, in the table. It is an overview for the owner, not a pay slip.
 export function PayrollPage() {
   const { t, i18n } = useTranslation("hrm");
@@ -32,6 +33,7 @@ export function PayrollPage() {
   const { workers, hours } = useHrm();
   const leave = useLeave();
   const calendar = useCalendar();
+  const hoursPerDay = numberOf(useSettings(), "hrm", "workdayHours");
   const [month, setMonth] = useState(monthOf(today()));
   const first = `${month}-01`;
   const last = addDays(`${shiftMonth(month, 1)}-01`, -1);
@@ -44,7 +46,7 @@ export function PayrollPage() {
         .filter((r) => r.workerId === w.id && r.status === "approved" && r.kind !== "unpaid" && r.to >= first && r.from <= last)
         .reduce((s, r) => s + workDaysBetween(calendar, r.from < first ? first : r.from, r.to > last ? last : r.to), 0);
       const rate = leave.rates[w.id] ?? 0;
-      return { worker: w, worked, paidLeaveDays, rate, gross: worked * rate + paidLeaveDays * HOURS_PER_DAY * rate };
+      return { worker: w, worked, paidLeaveDays, rate, gross: worked * rate + paidLeaveDays * hoursPerDay * rate };
     });
   const total = rows.reduce((s, r) => s + r.gross, 0);
   const hoursTotal = rows.reduce((s, r) => s + r.worked, 0);

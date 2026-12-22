@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { on, publish } from "@/mocks/bus";
 import type { CustomerRef } from "@/mocks/contracts";
 import { REVIEW_LINES, VAT_RATE, type PriceMatch, type ReadLine } from "@/mocks/review";
+import { settingNow } from "@/mocks/settings";
 import { addDays, newId, today } from "@/mocks/util";
 
 export { addDays, newId, today };
@@ -343,7 +344,7 @@ export function createQuote(projectId: string): string | null {
     ...p,
     status: "quoting",
     reviewLines: null,
-    quotes: [...p.quotes, quote(version, "draft", lines, { marginPct: 10, sentTo: null })],
+    quotes: [...p.quotes, quote(version, "draft", lines, { marginPct: 10, sentTo: null, validDays: Number(settingNow("quotes", "validDays")) })],
   }));
   return projectId;
 }

@@ -6,6 +6,7 @@ import { ProtectedRoute } from "@/auth/protected-route";
 import { RouteGuard } from "@/auth/route-guard";
 import type { RouteGate } from "@/auth/route-gate";
 import { allItems, API_KEYS_GATE, BRANDING_GATE, navGate } from "@/components/layout/nav-data";
+import { FeatureGate } from "@/components/feature-gate";
 import { RouteError } from "@/components/route-error";
 import { RouteFallback } from "@/components/route-fallback";
 import { loadNamespaces, type LazyNamespace } from "@/i18n";
@@ -40,10 +41,13 @@ const NotFoundPage = lazyNamed(() => import("@/pages/not-found"), "NotFoundPage"
 
 // Every address is /<module>/<feature> (src/components/layout/nav-data.ts). A page loads the catalogs it reads: its own
 // and the ones of the modules whose snapshots it shows.
-const OverviewPage = lazyNamed(() => import("@/pages/overview"), "OverviewPage", ["overview"]);
+const OverviewPage = lazyNamed(() => import("@/pages/overview"), "OverviewPage", ["overview", "schedule", "setup"]);
 const PlannedPage = lazyNamed(() => import("@/pages/planned"), "PlannedPage");
 const ModuleOverviewPage = lazyNamed(() => import("@/pages/module-overview"), "ModuleOverviewPage", ["overviews", "crm", "projects", "construction", "hrm", "assets", "finance", "schedule"]);
 const OVERVIEWS = ["crm", "quotes", "construction", "schedule", "hrm", "assets", "finance"] as const;
+// The setup of each module, and the page a module's turned-off feature shows (components/feature-gate.tsx).
+const SetupPage = lazyNamed(() => import("@/pages/setup"), "SetupPage", ["setup"]);
+const FeatureOffPage = lazyNamed(() => import("@/pages/setup"), "FeatureOffPage", ["setup"]);
 
 // crm enquiries
 const EnquiriesPage = lazyNamed(() => import("@/pages/crm/enquiries"), "EnquiriesPage", ["crm"]);
@@ -134,7 +138,11 @@ function withSuspense(node: React.ReactNode) {
 }
 
 function guarded(gate: RouteGate, node: React.ReactNode) {
-  return <RouteGuard {...gate}>{withSuspense(node)}</RouteGuard>;
+  return (
+    <RouteGuard {...gate}>
+      {withSuspense(<FeatureGate off={<FeatureOffPage />}>{node}</FeatureGate>)}
+    </RouteGuard>
+  );
 }
 
 export const router = createBrowserRouter([
@@ -153,6 +161,8 @@ export const router = createBrowserRouter([
           { path: "overview", element: guarded(navGate("/overview"), <OverviewPage />) },
 
           ...OVERVIEWS.map((module) => ({ path: `${module}/overview`, element: guarded(navGate(`/${module}/overview`), <ModuleOverviewPage module={module} />) })),
+          ...OVERVIEWS.map((module) => ({ path: `${module}/settings`, element: guarded(navGate(`/${module}/settings`), <SetupPage module={module} />) })),
+          { path: "overview/settings", element: guarded({}, <SetupPage module="overview" />) },
 
           { path: "crm/contracts", element: guarded(navGate("/crm/contracts"), <ContractsPage />) },
           { path: "crm/contracts/new", element: guarded(navGate("/crm/contracts"), <ContractFormPage />) },

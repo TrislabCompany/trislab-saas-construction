@@ -12,6 +12,7 @@ import { DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-ki
 import { useFormat } from "@/hooks/use-format";
 import { CONTRACT_KINDS, contractById, deleteContract, saveContract, setContractStatus, useAgreements, type ContractKind, type ContractStatus } from "@/mocks/agreements";
 import { listCustomerRefs, useCrm } from "@/mocks/crm";
+import { settingNow } from "@/mocks/settings";
 import { NotFoundPage } from "@/pages/not-found";
 
 const STATUSES: ("all" | ContractStatus)[] = ["all", "draft", "sent", "signed"];
@@ -85,7 +86,7 @@ export function ContractFormPage() {
   const { tried, attempt } = useTried();
   const [form, setForm] = useState({
     title: existing?.title ?? "",
-    kind: existing?.kind ?? ("works" as ContractKind),
+    kind: existing?.kind ?? (String(settingNow("crm", "contractKind")) as ContractKind),
     customerId: existing?.customer.id ?? params.get("customer") ?? "",
     projectName: existing?.projectName ?? "",
     amount: existing ? String(existing.amount) : "",

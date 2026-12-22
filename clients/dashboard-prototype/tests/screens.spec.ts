@@ -39,7 +39,15 @@ const SCREENS: { name: string; path: string; heading: Heading }[] = [
   { name: "chat", path: "/hrm/chat", heading: { "en-US": "Chat", "sl-SI": "Klepet" } },
   { name: "income and expenses", path: "/finance/cashflow", heading: { "en-US": "Income and expenses", "sl-SI": "Prihodki in odhodki" } },
   { name: "hours of the firm", path: "/hrm/timesheets", heading: { "en-US": "Hours of the firm", "sl-SI": "Ure podjetja" } },
-  { name: "crm overview", path: "/crm/overview", heading: { "en-US": "CRM: overview", "sl-SI": "CRM: pregled" } },
+  { name: "crm overview", path: "/crm/overview", heading: { "en-US": "Customers: overview", "sl-SI": "Stranke: pregled" } },
+  { name: "setup of the overview", path: "/overview/settings", heading: { "en-US": "Overview: setup", "sl-SI": "Pregled: nastavitve" } },
+  { name: "setup of customers", path: "/crm/settings", heading: { "en-US": "Customers: setup", "sl-SI": "Stranke: nastavitve" } },
+  { name: "setup of quotes", path: "/quotes/settings", heading: { "en-US": "Quotes: setup", "sl-SI": "Ponudbe: nastavitve" } },
+  { name: "setup of construction", path: "/construction/settings", heading: { "en-US": "Construction: setup", "sl-SI": "Gradnja: nastavitve" } },
+  { name: "setup of the schedule", path: "/schedule/settings", heading: { "en-US": "Schedule: setup", "sl-SI": "Terminski plan: nastavitve" } },
+  { name: "setup of HRM", path: "/hrm/settings", heading: { "en-US": "HRM: setup", "sl-SI": "Kadri: nastavitve" } },
+  { name: "setup of assets", path: "/assets/settings", heading: { "en-US": "Assets: setup", "sl-SI": "Sredstva: nastavitve" } },
+  { name: "setup of finance", path: "/finance/settings", heading: { "en-US": "Finance: setup", "sl-SI": "Finance: nastavitve" } },
   { name: "quotes overview", path: "/quotes/overview", heading: { "en-US": "Quotes: overview", "sl-SI": "Ponudbe: pregled" } },
   { name: "construction overview", path: "/construction/overview", heading: { "en-US": "Construction: overview", "sl-SI": "Gradnja: pregled" } },
   { name: "schedule overview", path: "/schedule/overview", heading: { "en-US": "Schedule: overview", "sl-SI": "Terminski plan: pregled" } },
@@ -168,7 +176,7 @@ test("on a phone no page scrolls sideways, the menu leads to every module and fo
   await expect(page.getByRole("button", { name: "Save the customer" })).toBeInViewport();
 
   await page.getByRole("button", { name: "Open navigation menu" }).click();
-  for (const name of ["CRM", "Quotes", "Construction", "Schedule", "HRM", "Assets", "Finance"]) {
+  for (const name of ["Customers", "Quotes", "Construction", "Schedule", "HRM", "Assets", "Finance"]) {
     await expect(page.getByRole("button", { name }).first()).toBeVisible();
   }
 });

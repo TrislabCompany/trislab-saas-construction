@@ -2,12 +2,12 @@ import { useId, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ArrowLeft, CircleCheck, CircleX, Download, Eye, PencilLine, Plus, Save, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleX, Download, Eye, ListPlus, PencilLine, Plus, Save, Send, Trash2 } from "lucide-react";
 import { Badge, Button, Input } from "@trislabcompany/framework-ui";
 import { NativeSelect, Textarea } from "@/components/controls";
 import { NumberInput } from "@/components/number-input";
 import { StatusBadge } from "@/components/status-badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/list";
 import { useFormat } from "@/hooks/use-format";
 import {
@@ -329,11 +329,12 @@ function AddLineDialog({ open, onOpenChange, quote, onAdd }: { open: boolean; on
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={submit} noValidate className="space-y-4">
-          <DialogHeader>
+        <form onSubmit={submit} noValidate>
+          <DialogHeader icon={ListPlus}>
             <DialogTitle>{t("lines.dialog.title")}</DialogTitle>
             <DialogDescription>{t("lines.dialog.hint")}</DialogDescription>
           </DialogHeader>
+          <DialogBody>
           <Field id={`${uid}-d`} label={t("lines.dialog.description")} required>
             <Input id={`${uid}-d`} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="h-11 text-base" aria-invalid={tried && form.description.trim() === ""} autoFocus />
           </Field>
@@ -353,6 +354,7 @@ function AddLineDialog({ open, onOpenChange, quote, onAdd }: { open: boolean; on
             <NumberInput value={form.unitPrice} label={t("lines.dialog.price")} min={0} onCommit={(unitPrice) => setForm((f) => ({ ...f, unitPrice }))} className="text-left" />
             {tried && form.unitPrice <= 0 && <p className="text-sm font-medium text-destructive">{t("lines.dialog.priceRequired")}</p>}
           </Field>
+          </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" className="min-h-11" onClick={() => onOpenChange(false)}>
               {t("action.cancel")}
@@ -372,11 +374,12 @@ function PreviewDialog({ open, onOpenChange, project, quote }: { open: boolean; 
   const { money, number } = useFormat();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader icon={Eye}>
           <DialogTitle>{t("preview.title")}</DialogTitle>
           <DialogDescription>{t("preview.hint")}</DialogDescription>
         </DialogHeader>
+        <DialogBody>
         <div className="space-y-4 rounded-sm border border-border-strong bg-card p-5 text-sm">
           <div className="flex flex-wrap justify-between gap-2 border-b border-border pb-3">
             <div>
@@ -426,6 +429,7 @@ function PreviewDialog({ open, onOpenChange, project, quote }: { open: boolean; 
           <p className="text-muted-foreground">{t("preview.valid", { count: quote.validDays })}</p>
           {quote.note && <p className="whitespace-pre-line">{quote.note}</p>}
         </div>
+        </DialogBody>
         <DialogFooter>
           <Button className="min-h-11" onClick={() => onOpenChange(false)}>
             {t("action.close")}
@@ -449,17 +453,17 @@ function SendDialog({ open, onOpenChange, project, onSend }: { open: boolean; on
       <DialogContent>
         <form
           noValidate
-          className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
             setTried(true);
             if (valid) onSend(to.trim());
           }}
         >
-          <DialogHeader>
+          <DialogHeader icon={Send}>
             <DialogTitle>{t("send.title", { client: project.client })}</DialogTitle>
             <DialogDescription>{t("send.hint")}</DialogDescription>
           </DialogHeader>
+          <DialogBody>
           <Field id={`${uid}-to`} label={t("send.to")} required>
             <Input id={`${uid}-to`} type="email" value={to} onChange={(e) => setTo(e.target.value)} className="h-11 text-base" aria-invalid={tried && !valid} autoFocus />
             {tried && !valid && <p className="text-sm font-medium text-destructive">{t("send.invalid")}</p>}
@@ -467,6 +471,7 @@ function SendDialog({ open, onOpenChange, project, onSend }: { open: boolean; on
           <Field id={`${uid}-m`} label={t("send.message")} hint={t("send.messageHint")}>
             <Textarea id={`${uid}-m`} value={message} onChange={(e) => setMessage(e.target.value)} />
           </Field>
+          </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" className="min-h-11" onClick={() => onOpenChange(false)}>
               {t("action.cancel")}

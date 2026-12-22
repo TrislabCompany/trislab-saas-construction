@@ -20,6 +20,16 @@
   --color-mark-soft: var(--mark-soft);
 }
 
+/* A dialog on a phone is a sheet on the bottom edge (components/ui/dialog.tsx), so it slides up instead of growing from the middle. */
+@media (max-width: 639px) {
+  [data-slot="dialog-content"][data-state="open"] {
+    animation-name: tl-sheet-in-bottom;
+  }
+  [data-slot="dialog-content"][data-state="closed"] {
+    animation-name: tl-sheet-out-bottom;
+  }
+}
+
 /* Odd and even rows. `zebra` goes on the list (`ul`) or the `tbody`; the even rows get the darker step of theme.css,
    and the row under the pointer or the keyboard focus a third one, so the three states are never alike. */
 .zebra > li:nth-child(even),

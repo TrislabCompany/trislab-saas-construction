@@ -9,6 +9,7 @@ import type { Expiry } from "@/lib/expiry";
 import type { WorkerKind } from "@/mocks/contracts";
 import { PERSON_EXPIRIES, saveWorker, useHrm } from "@/mocks/hrm";
 import { setEntitlement, setRate, useLeave } from "@/mocks/leave";
+import { settingNow } from "@/mocks/settings";
 import { slugOf } from "@/pages/hrm/kinds";
 
 // A person of the firm, of any of the three kinds. /hrm/employees/new, /hrm/students/:id/edit and so on. A subcontractor
@@ -32,7 +33,7 @@ export function PersonFormPage({ kind }: { kind: WorkerKind }) {
   });
   const [expiries, setExpiries] = useState<Expiry[]>(existing?.expiries ?? []);
   const leave = useLeave();
-  const [pay, setPay] = useState({ rate: existing && leave.rates[existing.id] !== undefined ? String(leave.rates[existing.id]) : "", leaveDays: existing && leave.entitlement[existing.id] !== undefined ? String(leave.entitlement[existing.id]) : "" });
+  const [pay, setPay] = useState({ rate: existing && leave.rates[existing.id] !== undefined ? String(leave.rates[existing.id]) : "", leaveDays: existing && leave.entitlement[existing.id] !== undefined ? String(leave.entitlement[existing.id]) : !existing && kind === "employee" ? String(settingNow("hrm", "leaveDays")) : "" });
   const number = (text: string) => Number(text.trim().replace(",", "."));
   const badRate = pay.rate.trim() !== "" && !(number(pay.rate) >= 0);
   const badDays = pay.leaveDays.trim() !== "" && !(number(pay.leaveDays) >= 0);

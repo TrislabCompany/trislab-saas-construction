@@ -7,6 +7,7 @@ import { NumberInput } from "@/components/number-input";
 import { Field } from "@/components/list";
 import { useFormat } from "@/hooks/use-format";
 import { createInvoice, invoicedPercent, useFinance } from "@/mocks/finance";
+import { settingNow } from "@/mocks/settings";
 import { addDays, today } from "@/mocks/util";
 
 // A new invoice for an accepted quote: how much of it to ask for (an advance, an interim invoice, the rest), the day it is
@@ -17,7 +18,7 @@ export function InvoiceFormPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const finance = useFinance();
-  const [form, setForm] = useState({ projectId: params.get("project") ?? finance.billable[0]?.quote.projectId ?? "", percent: 30, issuedOn: today(), dueOn: addDays(today(), 14) });
+  const [form, setForm] = useState({ projectId: params.get("project") ?? finance.billable[0]?.quote.projectId ?? "", percent: Number(settingNow("finance", "invoiceFirstPercent")), issuedOn: today(), dueOn: addDays(today(), Number(settingNow("finance", "invoiceDueDays"))) });
   const billable = finance.billable.find((b) => b.quote.projectId === form.projectId);
   const left = billable ? 100 - invoicedPercent(finance, billable.quote.projectId) : 0;
   const bad = { percent: form.percent <= 0 || form.percent > left, dates: form.dueOn < form.issuedOn };
