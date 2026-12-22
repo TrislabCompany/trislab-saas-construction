@@ -49,7 +49,7 @@ export function ChatPage() {
 
   const list = (
     <nav aria-label={t("list")} className={cn("space-y-1", open && "hidden lg:block")}>
-      <ul className="divide-y divide-border rounded-md border border-border bg-card">
+      <ul className="zebra divide-y divide-border rounded-md border border-border bg-card">
         {channels.map((c) => {
           const Icon = ICON[c.kind];
           const last = lastOf(chat, c.key);

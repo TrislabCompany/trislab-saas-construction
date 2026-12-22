@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ExpiryEditor } from "@/components/expiry-editor";
+import { FilesPanel } from "@/components/files-panel";
 import { FormPage, FormSection, SelectField, TextField, useTried } from "@/components/form-kit";
 import { useFormat } from "@/hooks/use-format";
 import type { Expiry } from "@/lib/expiry";
@@ -78,6 +79,7 @@ export function AssetFormPage({ group }: { group: AssetGroup }) {
           </ol>
         </FormSection>
       )}
+      {existing && <FilesPanel level="asset" refId={existing.id} refLabel={existing.name} kinds={["policy", "inspection", "certificate", "other"]} who="Luka Kranjc" />}
     </FormPage>
   );
 }

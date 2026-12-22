@@ -9,6 +9,9 @@ import { FilesPanel } from "@/components/files-panel";
 import { Fact, SelectField, TextField } from "@/components/form-kit";
 import { HoursGrid } from "@/components/hours-grid";
 import { NumberInput } from "@/components/number-input";
+import { TasksPanel } from "@/components/tasks-panel";
+import { useForms } from "@/mocks/forms";
+import { leftIn, useLeave } from "@/mocks/leave";
 import { useFormat } from "@/hooks/use-format";
 import { listSiteRefs, useConstruction } from "@/mocks/construction";
 import { hoursOfWorker, setHours, useHrm } from "@/mocks/hrm";
@@ -20,9 +23,11 @@ import { NotFoundPage } from "@/pages/not-found";
 // add hours by hand for a day, for the people who do not type their own (a subcontractor's, a student's).
 export function PersonPage() {
   const { t } = useTranslation("hrm");
-  const { number } = useFormat();
+  const { number, money } = useFormat();
   const { workerId } = useParams();
   const hrm = useHrm();
+  const leave = useLeave();
+  const forms = useForms();
   useConstruction();
   const worker = hrm.workers.find((w) => w.id === workerId);
   const sites = listSiteRefs();
@@ -32,6 +37,7 @@ export function PersonPage() {
   if (!worker) return <NotFoundPage />;
 
   const base = `/hrm/${slugOf(worker.kind)}`;
+  const ownForms = forms.forms.filter((f) => f.workerId === worker.id);
   const since = addDays(today(), -28);
   const recent = hoursOfWorker(hrm, worker.id).filter((h) => h.date >= since).sort((a, b) => b.date.localeCompare(a.date));
   const total = recent.reduce((sum, h) => sum + h.hours, 0);
@@ -84,6 +90,51 @@ export function PersonPage() {
           {t("expiry.edit")}
         </Link>
       </section>
+
+      {worker.kind !== "subcontractor" && (
+        <section aria-labelledby="p-pay" className="space-y-3 rounded-md border border-border bg-card p-4">
+          <h2 id="p-pay" className="font-display text-xl font-semibold">
+            {t("person.leaveAndPay")}
+          </h2>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            {leave.entitlement[worker.id] !== undefined && <Fact label={t("person.leaveLeft")}>{t("person.leaveOf", { left: leftIn(leave, worker.id, new Date().getFullYear()), total: leave.entitlement[worker.id] })}</Fact>}
+            <Fact label={t("person.rate")}>{leave.rates[worker.id] !== undefined ? money(leave.rates[worker.id]!) : t("person.noRate")}</Fact>
+          </dl>
+          <div className="flex flex-wrap gap-4">
+            <Link to={`/hrm/leave/new?worker=${worker.id}`} className="inline-flex min-h-[var(--control-h)] items-center text-base font-medium text-primary-text hover:underline">
+              {t("person.requestLeave")}
+            </Link>
+            <Link to="/hrm/payroll" className="inline-flex min-h-[var(--control-h)] items-center text-base font-medium text-primary-text hover:underline">
+              {t("pay.title")}
+            </Link>
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="p-forms" className="space-y-3 rounded-md border border-border bg-card p-4">
+        <h2 id="p-forms" className="font-display text-xl font-semibold">
+          {t("person.forms")}
+        </h2>
+        {ownForms.length === 0 ? (
+          <p className="text-muted-foreground">{t("person.noForms")}</p>
+        ) : (
+          <ul className="space-y-1">
+            {ownForms.map((f) => (
+              <li key={f.id}>
+                <Link to={`/hrm/forms/${f.id}`} className="text-base font-medium text-primary-text hover:underline">
+                  {t(`forms.kind.${f.kind}`)}
+                </Link>{" "}
+                <span className="text-sm text-muted-foreground">{t(`forms.status.${f.status}`)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link to={`/hrm/forms/new?kind=other&worker=${worker.id}`} className="inline-flex min-h-[var(--control-h)] items-center text-base font-medium text-primary-text hover:underline">
+          {t("person.newForm")}
+        </Link>
+      </section>
+
+      {worker.kind !== "subcontractor" && <TasksPanel workerId={worker.id} />}
 
       <FilesPanel level="person" refId={worker.id} refLabel={worker.name} kinds={["certificate", "proof", "contract", "other"]} who="Luka Kranjc" />
 

@@ -75,7 +75,7 @@ export function FilesPanel({
       {shown.length === 0 ? (
         <p className="text-base text-muted-foreground">{t("empty")}</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="zebra divide-y divide-border">
           {shown.map((f) => {
             const Icon = f.kind === "photo" ? Image : FileText;
             return (

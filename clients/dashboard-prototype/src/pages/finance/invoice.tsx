@@ -49,7 +49,7 @@ export function InvoicePage() {
         <Fact label={t("form.dueOn")}>{date(invoice.dueOn)}</Fact>
       </dl>
       <table className="w-full text-base">
-        <tbody className="divide-y divide-border">
+        <tbody className="zebra divide-y divide-border">
           <tr>
             <th scope="row" className="py-2 text-left font-normal text-muted-foreground">
               {t("detail.share", { percent: invoice.percent, version: invoice.quote.version })}

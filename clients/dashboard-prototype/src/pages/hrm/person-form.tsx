@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import type { Expiry } from "@/lib/expiry";
 import type { WorkerKind } from "@/mocks/contracts";
 import { PERSON_EXPIRIES, saveWorker, useHrm } from "@/mocks/hrm";
+import { setEntitlement, setRate, useLeave } from "@/mocks/leave";
 import { slugOf } from "@/pages/hrm/kinds";
 
 // A person of the firm, of any of the three kinds. /hrm/employees/new, /hrm/students/:id/edit and so on. A subcontractor
@@ -30,7 +31,12 @@ export function PersonFormPage({ kind }: { kind: WorkerKind }) {
     active: existing?.active ?? true,
   });
   const [expiries, setExpiries] = useState<Expiry[]>(existing?.expiries ?? []);
-  const missing = form.name.trim() === "";
+  const leave = useLeave();
+  const [pay, setPay] = useState({ rate: existing && leave.rates[existing.id] !== undefined ? String(leave.rates[existing.id]) : "", leaveDays: existing && leave.entitlement[existing.id] !== undefined ? String(leave.entitlement[existing.id]) : "" });
+  const number = (text: string) => Number(text.trim().replace(",", "."));
+  const badRate = pay.rate.trim() !== "" && !(number(pay.rate) >= 0);
+  const badDays = pay.leaveDays.trim() !== "" && !(number(pay.leaveDays) >= 0);
+  const missing = form.name.trim() === "" || badRate || badDays;
   const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
 
   return (
@@ -44,6 +50,8 @@ export function PersonFormPage({ kind }: { kind: WorkerKind }) {
         attempt();
         if (missing) return false;
         const id = saveWorker({ ...form, name: form.name.trim(), kind, expiries, id: existing?.id });
+        if (pay.rate.trim() !== "") setRate(id, number(pay.rate));
+        if (pay.leaveDays.trim() !== "") setEntitlement(id, number(pay.leaveDays));
         toast.success(t("form.saved", { name: form.name.trim() }));
         void navigate(`${base}/${id}`);
       }}
@@ -53,6 +61,12 @@ export function PersonFormPage({ kind }: { kind: WorkerKind }) {
       {kind !== "employee" && <TextField label={t(`${kind}.form.organisation`)} value={form.organisation} onChange={set("organisation")} />}
       <TextField label={t("form.phone")} type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} />
       <TextField label={t("form.email")} type="email" inputMode="email" value={form.email} onChange={set("email")} />
+      {kind !== "subcontractor" && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField label={t("form.rate")} hint={t("form.rateHint")} inputMode="decimal" value={pay.rate} onChange={(rate) => setPay({ ...pay, rate })} error={tried && badRate && t("form.number")} />
+          {kind === "employee" && <TextField label={t("form.leaveDays")} hint={t("form.leaveDaysHint")} inputMode="numeric" value={pay.leaveDays} onChange={(leaveDays) => setPay({ ...pay, leaveDays })} error={tried && badDays && t("form.number")} />}
+        </div>
+      )}
       <ExpiryEditor value={expiries} onChange={setExpiries} kinds={PERSON_EXPIRIES.map((k) => ({ id: k, label: t(`expiry.${k}`) }))} label={t("form.expiries")} />
       <label className="flex min-h-[var(--control-h)] items-center gap-3 text-base">
         <Switch checked={form.active} onCheckedChange={(active) => setForm({ ...form, active })} aria-label={t("form.active")} />

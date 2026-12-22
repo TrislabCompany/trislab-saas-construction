@@ -406,7 +406,7 @@ function PreviewDialog({ open, onOpenChange, project, quote }: { open: boolean; 
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="zebra">
               {quote.lines.map((line) => (
                 <tr key={line.id} className="border-b border-border/60 align-top">
                   <td className="py-1.5 pr-2">

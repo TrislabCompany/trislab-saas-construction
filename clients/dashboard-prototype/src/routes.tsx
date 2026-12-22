@@ -55,6 +55,20 @@ const AnnouncementsPage = lazyNamed(() => import("@/pages/hrm/announcements"), "
 const AnnouncementFormPage = lazyNamed(() => import("@/pages/hrm/announcements"), "AnnouncementFormPage", ["hrm"]);
 const ChatPage = lazyNamed(() => import("@/pages/hrm/chat"), "ChatPage", ["chat", "hrm"]);
 
+// crm contracts, construction tasks and the diary's cover sheet, schedule calendar, hrm leave, pay and forms
+const ContractsPage = lazyNamed(() => import("@/pages/crm/contracts"), "ContractsPage", ["crm"]);
+const ContractFormPage = lazyNamed(() => import("@/pages/crm/contracts"), "ContractFormPage", ["crm", "attach"]);
+const TasksPage = lazyNamed(() => import("@/pages/construction/tasks"), "TasksPage", ["construction"]);
+const TaskFormPage = lazyNamed(() => import("@/pages/construction/tasks"), "TaskFormPage", ["construction"]);
+const IntroSheetPage = lazyNamed(() => import("@/pages/construction/intro-sheet"), "IntroSheetPage", ["construction"]);
+const CalendarPage = lazyNamed(() => import("@/pages/schedule/calendar"), "CalendarPage", ["schedule"]);
+const ClosureFormPage = lazyNamed(() => import("@/pages/schedule/calendar"), "ClosureFormPage", ["schedule"]);
+const LeavePage = lazyNamed(() => import("@/pages/hrm/leave"), "LeavePage", ["hrm"]);
+const LeaveFormPage = lazyNamed(() => import("@/pages/hrm/leave"), "LeaveFormPage", ["hrm"]);
+const PayrollPage = lazyNamed(() => import("@/pages/hrm/payroll"), "PayrollPage", ["hrm"]);
+const FormsPage = lazyNamed(() => import("@/pages/hrm/forms"), "FormsPage", ["hrm"]);
+const FilledFormPage = lazyNamed(() => import("@/pages/hrm/forms"), "FilledFormPage", ["hrm"]);
+
 // crm
 const CustomersPage = lazyNamed(() => import("@/pages/crm/customers"), "CustomersPage", ["crm"]);
 const CustomerPage = lazyNamed(() => import("@/pages/crm/customer"), "CustomerPage", ["crm", "construction", "projects", "finance"]);
@@ -87,13 +101,13 @@ const StepFormPage = lazyNamed(() => import("@/pages/schedule/step-form"), "Step
 
 // hrm
 const PeoplePage = lazyNamed(() => import("@/pages/hrm/people"), "PeoplePage", ["hrm"]);
-const PersonPage = lazyNamed(() => import("@/pages/hrm/person"), "PersonPage", ["hrm", "attach"]);
+const PersonPage = lazyNamed(() => import("@/pages/hrm/person"), "PersonPage", ["hrm", "attach", "construction"]);
 const PersonFormPage = lazyNamed(() => import("@/pages/hrm/person-form"), "PersonFormPage", ["hrm"]);
 const HoursPage = lazyNamed(() => import("@/pages/hrm/hours"), "HoursPage", ["hours"]);
 
 // assets
 const AssetsPage = lazyNamed(() => import("@/pages/assets/assets"), "AssetsPage", ["assets"]);
-const AssetFormPage = lazyNamed(() => import("@/pages/assets/asset-form"), "AssetFormPage", ["assets"]);
+const AssetFormPage = lazyNamed(() => import("@/pages/assets/asset-form"), "AssetFormPage", ["assets", "attach"]);
 
 // finance
 const InvoicesPage = lazyNamed(() => import("@/pages/finance/invoices"), "InvoicesPage", ["finance"]);
@@ -140,6 +154,21 @@ export const router = createBrowserRouter([
 
           ...OVERVIEWS.map((module) => ({ path: `${module}/overview`, element: guarded(navGate(`/${module}/overview`), <ModuleOverviewPage module={module} />) })),
 
+          { path: "crm/contracts", element: guarded(navGate("/crm/contracts"), <ContractsPage />) },
+          { path: "crm/contracts/new", element: guarded(navGate("/crm/contracts"), <ContractFormPage />) },
+          { path: "crm/contracts/:contractId", element: guarded(navGate("/crm/contracts"), <ContractFormPage />) },
+          { path: "construction/tasks", element: guarded(navGate("/construction/tasks"), <TasksPage />) },
+          { path: "construction/tasks/new", element: guarded(navGate("/construction/tasks"), <TaskFormPage />) },
+          { path: "construction/tasks/:taskId", element: guarded(navGate("/construction/tasks"), <TaskFormPage />) },
+          { path: "construction/sites/:siteId/intro", element: guarded(navGate("/construction/sites"), <IntroSheetPage />) },
+          { path: "schedule/calendar", element: guarded(navGate("/schedule/calendar"), <CalendarPage />) },
+          { path: "schedule/calendar/new", element: guarded(navGate("/schedule/calendar"), <ClosureFormPage />) },
+          { path: "hrm/leave", element: guarded(navGate("/hrm/leave"), <LeavePage />) },
+          { path: "hrm/leave/new", element: guarded(navGate("/hrm/leave"), <LeaveFormPage />) },
+          { path: "hrm/payroll", element: guarded(navGate("/hrm/payroll"), <PayrollPage />) },
+          { path: "hrm/forms", element: guarded(navGate("/hrm/forms"), <FormsPage />) },
+          { path: "hrm/forms/new", element: guarded(navGate("/hrm/forms"), <FilledFormPage />) },
+          { path: "hrm/forms/:formId", element: guarded(navGate("/hrm/forms"), <FilledFormPage />) },
           { path: "crm/enquiries", element: guarded(navGate("/crm/enquiries"), <EnquiriesPage />) },
           { path: "crm/enquiries/new", element: guarded(navGate("/crm/enquiries"), <EnquiryFormPage />) },
           { path: "crm/enquiries/:enquiryId", element: guarded(navGate("/crm/enquiries"), <EnquiryFormPage />) },

@@ -57,7 +57,7 @@ export function AssetsPage({ group }: { group: AssetGroup }) {
             {t("track.title")}
           </h2>
           <p className="text-sm text-muted-foreground">{t("track.hint")}</p>
-          <ul className="divide-y divide-border">
+          <ul className="zebra divide-y divide-border">
             {visible.map((a) => (
               <li key={a.id} className="grid items-center gap-2 py-2 sm:grid-cols-[1fr_minmax(0,18rem)]">
                 <span className="min-w-0">

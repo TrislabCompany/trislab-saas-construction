@@ -132,9 +132,45 @@ const measures: Measure[] = [
   measure("krusnik-pekarna", "Demolition of the old oven", "kos", 3200, 1, 0, 0),
 ];
 
-const store = createStore({ sites, diary, deliveries, defects, income, measures });
+/** The first page of the construction diary (*uvodni list*), as the official form has it: the building as the permit names it,
+ * the investor, the contractor and the people responsible, and the project the permit was given for. The investor is the
+ * site's customer; the rest is written once, when the diary is opened. */
+export type Intro = {
+  /** 1. What the building is for (by its purpose), where it is built, and what kind of building it is. */
+  purpose: string;
+  place: string;
+  buildKind: string;
+  /** 3. The contractor: name and seat; the person responsible for the works; the site manager; the leads of single works. */
+  contractor: string;
+  workLead: string;
+  siteManager: string;
+  partLeads: string;
+  /** 4. The design for the building permit: the designer, the number, the place and date, the lead designer. */
+  design: string;
+};
+const intros: Record<string, Intro> = {
+  "mlinska-fasada": {
+    purpose: "Residential building with 12 flats",
+    place: "Mlinska ulica 12, Vipava",
+    buildKind: "Renovation of the facade, thermal insulation",
+    contractor: "Example Construction d.o.o., Vipava",
+    workLead: "Luka Kranjc, construction technician",
+    siteManager: "Luka Kranjc",
+    partLeads: "Facade works: Dejan Blatnik\nScaffolding: Dejan Blatnik",
+    design: "Architect Zala, project 24-117, Vipava, 2026, lead designer Zala",
+  },
+};
+
+const store = createStore({ sites, diary, deliveries, defects, income, measures, intros });
 export const useConstruction = store.use;
 type State = ReturnType<typeof store.get>;
+
+export const emptyIntro: Intro = { purpose: "", place: "", buildKind: "", contractor: "", workLead: "", siteManager: "", partLeads: "", design: "" };
+export const introOf = (state: State, siteId: string | undefined): Intro => (siteId ? state.intros[siteId] : undefined) ?? emptyIntro;
+export function saveIntro(siteId: string, intro: Intro) {
+  const state = store.get();
+  store.set({ ...state, intros: { ...state.intros, [siteId]: intro } });
+}
 
 export const siteById = (state: State, id: string | null | undefined) => state.sites.find((s) => s.id === id);
 export const siteRefOf = ({ id, name, address }: Site): SiteRef => ({ id, name, address });

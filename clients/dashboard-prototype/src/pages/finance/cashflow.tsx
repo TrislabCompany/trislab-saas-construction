@@ -101,7 +101,7 @@ export function CashflowPage() {
                     <th scope="col" className="py-2 pl-3 text-right font-medium">{t("cash.result")}</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="zebra">
                   {perSite.map((s) => (
                     <tr key={s.id} className="border-b border-border last:border-b-0">
                       <th scope="row" className="py-2 pr-3 font-medium">

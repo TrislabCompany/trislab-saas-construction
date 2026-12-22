@@ -9,3 +9,8 @@ import "@/mocks/schedule";
 import "@/mocks/finance";
 import "@/mocks/files";
 import "@/mocks/chat";
+import "@/mocks/calendar";
+import "@/mocks/leave";
+import "@/mocks/forms";
+import "@/mocks/tasks";
+import "@/mocks/agreements";

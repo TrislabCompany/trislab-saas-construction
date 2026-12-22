@@ -7,6 +7,7 @@ import { DataList, DataRow } from "@/components/list-kit";
 import { SiteStatusBadge } from "@/components/site-status-badge";
 import { StatusBadge } from "@/components/status-badge";
 import { useFormat } from "@/hooks/use-format";
+import { useAgreements } from "@/mocks/agreements";
 import { useConstruction } from "@/mocks/construction";
 import { useCrm } from "@/mocks/crm";
 import { invoiceTotal, useFinance } from "@/mocks/finance";
@@ -24,12 +25,14 @@ export function CustomerPage() {
   const { projects } = useDb();
   const { sites } = useConstruction();
   const { invoices } = useFinance();
+  const { contracts } = useAgreements();
   const customer = customers.find((c) => c.id === customerId);
   if (!customer) return <NotFoundPage />;
 
   const theirProjects = projects.filter((p) => p.customerId === customer.id);
   const theirSites = sites.filter((s) => s.customer?.id === customer.id);
   const theirInvoices = invoices.filter((i) => i.customer?.id === customer.id);
+  const theirContracts = contracts.filter((c) => c.customer.id === customer.id);
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8">
@@ -118,6 +121,26 @@ export function CustomerPage() {
           <DataList>
             {theirInvoices.map((i) => (
               <DataRow key={i.id} to={`/finance/invoices/${i.id}`} title={i.number} meta={i.quote.projectName} aside={money(invoiceTotal(i))} />
+            ))}
+          </DataList>
+        )}
+      </section>
+
+      <section aria-labelledby="c-contracts" className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="c-contracts" className="font-display text-xl font-semibold">
+            {t("contracts.ofCustomer")}
+          </h2>
+          <Button asChild variant="outline" className="min-h-[var(--control-h)]">
+            <Link to={`/crm/contracts/new?customer=${customer.id}`}>{t("contracts.addForCustomer")}</Link>
+          </Button>
+        </div>
+        {theirContracts.length === 0 ? (
+          <p className="text-muted-foreground">{t("contracts.noneOfCustomer")}</p>
+        ) : (
+          <DataList>
+            {theirContracts.map((c) => (
+              <DataRow key={c.id} to={`/crm/contracts/${c.id}`} title={c.title} badge={<Badge variant={c.status === "signed" ? "success" : "outline"}>{t(`contracts.status.${c.status}`)}</Badge>} meta={t(`contracts.kind.${c.kind}`)} aside={c.amount > 0 ? money(c.amount) : undefined} />
             ))}
           </DataList>
         )}

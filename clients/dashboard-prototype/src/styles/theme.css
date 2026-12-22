@@ -67,6 +67,10 @@
   --surface-3: #ffffff;
   --surface-4: #e9ece5;
 
+  /* The odd and even rows of a list or a table: the even ones are a clear step darker, the text keeps 4.5:1 on both. */
+  --row-alt: #e6e9e1;
+  --row-hover: #d6dccf;
+
   /* The highlighter. */
   --mark: #f5cf3e;
   --mark-foreground: #1b2124;
@@ -127,6 +131,9 @@
   --surface-2: #181f22;
   --surface-3: #1e272b;
   --surface-4: #263137;
+
+  --row-alt: #222c31;
+  --row-hover: #2e3b41;
 
   --mark: #e8c547;
   --mark-foreground: #1b2124;

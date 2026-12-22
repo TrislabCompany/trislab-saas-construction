@@ -20,6 +20,18 @@
   --color-mark-soft: var(--mark-soft);
 }
 
+/* Odd and even rows. `zebra` goes on the list (`ul`) or the `tbody`; the even rows get the darker step of theme.css,
+   and the row under the pointer or the keyboard focus a third one, so the three states are never alike. */
+.zebra > li:nth-child(even),
+.zebra > tr:nth-child(even) {
+  background-color: var(--row-alt);
+}
+.zebra > li:hover,
+.zebra > li:focus-within,
+.zebra > tr:hover {
+  background-color: var(--row-hover);
+}
+
 /* A line the AI is unsure of: drawn like a highlighter stroke, with a hard-edged start so it reads as ink and
    not as a tinted box. Its icon and words say the same thing, so the colour is never the only signal. */
 .mark-stroke {

@@ -79,7 +79,7 @@ export function MeasurementsPage() {
       {lines.length === 0 ? (
         <p className="rounded-md border border-dashed border-border-strong p-6 text-base text-muted-foreground">{t("meas.empty")}</p>
       ) : (
-        <ul className="divide-y divide-border rounded-md border border-border bg-card">
+        <ul className="zebra divide-y divide-border rounded-md border border-border bg-card">
           {lines.map((l) => (
             <li key={l.id} className="space-y-3 p-3">
               <div className="flex items-start justify-between gap-3">

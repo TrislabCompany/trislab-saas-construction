@@ -1,8 +1,14 @@
 import {
   BookOpenText,
   Boxes,
+  CalendarDays,
+  CalendarOff,
   CalendarRange,
+  ClipboardCheck,
   ClipboardList,
+  FileSignature,
+  ListChecks,
+  Wallet,
   Contact,
   FolderKanban,
   Funnel,
@@ -75,6 +81,7 @@ export const sections: NavSection[] = [
       { to: "/crm/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/crm/customers", labelKey: "nav.customers", icon: Users },
       { to: "/crm/enquiries", labelKey: "nav.enquiries", icon: Funnel },
+      { to: "/crm/contracts", labelKey: "nav.contracts", icon: FileSignature },
     ],
   },
   {
@@ -98,6 +105,7 @@ export const sections: NavSection[] = [
       { to: "/construction/deliveries", labelKey: "nav.deliveries", icon: PackageCheck },
       { to: "/construction/defects", labelKey: "nav.defects", icon: ShieldAlert },
       { to: "/construction/measurements", labelKey: "nav.measurements", icon: Ruler },
+      { to: "/construction/tasks", labelKey: "nav.tasks", icon: ListChecks },
     ],
   },
   {
@@ -107,6 +115,7 @@ export const sections: NavSection[] = [
     items: [
       { to: "/schedule/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/schedule/planner", labelKey: "nav.planner", icon: CalendarRange },
+      { to: "/schedule/calendar", labelKey: "nav.calendar", icon: CalendarDays },
     ],
   },
   {
@@ -120,6 +129,9 @@ export const sections: NavSection[] = [
       { to: "/hrm/students", labelKey: "nav.students", icon: GraduationCap },
       { to: "/hrm/hours", labelKey: "nav.hours", icon: Timer },
       { to: "/hrm/timesheets", labelKey: "nav.timesheets", icon: ClipboardList },
+      { to: "/hrm/leave", labelKey: "nav.leave", icon: CalendarOff },
+      { to: "/hrm/payroll", labelKey: "nav.payroll", icon: Wallet },
+      { to: "/hrm/forms", labelKey: "nav.forms", icon: ClipboardCheck },
       { to: "/hrm/announcements", labelKey: "nav.announcements", icon: Megaphone },
       { to: "/hrm/chat", labelKey: "nav.chat", icon: MessageSquare },
     ],

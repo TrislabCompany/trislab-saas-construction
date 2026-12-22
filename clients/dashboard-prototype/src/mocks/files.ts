@@ -5,9 +5,10 @@
 // A file holds the id and the label of what it is attached to, nothing else of that module's data.
 import { createStore, newId, today, addDays } from "@/mocks/util";
 
-export type FileLevel = "person" | "project" | "site" | "diary" | "company";
-/** The kind of a file; a plan also says whose discipline it is. */
-export type FileKind = "plan" | "photo" | "certificate" | "proof" | "contract" | "other";
+export type FileLevel = "person" | "project" | "site" | "diary" | "company" | "asset" | "contract";
+/** The kind of a file; a plan also says whose discipline it is. A policy is an insurance policy; an inspection is a
+ * mechanic's or a technical inspection's report. */
+export type FileKind = "plan" | "photo" | "certificate" | "proof" | "contract" | "policy" | "inspection" | "other";
 export type Discipline = "architect" | "electrical" | "mechanical" | "landscape" | "structural";
 export const DISCIPLINES: Discipline[] = ["architect", "structural", "electrical", "mechanical", "landscape"];
 
@@ -51,6 +52,12 @@ const files: Attachment[] = [
   seed("site", "krusnik-pekarna", "Preureditev peči, Pekarna Krušnik", "Chimney and ventilation.pdf", "plan", 720, 18, "Engineer Bric", "mechanical"),
   seed("diary", "d1", "Mlinska 12", "South wall, second floor.jpg", "photo", 1900, 1, "Maja Rupnik"),
   seed("diary", "d1", "Mlinska 12", "Adhesive delivery.jpg", "photo", 1500, 1, "Luka Kranjc"),
+  seed("asset", "a-van", "Van, white", "Insurance policy.pdf", "policy", 320, 150, "Office"),
+  seed("asset", "a-van", "Van, white", "Technical inspection report.pdf", "inspection", 210, 100, "Mechanic Lenarčič"),
+  seed("asset", "a-van", "Van, white", "Mechanic's certificate, service.pdf", "certificate", 180, 60, "Mechanic Lenarčič"),
+  seed("asset", "a-scaffold", "Facade scaffolding set", "Inspection of the scaffolding.pdf", "inspection", 260, 40, "Engineer Bric"),
+  seed("contract", "ct1", "Facade renovation, Mlinska 12", "Signed contract.pdf", "contract", 540, 70, "Office"),
+  seed("contract", "ct1", "Facade renovation, Mlinska 12", "Annex 1, payment by phase.pdf", "contract", 120, 68, "Office"),
   seed("company", "", "", "House rules and safety instructions.pdf", "other", 310, 300, "Director"),
 ];
 

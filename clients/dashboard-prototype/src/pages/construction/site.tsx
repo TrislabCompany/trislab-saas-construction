@@ -16,6 +16,7 @@ import { SITE_STATUSES, setSiteStatus, siteBalance, useConstruction } from "@/mo
 import { ME, hoursOfSite, useHrm } from "@/mocks/hrm";
 import { useSchedule } from "@/mocks/schedule";
 import { daysBetween, today } from "@/mocks/util";
+import { TasksPanel } from "@/components/tasks-panel";
 import { NotFoundPage } from "@/pages/not-found";
 
 function Block({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) {
@@ -178,6 +179,9 @@ export function SitePage() {
           <Link to={`/construction/diary?site=${site.id}`} className={linkClass}>
             {t("sites.block.allEntries")}
           </Link>
+          <Link to={`/construction/sites/${site.id}/intro`} className={linkClass}>
+            {t("intro.open")}
+          </Link>
         </Block>
 
         <Block
@@ -265,6 +269,8 @@ export function SitePage() {
           </Link>
         </Block>
       </div>
+
+      <TasksPanel siteId={site.id} />
 
       <FilesPanel level="site" refId={site.id} refLabel={site.name} kinds={["plan", "photo", "other"]} who={me?.name ?? ""} />
       <FilesPanel level="project" refId={site.projectId ?? site.id} refLabel={site.name} kinds={["contract", "other", "photo"]} who={me?.name ?? ""} />

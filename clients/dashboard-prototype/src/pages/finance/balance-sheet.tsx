@@ -32,7 +32,7 @@ export function BalanceSheetPage() {
       {GROUPS[side].map((group) => (
         <div key={group} className="space-y-1">
           <h3 className="text-sm font-medium text-muted-foreground">{t(`group.${group}`)}</h3>
-          <ul className="divide-y divide-border">
+          <ul className="zebra divide-y divide-border">
             {lines
               .filter((l) => l.group === group)
               .map((l) => (

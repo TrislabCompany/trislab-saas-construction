@@ -61,7 +61,7 @@ export function ListToolbar({
 
 /** The list itself: rows between hairlines. */
 export function DataList({ children }: { children: ReactNode }) {
-  return <ul className="divide-y divide-border border-y border-border">{children}</ul>;
+  return <ul className="zebra divide-y divide-border border-y border-border">{children}</ul>;
 }
 
 /**

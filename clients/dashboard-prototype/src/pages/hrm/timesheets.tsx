@@ -144,7 +144,7 @@ export function TimesheetsPage() {
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="zebra">
               {rows.map((r) => (
                 <tr key={r.worker.id} className="border-b border-border last:border-b-0">
                   <th scope="row" className="sticky left-0 whitespace-nowrap bg-card px-3 py-2 font-medium">

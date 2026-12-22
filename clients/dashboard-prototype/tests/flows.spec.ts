@@ -407,3 +407,102 @@ test("announcements: the list opens and a new announcement can be started", asyn
   await page.getByRole("link", { name: /^(New|Write)/ }).first().click();
   await expect(page).toHaveURL(/\/hrm\/announcements\/new$/);
 });
+
+test("tasks: a task is added for a person, started and finished", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "Construction", "Tasks");
+  await page.getByRole("link", { name: "New task" }).click();
+  await page.getByLabel(/What is to be done/).fill("Order the tiles");
+  await page.getByLabel(/Who does it/).selectOption({ label: "Maja Rupnik" });
+  await page.getByRole("button", { name: "Save the task" }).click();
+  await toast(page, "The task is saved.");
+  await page.getByRole("button", { name: "Start Order the tiles" }).click();
+  await toast(page, "Order the tiles is started.");
+  await page.getByRole("button", { name: "Finish Order the tiles" }).click();
+  await toast(page, "Order the tiles is done.");
+  await expect(page.getByRole("button", { name: "Open Order the tiles again" })).toBeVisible();
+});
+
+test("leave: a request counts working days only and the owner approves it", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "HRM", "Leave");
+  await page.getByRole("link", { name: "Request leave" }).click();
+  await page.getByLabel(/^Person/).selectOption({ label: "Dejan Blatnik" });
+  await page.getByLabel(/^From/).fill("2027-03-01");
+  await page.getByLabel(/^Until/).fill("2027-03-07");
+  await expect(page.getByText("This takes 5 working days.")).toBeVisible();
+  await page.getByRole("button", { name: "Send the request" }).click();
+  await toast(page, "The request is sent.");
+  await page.getByRole("button", { name: "Approve the leave of Dejan Blatnik" }).first().click();
+  await toast(page, "is approved");
+});
+
+test("calendar: a closed period is added and removed", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "Schedule", "Calendar");
+  await page.getByRole("link", { name: "Add a closed period" }).click();
+  await page.getByLabel(/What it is called/).fill("Summer break");
+  await page.getByRole("button", { name: "Save the closed period" }).click();
+  await toast(page, "The closed period is saved.");
+  await expect(page.getByText("Summer break").first()).toBeVisible();
+  await page.getByRole("button", { name: "Remove the closed period Summer break" }).click();
+  await toast(page, "Summer break is removed.");
+});
+
+test("the planner hides the phases of a site and shows them again", async ({ page }) => {
+  await page.goto("/schedule/planner");
+  const fold = page.getByRole("button", { name: /^Hide the phases of/ }).first();
+  await fold.click();
+  await expect(page.getByRole("button", { name: /^Show the phases of/ }).first()).toHaveAttribute("aria-expanded", "false");
+});
+
+test("contracts: a contract is written for a customer and marked as signed", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "CRM", "Contracts");
+  await page.getByRole("link", { name: "New contract" }).click();
+  await page.getByLabel(/^Title/).fill("Roof of the barn");
+  await page.getByLabel(/^Customer/).selectOption({ label: "Peter Novak" });
+  await page.getByRole("button", { name: "Save the contract" }).click();
+  await toast(page, "The contract is saved.");
+  await page.getByRole("link", { name: /Roof of the barn/ }).click();
+  await page.getByRole("button", { name: "Mark as signed" }).click();
+  await toast(page, "The contract is signed.");
+});
+
+test("forms: a form of a new employee is drafted and signed", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "HRM", "Forms");
+  await page.getByRole("link", { name: "New employee", exact: true }).click();
+  await page.getByRole("combobox", { name: /^Person/ }).selectOption({ label: "Maja Rupnik" });
+  await page.getByLabel(/^Starts on/).fill("2027-01-04");
+  await page.getByLabel(/^Job/).fill("Helper");
+  await page.getByRole("button", { name: "Save the draft" }).click();
+  await toast(page, "The form is saved.");
+  await page.getByRole("link", { name: /New employee: Maja Rupnik/ }).click();
+  await page.getByRole("button", { name: "Sign", exact: true }).click();
+  await toast(page, "The form is signed.");
+});
+
+test("pay: the month is listed per person and can be exported", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "HRM", "Pay");
+  await expect(page.getByRole("heading", { level: 1, name: "Pay" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Luka Kranjc" })).toBeVisible();
+  const before = await page.getByRole("heading", { level: 2 }).first().textContent();
+  await page.getByRole("button", { name: "Next month" }).click();
+  await expect(page.getByRole("heading", { level: 2 }).first()).not.toHaveText(before ?? "");
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await page.getByRole("button", { name: "Export as CSV" }).click();
+  await toast(page, "is exported");
+});
+
+test("the cover sheet of the diary is saved and the documents of a vehicle can be added", async ({ page }) => {
+  await page.goto("/construction/sites/mlinska-fasada/intro");
+  await page.getByLabel(/^Kind of building by its purpose/).fill("Residential building with 14 flats");
+  await page.getByRole("button", { name: "Save the cover sheet" }).click();
+  await toast(page, "The cover sheet is saved.");
+  await page.goto("/assets/fleet/a-van");
+  await expect(page.getByText("Insurance policy.pdf")).toBeVisible();
+  await page.getByRole("button", { name: "Add an example file" }).click();
+  await toast(page, "is added");
+});

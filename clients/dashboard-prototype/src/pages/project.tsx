@@ -192,7 +192,7 @@ export function ProjectPage() {
         {project.files.length === 0 ? (
           <p className="text-muted-foreground">{t("detail.files.empty")}</p>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
+          <ul className="zebra divide-y divide-border border-y border-border">
             {project.files.map((file) => {
               const Icon = file.kind === "photo" ? Image : file.kind === "drawing" ? Ruler : FileText;
               return (
@@ -226,7 +226,7 @@ export function ProjectPage() {
           <h2 id="quotes" className="font-display text-2xl font-semibold">
             {t("detail.quotes")}
           </h2>
-          <ul className="divide-y divide-border border-y border-border">
+          <ul className="zebra divide-y divide-border border-y border-border">
             {[...project.quotes].reverse().map((q) => (
               <li key={q.id}>
                 <Link

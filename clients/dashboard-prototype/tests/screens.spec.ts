@@ -47,6 +47,12 @@ const SCREENS: { name: string; path: string; heading: Heading }[] = [
   { name: "assets overview", path: "/assets/overview", heading: { "en-US": "Assets: overview", "sl-SI": "Sredstva: pregled" } },
   { name: "finance overview", path: "/finance/overview", heading: { "en-US": "Finance: overview", "sl-SI": "Finance: pregled" } },
   { name: "notification settings", path: "/settings/notifications", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
+  { name: "calendar", path: "/schedule/calendar", heading: { "en-US": "Calendar", "sl-SI": "Koledar" } },
+  { name: "tasks", path: "/construction/tasks", heading: { "en-US": "Tasks", "sl-SI": "Naloge" } },
+  { name: "leave", path: "/hrm/leave", heading: { "en-US": "Leave", "sl-SI": "Dopust" } },
+  { name: "pay", path: "/hrm/payroll", heading: { "en-US": "Pay", "sl-SI": "Plače" } },
+  { name: "forms", path: "/hrm/forms", heading: { "en-US": "Forms", "sl-SI": "Obrazci" } },
+  { name: "contracts", path: "/crm/contracts", heading: { "en-US": "Contracts", "sl-SI": "Pogodbe" } },
 ];
 
 // Pages that hold a form or one record: they open in English, with a heading, and have no violation.
@@ -65,6 +71,15 @@ const RECORD_PAGES: [string, string][] = [
   ["new vehicle", "/assets/fleet/new"],
   ["new invoice", "/finance/invoices/new"],
   ["new price", "/quotes/prices/new"],
+  ["new closed period", "/schedule/calendar/new"],
+  ["new task", "/construction/tasks/new"],
+  ["new leave request", "/hrm/leave/new"],
+  ["new form of an employee", "/hrm/forms/new?kind=newEmployee"],
+  ["a signed form", "/hrm/forms/fm1"],
+  ["new contract", "/crm/contracts/new"],
+  ["a contract with its documents", "/crm/contracts/ct1"],
+  ["cover sheet of the diary", "/construction/sites/mlinska-fasada/intro"],
+  ["vehicle with its documents", "/assets/fleet/a-van"],
 ];
 
 // Two findings of the real dashboard's shell, not of the Construction screens, are left out here and go to the
@@ -120,7 +135,7 @@ for (const [name, path] of RECORD_PAGES) {
   });
 }
 
-for (const screen of SCREENS.filter((s) => ["review", "quote", "price list", "hours", "diary", "sites", "planner", "balance sheet"].includes(s.name))) {
+for (const screen of SCREENS.filter((s) => ["review", "quote", "price list", "hours", "diary", "sites", "planner", "balance sheet", "calendar", "tasks"].includes(s.name))) {
   test(`${screen.name} has no violations in dark mode`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("tl.theme", "dark"));
     await page.goto(screen.path);
