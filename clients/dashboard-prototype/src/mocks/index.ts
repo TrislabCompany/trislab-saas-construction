@@ -7,3 +7,5 @@ import "@/mocks/assets";
 import "@/mocks/construction";
 import "@/mocks/schedule";
 import "@/mocks/finance";
+import "@/mocks/files";
+import "@/mocks/chat";

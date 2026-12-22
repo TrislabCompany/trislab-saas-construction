@@ -33,7 +33,25 @@ export type DiaryEntry = {
 };
 
 export type DeliveryLine = { id: string; description: string; quantity: number; unit: string };
-export type Delivery = { id: string; siteId: string; number: string; supplier: string; date: string; lines: DeliveryLine[]; receivedBy: WorkerRef | null; note: string; photos: number };
+export type Delivery = {
+  id: string;
+  siteId: string;
+  number: string;
+  supplier: string;
+  date: string;
+  lines: DeliveryLine[];
+  receivedBy: WorkerRef | null;
+  note: string;
+  photos: number;
+  /** What the delivery costs, without VAT. Paying it is an expense of the site. */
+  amount: number;
+  paidOn: string | null;
+};
+/** One item of the book of measured quantities (obračun količin): what the contract says, what is built so far, and what an
+ * invoice has already asked for. What is built and not yet invoiced is the next interim invoice. */
+export type Measure = { id: string; siteId: string; description: string; unit: string; unitPrice: number; contractQty: number; measuredQty: number; invoicedQty: number };
+/** What Finance told this module of a paid invoice: money in for the site of the project. Not the invoice. */
+export type Income = { invoiceId: string; projectId: string; number: string; net: number; paidOn: string };
 
 export type DefectStatus = "open" | "fixing" | "fixed" | "confirmed";
 export const DEFECT_STATUSES: DefectStatus[] = ["open", "fixing", "fixed", "confirmed"];
@@ -67,7 +85,7 @@ const customer = (id: string, name: string, email: string, address: string): Cus
 const sites: Site[] = [
   { id: "mlinska-fasada", name: "Fasada, Mlinska 12", address: "Mlinska ulica 12, Vipava", customer: customer("c-mlinska", "Stanovanjska skupnost Mlinska 12", "mlinska12@example.com", "Mlinska ulica 12, Vipava"), status: "inProgress", startOn: addDays(day, -30), endOn: addDays(day, 45), projectId: "mlinska-fasada" },
   { id: "krusnik-pekarna", name: "Preureditev peči, Pekarna Krušnik", address: "Industrijska cona 3, Šempeter", customer: customer("c-krusnik", "Pekarna Krušnik d.o.o.", "krusnik@example.com", "Industrijska cona 3, Šempeter"), status: "todo", startOn: addDays(day, 10), endOn: addDays(day, 40), projectId: "krusnik-pekarna" },
-  { id: "novak-dozidava", name: "Dozidava, hiša Novak", address: "Vrtna ulica 3, Renče", customer: customer("c-novak", "Peter Novak", "novak@example.com", "Vrtna ulica 3, Renče"), status: "handover", startOn: addDays(day, -120), endOn: addDays(day, -5), projectId: null },
+  { id: "novak-dozidava", name: "Dozidava, hiša Novak", address: "Vrtna ulica 3, Renče", customer: customer("c-novak", "Peter Novak", "novak@example.com", "Vrtna ulica 3, Renče"), status: "handover", startOn: addDays(day, -210), endOn: addDays(day, -5), projectId: "novak-dozidava" },
   { id: "horvat-podstresje", name: "Ureditev podstrešja", address: "Trg svobode 5, Idrija", customer: customer("c-horvat", "Anja Horvat", "horvat@example.com", "Trg svobode 5, Idrija"), status: "closed", startOn: addDays(day, -150), endOn: addDays(day, -90), projectId: "horvat-podstresje" },
 ];
 
@@ -78,9 +96,25 @@ const diary: DiaryEntry[] = [
   { id: "d4", siteId: "krusnik-pekarna", date: addDays(day, -6), weather: "cloudy", temperature: 5, workers: [luka, vidmar], assets: [], hoursEach: 3, work: "Ogled stare peči, meritve in dogovor o rušenju z lastnikom.", issues: "Odpadni material je treba odpeljati pred začetkom.", photos: 2 },
 ];
 
+const delivery = (id: string, siteId: string, number: string, supplier: string, ago: number, amount: number, paidAgo: number | null, text: string, unit = "kos", quantity = 1): Delivery => ({
+  id, siteId, number, supplier, date: addDays(day, -ago), amount, paidOn: paidAgo === null ? null : addDays(day, -paidAgo), lines: [{ id: `${id}-l1`, description: text, quantity, unit }], receivedBy: luka, note: "", photos: 0,
+});
+// The paid ones match what Finance holds as expenses (the ids are the same).
 const deliveries: Delivery[] = [
-  { id: "dn1", siteId: "mlinska-fasada", number: "DN-2041", supplier: "Gradbeni material Vipava", date: addDays(day, -8), lines: [{ id: "l1", description: "Fasadna plošča EPS 12 cm", quantity: 320, unit: "m²" }, { id: "l2", description: "Lepilo za izolacijo, 25 kg", quantity: 40, unit: "kos" }], receivedBy: luka, note: "", photos: 1 },
-  { id: "dn2", siteId: "mlinska-fasada", number: "DN-2077", supplier: "Gradbeni material Vipava", date: addDays(day, -2), lines: [{ id: "l1", description: "Robni profil, 12 cm", quantity: 90, unit: "m" }], receivedBy: maja, note: "Dve palete manjkata.", photos: 0 },
+  { id: "dn1", siteId: "mlinska-fasada", number: "DN-2041", supplier: "Gradbeni material Vipava", date: addDays(day, -8), lines: [{ id: "l1", description: "Fasadna plošča EPS 12 cm", quantity: 320, unit: "m²" }, { id: "l2", description: "Lepilo za izolacijo, 25 kg", quantity: 40, unit: "kos" }], receivedBy: luka, note: "", photos: 1, amount: 6120, paidOn: addDays(day, -2) },
+  { id: "dn2", siteId: "mlinska-fasada", number: "DN-2077", supplier: "Gradbeni material Vipava", date: addDays(day, -2), lines: [{ id: "l1", description: "Robni profil, 12 cm", quantity: 90, unit: "m" }], receivedBy: maja, note: "Dve palete manjkata.", photos: 0, amount: 940, paidOn: null },
+  delivery("dn3", "novak-dozidava", "DN-1788", "Gradbeni material Vipava", 156, 4350, 150, "Opeka, paleta", "pal", 12),
+  delivery("dn4", "novak-dozidava", "SK-311", "Strešna kritina Idrija", 108, 3900, 102, "Strešna kritina", "m²", 140),
+  delivery("dn5", "novak-dozidava", "DN-1902", "Gradbeni material Vipava", 66, 2780, 61, "Omet in lepilo", "kos", 90),
+  delivery("dn6", "novak-dozidava", "OV-077", "Okna in vrata Ajdovščina", 33, 5200, 27, "Okna 120×140", "kos", 6),
+];
+
+// The paid invoices of the projects whose sites are here (the ids are Finance's invoices).
+const income: Income[] = [
+  { invoiceId: "i1", projectId: "horvat-podstresje", number: "2026-0007", net: 6796.8, paidOn: addDays(day, -70) },
+  { invoiceId: "i3", projectId: "novak-dozidava", number: "2026-0005", net: 12480, paidOn: addDays(day, -190) },
+  { invoiceId: "i4", projectId: "novak-dozidava", number: "2026-0006", net: 9360, paidOn: addDays(day, -118) },
+  { invoiceId: "i5", projectId: "novak-dozidava", number: "2026-0009", net: 9360, paidOn: addDays(day, -33) },
 ];
 
 const defects: Defect[] = [
@@ -89,7 +123,16 @@ const defects: Defect[] = [
   { id: "df3", siteId: "mlinska-fasada", title: "Uneven adhesive on the north wall", description: "", severity: "minor", status: "fixed", photos: 3, reportedBy: maja, assignee: dejan, reportedOn: addDays(day, -9), dueOn: null },
 ];
 
-const store = createStore({ sites, diary, deliveries, defects });
+const measure = (siteId: string, description: string, unit: string, unitPrice: number, contractQty: number, measuredQty: number, invoicedQty: number): Measure => ({ id: newId("ms"), siteId, description, unit, unitPrice, contractQty, measuredQty, invoicedQty });
+const measures: Measure[] = [
+  measure("mlinska-fasada", "Scaffolding of the facade", "m²", 6.2, 1450, 1450, 1450),
+  measure("mlinska-fasada", "Plaster repair", "m²", 24, 180, 180, 120),
+  measure("mlinska-fasada", "Insulation EPS 12 cm, glued and doweled", "m²", 38.5, 1450, 620, 300),
+  measure("mlinska-fasada", "Facade plaster and paint", "m²", 29, 1450, 0, 0),
+  measure("krusnik-pekarna", "Demolition of the old oven", "kos", 3200, 1, 0, 0),
+];
+
+const store = createStore({ sites, diary, deliveries, defects, income, measures });
 export const useConstruction = store.use;
 type State = ReturnType<typeof store.get>;
 
@@ -123,7 +166,7 @@ export function saveDiaryEntry(input: Omit<DiaryEntry, "id"> & { id?: string }):
   const state = store.get();
   const id = input.id ?? newId("d");
   const entry: DiaryEntry = { ...input, id };
-  store.set({ ...state, diary: input.id ? state.diary.map((d) => (d.id === id ? entry : d)) : [entry, ...state.diary] });
+  store.set({ ...state, diary: state.diary.some((d) => d.id === id) ? state.diary.map((d) => (d.id === id ? entry : d)) : [entry, ...state.diary] });
   const site = siteById(store.get(), entry.siteId);
   if (site) publish({ type: "diary.saved", entryId: id, site: siteRefOf(site), date: entry.date, workers: entry.workers, hoursEach: entry.hoursEach });
   return id;
@@ -142,12 +185,71 @@ export function saveDelivery(input: Omit<Delivery, "id"> & { id?: string }): str
   const id = input.id ?? newId("dn");
   const delivery: Delivery = { ...input, id };
   store.set({ ...state, deliveries: input.id ? state.deliveries.map((d) => (d.id === id ? delivery : d)) : [delivery, ...state.deliveries] });
+  if (delivery.paidOn || state.deliveries.find((d) => d.id === id)?.paidOn) publishPaid(delivery, delivery.paidOn);
   return id;
 }
 
 export function deleteDelivery(id: string) {
   const state = store.get();
+  const gone = state.deliveries.find((d) => d.id === id);
   store.set({ ...state, deliveries: state.deliveries.filter((d) => d.id !== id) });
+  if (gone) publishPaid(gone, null);
+}
+
+function publishPaid(d: Delivery, paidOn: string | null) {
+  const site = siteById(store.get(), d.siteId);
+  if (site) publish({ type: "delivery.paid", deliveryId: d.id, site: siteRefOf(site), supplier: d.supplier, number: d.number, net: d.amount, paidOn });
+}
+
+/** Paying a delivery note is an expense of its site (and of the firm); taking the payment back removes it. */
+export function setDeliveryPaid(id: string, paid: boolean) {
+  const state = store.get();
+  const paidOn = paid ? today() : null;
+  store.set({ ...state, deliveries: state.deliveries.map((d) => (d.id === id ? { ...d, paidOn } : d)) });
+  const delivery = state.deliveries.find((d) => d.id === id);
+  if (delivery) publishPaid(delivery, paidOn);
+}
+
+export const measuresOf = (state: State, siteId: string) => state.measures.filter((m) => m.siteId === siteId);
+/** What is built and not invoiced yet, in money: the amount of the next interim invoice, without VAT. */
+export const toInvoice = (lines: Measure[]) => Math.round(lines.reduce((s, m) => s + (m.measuredQty - m.invoicedQty) * m.unitPrice, 0) * 100) / 100;
+
+export function saveMeasure(input: Omit<Measure, "id" | "invoicedQty" | "measuredQty"> & { id?: string; measuredQty?: number }) {
+  const state = store.get();
+  const previous = state.measures.find((m) => m.id === input.id);
+  const line: Measure = { ...input, id: input.id ?? newId("ms"), measuredQty: input.measuredQty ?? previous?.measuredQty ?? 0, invoicedQty: previous?.invoicedQty ?? 0 };
+  store.set({ ...state, measures: input.id ? state.measures.map((m) => (m.id === line.id ? line : m)) : [...state.measures, line] });
+}
+
+/** Writes the measured quantity of a line (never below what was already invoiced, so the book keeps its balance). */
+export function setMeasured(id: string, measuredQty: number) {
+  const state = store.get();
+  store.set({ ...state, measures: state.measures.map((m) => (m.id === id ? { ...m, measuredQty: Math.max(m.invoicedQty, measuredQty) } : m)) });
+}
+
+export function deleteMeasure(id: string) {
+  const state = store.get();
+  store.set({ ...state, measures: state.measures.filter((m) => m.id !== id) });
+}
+
+/** Certifies what is built: every line is invoiced up to its measured quantity, and Finance is told the net amount. */
+export function certifyMeasures(siteId: string): number {
+  const state = store.get();
+  const site = siteById(state, siteId);
+  const net = toInvoice(measuresOf(state, siteId));
+  if (!site || net <= 0) return 0;
+  store.set({ ...state, measures: state.measures.map((m) => (m.siteId === siteId ? { ...m, invoicedQty: m.measuredQty } : m)) });
+  publish({ type: "measurements.certified", projectId: site.projectId ?? site.id, net });
+  return net;
+}
+
+/** The money in and out of one site: the paid invoices of its project, the paid delivery notes. Net, without VAT. */
+export function siteBalance(state: State, site: Site) {
+  const incomeRows = state.income.filter((i) => i.projectId === (site.projectId ?? site.id));
+  const expenseRows = state.deliveries.filter((d) => d.siteId === site.id && d.paidOn);
+  const incomeTotal = incomeRows.reduce((s, i) => s + i.net, 0);
+  const expenseTotal = expenseRows.reduce((s, d) => s + d.amount, 0);
+  return { income: incomeRows, expenses: expenseRows, incomeTotal, expenseTotal, result: incomeTotal - expenseTotal };
 }
 
 export function saveDefect(input: Omit<Defect, "id"> & { id?: string }): string {
@@ -180,6 +282,19 @@ on("worker.changed", ({ worker }) => {
     deliveries: state.deliveries.map((d) => ({ ...d, receivedBy: swap(d.receivedBy) })),
     defects: state.defects.map((d) => ({ ...d, reportedBy: swap(d.reportedBy), assignee: swap(d.assignee) })),
   });
+});
+
+/** Money in for a project's site: kept as a row of the site's balance; a payment taken back removes it. */
+on("invoice.paid", ({ invoiceId, projectId, number, net, paidOn }) => {
+  const state = store.get();
+  const rest = state.income.filter((i) => i.invoiceId !== invoiceId);
+  store.set({ ...state, income: paidOn ? [{ invoiceId, projectId, number, net, paidOn }, ...rest] : rest });
+});
+
+/** The planner moved the site: its first and last day are the site's start and end. */
+on("schedule.changed", ({ siteId, startOn, endOn }) => {
+  const state = store.get();
+  store.set({ ...state, sites: state.sites.map((s) => (s.id === siteId ? { ...s, startOn, endOn } : s)) });
 });
 
 on("asset.changed", ({ asset }) => {

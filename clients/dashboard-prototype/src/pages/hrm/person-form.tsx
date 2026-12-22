@@ -2,10 +2,12 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { ExpiryEditor } from "@/components/expiry-editor";
 import { FormPage, TextField, useTried } from "@/components/form-kit";
 import { Switch } from "@/components/ui/switch";
+import type { Expiry } from "@/lib/expiry";
 import type { WorkerKind } from "@/mocks/contracts";
-import { saveWorker, useHrm } from "@/mocks/hrm";
+import { PERSON_EXPIRIES, saveWorker, useHrm } from "@/mocks/hrm";
 import { slugOf } from "@/pages/hrm/kinds";
 
 // A person of the firm, of any of the three kinds. /hrm/employees/new, /hrm/students/:id/edit and so on. A subcontractor
@@ -27,6 +29,7 @@ export function PersonFormPage({ kind }: { kind: WorkerKind }) {
     email: existing?.email ?? "",
     active: existing?.active ?? true,
   });
+  const [expiries, setExpiries] = useState<Expiry[]>(existing?.expiries ?? []);
   const missing = form.name.trim() === "";
   const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
 
@@ -40,7 +43,7 @@ export function PersonFormPage({ kind }: { kind: WorkerKind }) {
       onSubmit={() => {
         attempt();
         if (missing) return false;
-        const id = saveWorker({ ...form, name: form.name.trim(), kind, id: existing?.id });
+        const id = saveWorker({ ...form, name: form.name.trim(), kind, expiries, id: existing?.id });
         toast.success(t("form.saved", { name: form.name.trim() }));
         void navigate(`${base}/${id}`);
       }}
@@ -50,6 +53,7 @@ export function PersonFormPage({ kind }: { kind: WorkerKind }) {
       {kind !== "employee" && <TextField label={t(`${kind}.form.organisation`)} value={form.organisation} onChange={set("organisation")} />}
       <TextField label={t("form.phone")} type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} />
       <TextField label={t("form.email")} type="email" inputMode="email" value={form.email} onChange={set("email")} />
+      <ExpiryEditor value={expiries} onChange={setExpiries} kinds={PERSON_EXPIRIES.map((k) => ({ id: k, label: t(`expiry.${k}`) }))} label={t("form.expiries")} />
       <label className="flex min-h-[var(--control-h)] items-center gap-3 text-base">
         <Switch checked={form.active} onCheckedChange={(active) => setForm({ ...form, active })} aria-label={t("form.active")} />
         {t("form.active")}

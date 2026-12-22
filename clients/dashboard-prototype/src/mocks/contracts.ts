@@ -19,6 +19,16 @@ export type AppEvent =
   | { type: "site.started"; projectId: string }
   | { type: "invoice.created"; projectId: string; invoiceId: string }
   | { type: "diary.saved"; entryId: string; site: SiteRef; date: string; workers: WorkerRef[]; hoursEach: number }
-  | { type: "diary.deleted"; entryId: string };
+  | { type: "diary.deleted"; entryId: string }
+  /** An invoice was paid (`paidOn`) or its payment was taken back (`paidOn` null): money in, for the site of the project. */
+  | { type: "invoice.paid"; invoiceId: string; projectId: string; number: string; net: number; paidOn: string | null }
+  /** A delivery note was paid (`paidOn`) or its payment was taken back: money out, for the site. */
+  | { type: "delivery.paid"; deliveryId: string; site: SiteRef; supplier: string; number: string; net: number; paidOn: string | null }
+  /** An enquiry became a job: Quotes starts a project for the customer, named after the enquiry. */
+  | { type: "enquiry.won"; enquiryId: string; title: string; customer: CustomerRef }
+  /** Measured work was certified for an interim invoice: Finance prepares it from the net amount. */
+  | { type: "measurements.certified"; projectId: string; net: number }
+  /** The schedule moved a site: the plan's first and last day. Construction follows with the site's dates. */
+  | { type: "schedule.changed"; siteId: string; startOn: string; endOn: string };
 
 export type EventType = AppEvent["type"];

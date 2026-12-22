@@ -1,6 +1,6 @@
 // Module Schedule: what is done when, on which site and by whom, over the year, the quarter, the month, the week and the
 // day. Example data. A step keeps a `SiteRef`, and the `WorkerRef`s and `AssetRef`s it needs, and follows their changes.
-import { on } from "@/mocks/bus";
+import { on, publish } from "@/mocks/bus";
 import type { AssetRef, SiteRef, WorkerRef } from "@/mocks/contracts";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
@@ -56,11 +56,42 @@ export function saveStep(input: Omit<Step, "id"> & { id?: string }): string {
   const next: Step = { ...input, id };
   const state = store.get();
   store.set({ steps: input.id ? state.steps.map((s) => (s.id === id ? next : s)) : [...state.steps, next] });
+  announce(next.site.id);
   return id;
 }
 
 export function deleteStep(id: string) {
+  const siteId = store.get().steps.find((s) => s.id === id)?.site.id;
   store.set({ steps: store.get().steps.filter((s) => s.id !== id) });
+  if (siteId) announce(siteId);
+}
+
+/** The first and the last day of what is planned on a site. */
+export const spanOf = (steps: Step[], siteId: string) => {
+  const own = steps.filter((s) => s.site.id === siteId);
+  if (own.length === 0) return null;
+  return { startOn: own.reduce((m, s) => (s.startOn < m ? s.startOn : m), own[0]!.startOn), endOn: own.reduce((m, s) => (s.endOn > m ? s.endOn : m), own[0]!.endOn) };
+};
+
+function announce(siteId: string) {
+  const span = spanOf(store.get().steps, siteId);
+  if (span) publish({ type: "schedule.changed", siteId, ...span });
+}
+
+/** Moves a whole site by whole days: its start moves, and its end follows because every phase keeps its length. */
+export function shiftSite(siteId: string, days: number) {
+  if (days === 0) return;
+  store.set({ steps: store.get().steps.map((s) => (s.site.id === siteId ? { ...s, startOn: addDays(s.startOn, days), endOn: addDays(s.endOn, days) } : s)) });
+  announce(siteId);
+}
+
+/** Moves one phase by whole days; its length stays, so its end cannot be dragged on its own. */
+export function shiftStep(id: string, days: number) {
+  if (days === 0) return;
+  const step = store.get().steps.find((s) => s.id === id);
+  if (!step) return;
+  store.set({ steps: store.get().steps.map((s) => (s.id === id ? { ...s, startOn: addDays(s.startOn, days), endOn: addDays(s.endOn, days) } : s)) });
+  announce(step.site.id);
 }
 
 on("site.changed", ({ site }) => {

@@ -23,13 +23,15 @@ The menu is the whole product on one page, grouped by the business module a page
 | Module | Features (routes) | Plan (`mvp.md`) | Mock store |
 | --- | --- | --- | --- |
 | Overview | `/overview` | owner's dashboard (F29) | reads the others' hooks |
-| **CRM** | `/crm/customers`; enquiries (planned) | customers (F4), pipeline (F30) | `mocks/crm.ts` |
-| **Quotes** | `/quotes/projects` (bill check, quote), `/quotes/prices` | price list (F1), quote (F2, F3) | `mocks/store.ts` |
-| **Construction** | `/construction/sites` (overview: start, end, stage), `diary`, `deliveries` (delivery notes), `defects`; measurements (planned) | site and log (F7), handover and defects (F8), measured quantities (F23) | `mocks/construction.ts` |
-| **Schedule** | `/schedule/planner`: waves, lanes and steps over year, quarter, month, week and day | schedule (F33) | `mocks/schedule.ts` |
-| **HRM** | `/hrm/employees`, `subcontractors`, `students`, `hours`; announcements and chat (planned) | employee records (F27), hours (F7), announcements (F28), chat (F24) | `mocks/hrm.ts` |
-| **Assets** | `/assets/fleet`, `/assets/tools` | fleet (F26), tools (F34) | `mocks/assets.ts` |
-| **Finance** | `/finance/invoices`, `/finance/balance-sheet` (assets and liabilities, light) | invoices (F12, F25), D-54 | `mocks/finance.ts` |
+| **CRM** | `/crm/overview`, `/crm/customers`, `/crm/enquiries` (a won enquiry makes the customer and a project) | customers (F4), pipeline (F30) | `mocks/crm.ts` |
+| **Quotes** | `/quotes/overview`, `/quotes/projects` (bill check, quote, files, investor chat), `/quotes/prices` | price list (F1), quote (F2, F3) | `mocks/store.ts` |
+| **Construction** | `/construction/overview`, `sites` (overview with income and expense, files, three chats), `diary` (photos), `deliveries` (delivery notes, paid or not), `defects`, `measurements` (certified measures make a draft invoice) | site and log (F7), handover and defects (F8), measured quantities (F23) | `mocks/construction.ts` |
+| **Schedule** | `/schedule/overview`, `/schedule/planner`: waves, lanes and steps over year, quarter, month, week and day; a bar is dragged (or moved with the arrow keys) to change its start, the end follows the phases | schedule (F33) | `mocks/schedule.ts` |
+| **HRM** | `/hrm/overview`, `employees`, `subcontractors`, `students` (work visa and other dates with reminders, own files), `hours`, `timesheets` (hours of the whole firm), `announcements`, `chat` | employee records (F27), hours (F7), announcements (F28), chat (F24) | `mocks/hrm.ts`, `mocks/chat.ts` |
+| **Assets** | `/assets/overview`, `/assets/fleet` (registration, vignette), `/assets/tools` (where each tool is, with its trail) | fleet (F26), tools (F34) | `mocks/assets.ts` |
+| **Finance** | `/finance/overview`, `invoices`, `cashflow` (income = paid invoices, expenses = paid delivery notes, by year, quarter, month, week), `balance-sheet` | invoices (F12, F25), D-54 | `mocks/finance.ts` |
+
+Files (`mocks/files.ts`, `FilesPanel`) hang on five levels: person, project, site, diary entry and company; chat (`mocks/chat.ts`, `ChatPanel`) on five kinds of channel: everyone, one colleague, the crew of a site, the investor and the architect. Neither is a framework module yet: the framework has no chat, announcements or attachment-by-level module, so both are candidates for `tl-framework`. Dates that run out (a work visa, a registration, a vignette) use `lib/expiry.ts` with their own reminders; the real product sends them through the Notifications module.
 
 ### Module links: a module keeps what it needs, not everything
 
@@ -45,6 +47,10 @@ Each module has its own mock file and one day its own service. The only things m
 | Assets | Construction, Schedule | `AssetRef`: id, name, kind | `asset.changed` |
 | Construction | HRM, Assets, Schedule | `SiteRef`: id, name | `site.changed` |
 | Construction diary | HRM | the hours of the people on site, per day | `diary.saved`, `diary.deleted` |
+| Finance | Construction (site income) | invoice id, number, net, paid on | `invoice.paid` |
+| Construction | Finance (expense), and a draft invoice from measures | delivery id, supplier, net, paid on; the certified net | `delivery.paid`, `measurements.certified` |
+| CRM | Quotes (a project is started) | enquiry id, title, customer | `enquiry.won` |
+| Schedule | Construction | site id, start, end | `schedule.changed` |
 
 Hours reach HRM from the diary, from the planner, or are typed in by hand (`source` on each entry), and a worker's page shows all of them.
 

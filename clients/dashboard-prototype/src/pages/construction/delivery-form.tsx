@@ -31,6 +31,8 @@ export function DeliveryFormPage() {
     receivedById: existing?.receivedBy?.id ?? "",
     note: existing?.note ?? "",
     photos: existing?.photos ?? 0,
+    amount: existing?.amount ?? 0,
+    paid: existing?.paidOn != null,
     lines: existing?.lines ?? ([{ id: newId("l"), description: "", quantity: 1, unit: "kos" }] as DeliveryLine[]),
   });
   const setLine = (id: string, change: Partial<DeliveryLine>) => setForm({ ...form, lines: form.lines.map((l) => (l.id === id ? { ...l, ...change } : l)) });
@@ -72,6 +74,8 @@ export function DeliveryFormPage() {
           receivedBy: people.find((p) => p.id === form.receivedById) ?? existing?.receivedBy ?? null,
           note: form.note.trim(),
           photos: form.photos,
+          amount: form.amount,
+          paidOn: form.paid ? (existing?.paidOn ?? today()) : null,
           id: existing?.id,
         });
         toast.success(t("deliveries.form.saved"));
@@ -106,6 +110,19 @@ export function DeliveryFormPage() {
           <Plus aria-hidden="true" />
           {t("deliveries.form.addLine")}
         </Button>
+      </FormSection>
+
+      <FormSection title={t("deliveries.form.money")}>
+        <div className="space-y-1">
+          <p className="text-sm font-medium">{t("deliveries.form.amount")}</p>
+          <NumberInput value={form.amount} label={t("deliveries.form.amount")} onCommit={(amount) => setForm({ ...form, amount })} className="text-left sm:max-w-56" />
+          <p className="text-sm text-muted-foreground">{t("deliveries.form.amountHint")}</p>
+        </div>
+        <label className="flex min-h-[var(--control-h)] items-center gap-3 text-base font-medium">
+          <input type="checkbox" checked={form.paid} onChange={(e) => setForm({ ...form, paid: e.target.checked })} className="size-5 accent-primary" />
+          {t("deliveries.form.paid")}
+        </label>
+        <p className="text-sm text-muted-foreground">{t("deliveries.form.paidHint")}</p>
       </FormSection>
 
       <SelectField label={t("deliveries.form.receivedBy")} value={form.receivedById} onChange={(receivedById) => setForm({ ...form, receivedById })} options={people.map((p) => ({ id: p.id, label: p.name }))} placeholder={existing?.receivedBy && form.receivedById === "" ? existing.receivedBy.name : tc("form.none")} />

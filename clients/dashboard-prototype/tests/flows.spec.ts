@@ -3,8 +3,10 @@ import { test, expect, type Page } from "@playwright/test";
 // The buttons do what they say. Each test walks one flow of the prototype from the first click to the result on screen,
 // the way a person approving the design would. The desktop layout is walked here; the phone has its own test in screens.spec.ts.
 
-test.beforeEach(({ isMobile }) => {
+test.beforeEach(async ({ isMobile, page }) => {
   test.skip(isMobile, "the flows are walked on the desktop layout");
+  // The prototype opens in Slovenian; the flows are written in English, so the choice the language switch keeps is set first.
+  await page.addInitScript(() => localStorage.setItem("tl.dashboard-prototype.lng", "en-US"));
 });
 
 const toast = (page: Page, text: string | RegExp) => expect(page.locator("[data-sonner-toast]").filter({ hasText: text }).first()).toBeVisible();
@@ -130,6 +132,8 @@ test("the site diary gives the hours to the people ticked, and the hours show in
 
   await goTo(page, "HRM", "Employees");
   await page.getByRole("link", { name: /Dejan/ }).click();
+  // The hours of the last weeks are a grid of days; a day with hours opens what was done that day.
+  await page.getByRole("gridcell", { name: /: \d+([.,]\d+)? hours$/ }).last().click();
   await expect(page.getByText(/Fasada, Mlinska 12/).first()).toBeVisible();
 });
 
@@ -284,18 +288,6 @@ test("the menu is grouped by module, has no Settings, and only four places say t
   }
   await expect(nav.getByRole("link", { name: "Settings" })).toHaveCount(0);
 
-  const planned: [string, string][] = [
-    ["/crm/enquiries", "Enquiries"],
-    ["/construction/measurements", "Measurements"],
-    ["/hrm/announcements", "Announcements"],
-    ["/hrm/chat", "Chat"],
-  ];
-  for (const [path, name] of planned) {
-    await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "This page is not built yet" })).toBeVisible();
-  }
-
   await page.goto("/overview");
   await nav.getByRole("button", { name: "CRM" }).click();
   await nav.getByRole("link", { name: "Customers" }).click();
@@ -370,4 +362,48 @@ test("the language can be switched and the texts follow", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Projekti" })).toBeVisible();
   await page.goto("/quotes/prices?culture=sl-SI");
   await expect(page.getByText(/3 cene so se spremenile od prejšnjega meseca/)).toBeVisible();
+});
+
+test("finance: income is the paid invoices, expenses the paid delivery notes", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "Finance", "Income and expenses");
+  await expect(page.getByRole("heading", { level: 1, name: "Income and expenses" })).toBeVisible();
+  await expect(page.getByText("Paid invoices")).toBeVisible();
+  await expect(page.getByText("Paid delivery notes")).toBeVisible();
+});
+
+test("the planner moves the start of a site with the arrow keys and can undo it", async ({ page }) => {
+  await page.goto("/schedule/planner");
+  const bar = page.getByRole("button", { name: /^Site .*arrows move the start/ }).first();
+  const before = await bar.getAttribute("aria-label");
+  await bar.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(bar).not.toHaveAttribute("aria-label", before ?? "");
+  await page.locator("[data-sonner-toast]").getByRole("button", { name: "Undo" }).click();
+  await expect(bar).toHaveAttribute("aria-label", before ?? "");
+});
+
+test("an enquiry that is won becomes a customer and a project", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "CRM", "Enquiries");
+  await page.getByRole("link", { name: /Quote sent|Site visit/ }).first().click();
+  await page.getByRole("button", { name: "Won: start a quote" }).click();
+  await toast(page, /is a customer and a project is started/);
+});
+
+test("chat: a message is written on the level of the firm and shows in the thread", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "HRM", "Chat");
+  await page.getByRole("link", { name: /^Everyone/ }).click();
+  await page.getByPlaceholder("Write a message").first().fill("Jutri ob sedmih na gradbišču.");
+  await page.getByRole("button", { name: "Send" }).first().click();
+  await expect(page.getByRole("list", { name: /^Messages of/ }).getByText("Jutri ob sedmih na gradbišču.")).toBeVisible();
+});
+
+test("announcements: the list opens and a new announcement can be started", async ({ page }) => {
+  await page.goto("/overview");
+  await goTo(page, "HRM", "Announcements");
+  await expect(page.getByRole("heading", { level: 1, name: "Announcements" })).toBeVisible();
+  await page.getByRole("link", { name: /^(New|Write)/ }).first().click();
+  await expect(page).toHaveURL(/\/hrm\/announcements\/new$/);
 });

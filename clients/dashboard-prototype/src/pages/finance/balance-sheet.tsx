@@ -22,6 +22,8 @@ export function BalanceSheetPage() {
   const [draft, setDraft] = useState<{ side: Side; group: BalanceGroup; name: string; amount: number }>({ side: "assets", group: "current", name: "", amount: 0 });
   const [tried, setTried] = useState(false);
 
+  // A line the product knows is named in the language on screen; a line a person typed keeps their words.
+  const nameOf = (l: BalanceLine) => (l.key ? t(`line.${l.key}`) : l.name);
   const column = (side: Side, lines: BalanceLine[], extra?: { label: string; amount: number }[]) => (
     <section aria-labelledby={`sheet-${side}`} className="space-y-3">
       <h2 id={`sheet-${side}`} className="font-display text-2xl font-semibold">
@@ -35,11 +37,11 @@ export function BalanceSheetPage() {
               .filter((l) => l.group === group)
               .map((l) => (
                 <li key={l.id} className="flex items-center gap-2 py-1">
-                  <span className="min-w-0 flex-1 text-base">{l.name}</span>
+                  <span className="min-w-0 flex-1 text-base">{nameOf(l)}</span>
                   <div className="w-32 shrink-0">
-                    <NumberInput value={l.amount} label={t("sheet.amountOf", { name: l.name })} onCommit={(amount) => saveBalanceLine({ ...l, amount })} />
+                    <NumberInput value={l.amount} label={t("sheet.amountOf", { name: nameOf(l) })} onCommit={(amount) => saveBalanceLine({ ...l, amount })} />
                   </div>
-                  <Button variant="ghost" size="icon" className="size-[var(--control-h)]" aria-label={t("sheet.remove", { name: l.name })} onClick={() => deleteBalanceLine(l.id)}>
+                  <Button variant="ghost" size="icon" className="size-[var(--control-h)]" aria-label={t("sheet.remove", { name: nameOf(l) })} onClick={() => deleteBalanceLine(l.id)}>
                     <Trash2 aria-hidden="true" />
                   </Button>
                 </li>

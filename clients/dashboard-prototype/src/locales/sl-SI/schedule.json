@@ -35,5 +35,10 @@
   "form.assets": "Vozila in orodje",
   "form.save": "Shrani korak",
   "form.saved": "Korak je shranjen.",
-  "form.deleted": "Korak je izbrisan."
+  "form.deleted": "Korak je izbrisan.",
+  "drag.hint": "Povlecite vrstico, da premaknete začetek. Konec sledi fazam dela, zato ga ni mogoče vleči.",
+  "drag.moved": "{{name}}: začetek {{start}}, konec {{end}}.",
+  "drag.undo": "Razveljavi",
+  "drag.siteLabel": "Gradbišče {{name}}, {{start}} – {{end}}. Puščici levo in desno premakneta začetek za en dan, s Shiftom za teden.",
+  "drag.stepLabel": "Faza {{name}}, od {{start}} do {{end}}. Puščici levo in desno premakneta fazo za en dan, s Shiftom za teden."
 }

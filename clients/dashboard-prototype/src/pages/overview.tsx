@@ -5,7 +5,9 @@ import { LayoutDashboard } from "lucide-react";
 import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow } from "@/components/list-kit";
 import { useFormat } from "@/hooks/use-format";
-import { daysToExpiry, useAssets } from "@/mocks/assets";
+import { firstToWatch } from "@/lib/expiry";
+import { slugOf } from "@/pages/hrm/kinds";
+import { useAssets } from "@/mocks/assets";
 import { useConstruction } from "@/mocks/construction";
 import { isOverdue, receivables, useFinance } from "@/mocks/finance";
 import { useHrm } from "@/mocks/hrm";
@@ -37,10 +39,8 @@ export function OverviewPage() {
   const week = weekStart(today());
   const hoursThisWeek = hrm.hours.filter((h) => h.date >= week && h.date < addDays(week, 7)).reduce((sum, h) => sum + h.hours, 0);
   const openDefects = defects.filter((d) => d.status !== "confirmed");
-  const expiring = assets.filter((a) => {
-    const days = daysToExpiry(a);
-    return days !== null && days <= 30;
-  });
+  const expiring = assets.filter((a) => firstToWatch(a.expiries) !== null);
+  const peopleToWatch = hrm.workers.filter((w) => w.active && firstToWatch(w.expiries) !== null);
   const todaySteps = steps.filter((s) => s.startOn <= today() && s.endOn >= today());
   const toCheck = projects.filter((p) => linesToCheck(p) > 0);
   const overdue = finance.invoices.filter(isOverdue);
@@ -64,7 +64,7 @@ export function OverviewPage() {
         <h2 id="attention" className="font-display text-xl font-semibold">
           {t("attention.title")}
         </h2>
-        {toCheck.length + overdue.length + expiring.length + openDefects.filter((d) => d.severity === "critical").length === 0 ? (
+        {toCheck.length + overdue.length + expiring.length + peopleToWatch.length + openDefects.filter((d) => d.severity === "critical").length === 0 ? (
           <p className="text-muted-foreground">{t("attention.none")}</p>
         ) : (
           <DataList>
@@ -79,9 +79,14 @@ export function OverviewPage() {
               .map((d) => (
                 <DataRow key={d.id} to={`/construction/defects/${d.id}`} title={d.title} meta={t("attention.critical")} marked />
               ))}
-            {expiring.map((a) => (
-              <DataRow key={a.id} to={`/assets/${a.kind === "tool" ? "tools" : "fleet"}/${a.id}`} title={a.name} meta={a.expiresOn ? t("attention.expires", { date: date(a.expiresOn) }) : ""} marked />
-            ))}
+            {expiring.map((a) => {
+              const next = firstToWatch(a.expiries);
+              return <DataRow key={a.id} to={`/assets/${a.kind === "tool" ? "tools" : "fleet"}/${a.id}`} title={a.name} meta={next ? t("attention.expires", { date: date(next.on) }) : ""} marked />;
+            })}
+            {peopleToWatch.map((w) => {
+              const next = firstToWatch(w.expiries);
+              return <DataRow key={w.id} to={`/hrm/${slugOf(w.kind)}/${w.id}`} title={w.name} meta={next ? t("attention.expires", { date: date(next.on) }) : ""} marked />;
+            })}
           </DataList>
         )}
       </section>

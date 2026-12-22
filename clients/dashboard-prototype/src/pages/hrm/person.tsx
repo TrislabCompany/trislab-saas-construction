@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { Badge, Button } from "@trislabcompany/framework-ui";
+import { ExpiryLine } from "@/components/expiry-line";
+import { FilesPanel } from "@/components/files-panel";
 import { Fact, SelectField, TextField } from "@/components/form-kit";
-import { DataList, DataRow } from "@/components/list-kit";
+import { HoursGrid } from "@/components/hours-grid";
 import { NumberInput } from "@/components/number-input";
 import { useFormat } from "@/hooks/use-format";
 import { listSiteRefs, useConstruction } from "@/mocks/construction";
@@ -18,7 +20,7 @@ import { NotFoundPage } from "@/pages/not-found";
 // add hours by hand for a day, for the people who do not type their own (a subcontractor's, a student's).
 export function PersonPage() {
   const { t } = useTranslation("hrm");
-  const { date, number } = useFormat();
+  const { number } = useFormat();
   const { workerId } = useParams();
   const hrm = useHrm();
   useConstruction();
@@ -63,6 +65,28 @@ export function PersonPage() {
         <Fact label={t("detail.organisation")}>{worker.organisation || "–"}</Fact>
       </dl>
 
+      <section aria-labelledby="p-expiry" className="space-y-2 rounded-md border border-border bg-card p-4">
+        <h2 id="p-expiry" className="font-display text-xl font-semibold">
+          {t("expiry.title")}
+        </h2>
+        {worker.expiries.length === 0 ? (
+          <p className="text-muted-foreground">{t("expiry.none")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {[...worker.expiries].sort((a, b) => a.on.localeCompare(b.on)).map((e) => (
+              <li key={e.id} className="flex justify-end">
+                <ExpiryLine expiry={e} name={t(`expiry.${e.kind as "workVisa"}`)} reminder />
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link to={`${base}/${worker.id}/edit`} className="inline-flex min-h-[var(--control-h)] items-center text-base font-medium text-primary-text hover:underline">
+          {t("expiry.edit")}
+        </Link>
+      </section>
+
+      <FilesPanel level="person" refId={worker.id} refLabel={worker.name} kinds={["certificate", "proof", "contract", "other"]} who="Luka Kranjc" />
+
       <section aria-labelledby="p-hours" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="p-hours" className="font-display text-xl font-semibold">
@@ -70,26 +94,8 @@ export function PersonPage() {
           </h2>
           <p className="text-base tabular-nums">{t("detail.hoursTotal", { hours: number(total) })}</p>
         </div>
-        {recent.length === 0 ? (
-          <p className="text-muted-foreground">{t("detail.noHours")}</p>
-        ) : (
-          <DataList>
-            {recent.map((h) => (
-              <DataRow
-                key={h.id}
-                title={`${date(h.date)} · ${number(h.hours)} h`}
-                meta={
-                  <>
-                    <Link to={`/construction/sites/${h.site.id}`} className="text-primary-text hover:underline">
-                      {h.site.name}
-                    </Link>{" "}
-                    · {t(`source.${h.source}`)}
-                  </>
-                }
-              />
-            ))}
-          </DataList>
-        )}
+        {recent.length === 0 && <p className="text-muted-foreground">{t("detail.noHours")}</p>}
+        <HoursGrid hours={recent} weeks={4} sourceLabel={(s) => t(`source.${s}`)} />
         <Link to={`/hrm/hours?worker=${worker.id}`} className="inline-flex min-h-[var(--control-h)] items-center text-base font-medium text-primary-text hover:underline">
           {t("detail.openWeek")}
         </Link>

@@ -4,9 +4,19 @@
 import { on } from "@/mocks/bus";
 import { publish } from "@/mocks/bus";
 import type { SiteRef, WorkerKind, WorkerRef } from "@/mocks/contracts";
+import type { Expiry } from "@/lib/expiry";
 import { addDays, createStore, newId, today, weekStart } from "@/mocks/util";
 
+/** What can run out on a person: a work visa, a residence permit, the medical check, the safety training. */
+export type PersonExpiry = "workVisa" | "residencePermit" | "medical" | "safetyTraining";
+export const PERSON_EXPIRIES: PersonExpiry[] = ["workVisa", "residencePermit", "medical", "safetyTraining"];
+
+/** A message of the director to everyone, with who has read it. */
+export type Announcement = { id: string; title: string; body: string; postedOn: string; author: string; readBy: string[] };
+
 export type Worker = WorkerRef & {
+  /** The dates that run out; a person from abroad has a work visa, the owner is reminded before it ends. */
+  expiries: Expiry[];
   /** The trade or the job: "site lead", "electrician". */
   role: string;
   /** A subcontractor's company, or the school or agency of a student. Empty for an employee. */
@@ -21,7 +31,16 @@ export type HourEntry = { id: string; workerId: string; site: SiteRef; date: str
 /** The person who is signed in to the prototype: the hours page shows their week. */
 export const ME = "w-luka";
 
-const workers: Worker[] = [
+const dated = (kind: PersonExpiry, inDays: number, remindDays: number[]): Expiry => ({ id: newId("x"), kind, on: addDays(today(), inDays), remindDays });
+// Who has a date that runs out: a work visa of an employee from abroad, a safety training, a medical check.
+const EXPIRIES: Record<string, Expiry[]> = {
+  "w-dejan": [dated("workVisa", 38, [60, 30, 7]), dated("medical", 210, [30])],
+  "w-luka": [dated("safetyTraining", 25, [30, 7])],
+  "w-maja": [dated("medical", 160, [30])],
+  "w-nika": [dated("workVisa", 300, [60, 30])],
+};
+
+const workersBase: Omit<Worker, "expiries">[] = [
   { id: "w-luka", kind: "employee", name: "Luka Kranjc", role: "Site lead", organisation: "", phone: "041 000 201", email: "luka@example.com", active: true },
   { id: "w-maja", kind: "employee", name: "Maja Rupnik", role: "Mason", organisation: "", phone: "041 000 202", email: "maja@example.com", active: true },
   { id: "w-dejan", kind: "employee", name: "Dejan Blatnik", role: "Facade worker", organisation: "", phone: "041 000 203", email: "dejan@example.com", active: true },
@@ -29,6 +48,12 @@ const workers: Worker[] = [
   { id: "w-zorn", kind: "subcontractor", name: "Krovstvo Zorn s.p.", role: "Roofer", organisation: "Krovstvo Zorn s.p.", phone: "041 000 302", email: "zorn@example.com", active: true },
   { id: "w-nika", kind: "student", name: "Nika Šinkovec", role: "Helper", organisation: "Študentski servis, example", phone: "041 000 401", email: "nika@example.com", active: true },
   { id: "w-tim", kind: "student", name: "Tim Ažman", role: "Helper", organisation: "Študentski servis, example", phone: "041 000 402", email: "tim@example.com", active: false },
+];
+const workers: Worker[] = workersBase.map((w) => ({ ...w, expiries: EXPIRIES[w.id] ?? [] }));
+
+const announcements: Announcement[] = [
+  { id: "an1", title: "Safety instructions from Monday", body: "The new safety instructions apply on every site from Monday. Read them in the firm's files and sign the sheet with the site lead.", postedOn: addDays(today(), -6), author: "Director", readBy: ["w-maja", "w-dejan"] },
+  { id: "an2", title: "Winter hours", body: "From next week the work starts at seven and ends at three. The vans leave the yard at half past six.", postedOn: addDays(today(), -1), author: "Director", readBy: [] },
 ];
 
 const MLINSKA: SiteRef = { id: "mlinska-fasada", name: "Fasada, Mlinska 12", address: "Mlinska ulica 12, Vipava" };
@@ -51,10 +76,10 @@ function seedHours(): HourEntry[] {
   return hours;
 }
 
-type State = { workers: Worker[]; hours: HourEntry[]; submittedWeeks: string[]; extraSites: SiteRef[] };
+type State = { workers: Worker[]; hours: HourEntry[]; submittedWeeks: string[]; extraSites: SiteRef[]; announcements: Announcement[] };
 /** A handed-in week is the person and the Monday of the week: `${workerId}|${week}`. */
 export const weekKey = (workerId: string, week: string) => `${workerId}|${week}`;
-const store = createStore<State>({ workers, hours: seedHours(), submittedWeeks: [weekKey(ME, weekStart(addDays(today(), -7)))], extraSites: [] });
+const store = createStore<State>({ workers, hours: seedHours(), submittedWeeks: [weekKey(ME, weekStart(addDays(today(), -7)))], extraSites: [], announcements });
 export const useHrm = store.use;
 
 export const refOf = ({ id, name, kind }: Worker): WorkerRef => ({ id, name, kind });
@@ -103,6 +128,20 @@ export function reopenWeek(workerId: string, week: string) {
   const state = store.get();
   store.set({ ...state, submittedWeeks: state.submittedWeeks.filter((w) => w !== weekKey(workerId, week)) });
 }
+
+export function postAnnouncement(input: { title: string; body: string }) {
+  const state = store.get();
+  store.set({ ...state, announcements: [{ id: newId("an"), title: input.title, body: input.body, postedOn: today(), author: "Director", readBy: [] }, ...state.announcements] });
+}
+
+/** A person has read an announcement; it is recorded once. */
+export function markRead(id: string, workerId: string) {
+  const state = store.get();
+  store.set({ ...state, announcements: state.announcements.map((a) => (a.id === id && !a.readBy.includes(workerId) ? { ...a, readBy: [...a.readBy, workerId] } : a)) });
+}
+
+/** The hours of everyone, entered by the person, written by the diary or planned by the schedule. */
+export const allHours = (state: State) => state.hours;
 
 // ── what HRM follows ────────────────────────────────────────────────────────────────────────────────────────────
 

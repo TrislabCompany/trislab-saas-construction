@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { GraduationCap, Plus, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import { Badge, Button } from "@trislabcompany/framework-ui";
+import { ExpiryLine } from "@/components/expiry-line";
 import { EntityPageHeader } from "@/components/list";
+import { firstToWatch } from "@/lib/expiry";
 import { DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
 import type { WorkerKind } from "@/mocks/contracts";
 import { useHrm } from "@/mocks/hrm";
@@ -46,15 +48,25 @@ export function PeoplePage({ kind }: { kind: WorkerKind }) {
         <EmptyState title={t("noResults.title")} hint={t("noResults.hint")} />
       ) : (
         <DataList>
-          {visible.map((w) => (
-            <DataRow
-              key={w.id}
-              to={`${base}/${w.id}`}
-              title={w.name}
-              badge={w.active ? undefined : <Badge variant="outline">{t("inactive")}</Badge>}
-              meta={[w.role, w.organisation, w.phone].filter(Boolean).join(" · ")}
-            />
-          ))}
+          {visible.map((w) => {
+            const watch = firstToWatch(w.expiries);
+            return (
+              <DataRow
+                key={w.id}
+                to={`${base}/${w.id}`}
+                title={w.name}
+                badge={
+                  <>
+                    {!w.active && <Badge variant="outline">{t("inactive")}</Badge>}
+                    {w.expiries.some((e) => e.kind === "workVisa") && <Badge variant="info">{t("expiry.workVisa")}</Badge>}
+                  </>
+                }
+                meta={[w.role, w.organisation, w.phone].filter(Boolean).join(" · ")}
+                marked={watch !== null}
+                aside={watch ? <ExpiryLine expiry={watch} name={t(`expiry.${watch.kind as "workVisa"}`)} /> : undefined}
+              />
+            );
+          })}
         </DataList>
       )}
     </div>

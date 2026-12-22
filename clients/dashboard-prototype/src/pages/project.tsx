@@ -11,7 +11,10 @@ import { StatusBadge } from "@/components/status-badge";
 import { useFormat } from "@/hooks/use-format";
 import { useConstruction } from "@/mocks/construction";
 import { invoicedPercent, useFinance } from "@/mocks/finance";
-import { hoursOfSite, useHrm } from "@/mocks/hrm";
+import { ChatPanel } from "@/components/chat-panel";
+import { FilesPanel } from "@/components/files-panel";
+import { channelKey, type Author } from "@/mocks/chat";
+import { ME, hoursOfSite, useHrm } from "@/mocks/hrm";
 import {
   answerQuote,
   deleteProject,
@@ -39,6 +42,8 @@ export function ProjectPage() {
   const construction = useConstruction();
   const finance = useFinance();
   const hrm = useHrm();
+  const { t: tChat } = useTranslation("chat");
+  const meAuthor: Author = { id: ME, name: hrm.workers.find((w) => w.id === ME)?.name ?? "" };
 
   if (!project) return <NotFoundPage />;
 
@@ -281,6 +286,18 @@ export function ProjectPage() {
           </Link>
         </section>
       </div>
+
+      <FilesPanel level="project" refId={project.id} refLabel={project.name} kinds={["plan", "contract", "photo", "other"]} who={meAuthor.name} />
+
+      {/* Once the site exists the investor talks to the firm on the site page; before it, the talk is about the project. */}
+      {!site && (
+        <section aria-labelledby="project-chat" className="space-y-2">
+          <h2 id="project-chat" className="font-display text-xl font-semibold">
+            {tChat("investor.title", { site: project.name })}
+          </h2>
+          <ChatPanel channel={channelKey("investor", project.id)} me={meAuthor} others={[{ id: project.customerId ?? "x-investor", name: project.client }]} title={tChat("investor.title", { site: project.name })} />
+        </section>
+      )}
 
       <section className="border-t border-border pt-6">
         <Button variant="outline" className="min-h-11 text-destructive" onClick={() => setDeleting(true)}>

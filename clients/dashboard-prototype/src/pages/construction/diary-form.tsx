@@ -2,15 +2,16 @@ import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ImagePlus, X } from "lucide-react";
-import { Button, cn } from "@trislabcompany/framework-ui";
+import { cn } from "@trislabcompany/framework-ui";
 import { listAssetRefs, useAssets } from "@/mocks/assets";
 import { ChipPicker, FormPage, FormSection, SelectField, TextAreaField, TextField, useTried } from "@/components/form-kit";
 import { NumberInput } from "@/components/number-input";
 import { Field } from "@/components/list";
 import { saveDiaryEntry, useConstruction, type Weather } from "@/mocks/construction";
-import { listWorkerRefs, useHrm } from "@/mocks/hrm";
-import { today } from "@/mocks/util";
+import { filesAt, useFiles } from "@/mocks/files";
+import { ME, listWorkerRefs, useHrm } from "@/mocks/hrm";
+import { FilesPanel } from "@/components/files-panel";
+import { newId, today } from "@/mocks/util";
 import { WEATHER } from "@/components/weather";
 
 // A day on a site: the weather, the work, who was there and with what. /construction/diary/new?site=… and
@@ -42,6 +43,9 @@ export function DiaryFormPage() {
     photos: existing?.photos ?? 0,
   });
   const missingWork = form.work.trim() === "";
+  // The entry has its id before it is saved, so the photos of the day can be attached to it while it is written.
+  const [entryKey] = useState(() => existing?.id ?? newId("d"));
+  const files = useFiles();
 
   return (
     <FormPage
@@ -63,8 +67,8 @@ export function DiaryFormPage() {
           hoursEach: form.hoursEach,
           work: form.work.trim(),
           issues: form.issues.trim(),
-          photos: form.photos,
-          id: existing?.id,
+          photos: filesAt(files, "diary", entryKey).length,
+          id: entryKey,
         });
         toast.success(existing ? t("toast.saved") : t("toast.added"));
         void navigate(`/construction/diary?site=${form.siteId}`);
@@ -112,20 +116,7 @@ export function DiaryFormPage() {
       <FormSection title={t("form.what")}>
         <TextAreaField label={t("form.work")} required value={form.work} onChange={(work) => setForm({ ...form, work })} error={tried && missingWork && t("form.workRequired")} />
         <TextAreaField label={t("form.issues")} hint={t("form.issuesHint")} value={form.issues} onChange={(issues) => setForm({ ...form, issues })} />
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" variant="outline" className="min-h-[var(--control-h)]" onClick={() => setForm({ ...form, photos: form.photos + 1 })}>
-            <ImagePlus aria-hidden="true" />
-            {t("form.addPhoto")}
-          </Button>
-          <p className="text-base text-muted-foreground" aria-live="polite">
-            {t("photos", { count: form.photos })}
-          </p>
-          {form.photos > 0 && (
-            <Button type="button" variant="ghost" size="icon" className="size-[var(--control-h)]" aria-label={t("form.removePhoto")} onClick={() => setForm({ ...form, photos: form.photos - 1 })}>
-              <X aria-hidden="true" />
-            </Button>
-          )}
-        </div>
+        <FilesPanel level="diary" refId={entryKey} refLabel={open.find((s) => s.id === form.siteId)?.name ?? ""} kinds={["photo"]} photo who={people.find((p) => p.id === ME)?.name ?? ""} />
       </FormSection>
     </FormPage>
   );

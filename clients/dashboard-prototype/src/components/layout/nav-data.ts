@@ -2,6 +2,7 @@ import {
   BookOpenText,
   Boxes,
   CalendarRange,
+  ClipboardList,
   Contact,
   FolderKanban,
   Funnel,
@@ -20,6 +21,7 @@ import {
   Scale,
   ShieldAlert,
   Timer,
+  TrendingUp,
   Truck,
   UserRound,
   UsersRound,
@@ -70,8 +72,9 @@ export const sections: NavSection[] = [
     captionKey: "nav.section.crm",
     icon: Contact,
     items: [
+      { to: "/crm/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/crm/customers", labelKey: "nav.customers", icon: Users },
-      { to: "/crm/enquiries", labelKey: "nav.enquiries", icon: Funnel, planned: true, hintKey: "planned.enquiries" },
+      { to: "/crm/enquiries", labelKey: "nav.enquiries", icon: Funnel },
     ],
   },
   {
@@ -79,6 +82,7 @@ export const sections: NavSection[] = [
     captionKey: "nav.section.quotes",
     icon: Handshake,
     items: [
+      { to: "/quotes/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/quotes/projects", labelKey: "nav.projects", icon: FolderKanban },
       { to: "/quotes/prices", labelKey: "nav.priceList", icon: BookOpenText },
     ],
@@ -88,30 +92,36 @@ export const sections: NavSection[] = [
     captionKey: "nav.section.construction",
     icon: HardHat,
     items: [
+      { to: "/construction/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/construction/sites", labelKey: "nav.sites", icon: MapPin },
       { to: "/construction/diary", labelKey: "nav.diary", icon: NotebookPen },
       { to: "/construction/deliveries", labelKey: "nav.deliveries", icon: PackageCheck },
       { to: "/construction/defects", labelKey: "nav.defects", icon: ShieldAlert },
-      { to: "/construction/measurements", labelKey: "nav.measurements", icon: Ruler, planned: true, hintKey: "planned.measurements" },
+      { to: "/construction/measurements", labelKey: "nav.measurements", icon: Ruler },
     ],
   },
   {
     id: "schedule",
     captionKey: "nav.section.schedule",
     icon: CalendarRange,
-    items: [{ to: "/schedule/planner", labelKey: "nav.planner", icon: CalendarRange }],
+    items: [
+      { to: "/schedule/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
+      { to: "/schedule/planner", labelKey: "nav.planner", icon: CalendarRange },
+    ],
   },
   {
     id: "hrm",
     captionKey: "nav.section.hrm",
     icon: UsersRound,
     items: [
+      { to: "/hrm/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/hrm/employees", labelKey: "nav.employees", icon: UserRound },
       { to: "/hrm/subcontractors", labelKey: "nav.subcontractors", icon: Wrench },
       { to: "/hrm/students", labelKey: "nav.students", icon: GraduationCap },
       { to: "/hrm/hours", labelKey: "nav.hours", icon: Timer },
-      { to: "/hrm/announcements", labelKey: "nav.announcements", icon: Megaphone, planned: true, hintKey: "planned.announcements" },
-      { to: "/hrm/chat", labelKey: "nav.chat", icon: MessageSquare, planned: true, hintKey: "planned.chat" },
+      { to: "/hrm/timesheets", labelKey: "nav.timesheets", icon: ClipboardList },
+      { to: "/hrm/announcements", labelKey: "nav.announcements", icon: Megaphone },
+      { to: "/hrm/chat", labelKey: "nav.chat", icon: MessageSquare },
     ],
   },
   {
@@ -119,6 +129,7 @@ export const sections: NavSection[] = [
     captionKey: "nav.section.assets",
     icon: Boxes,
     items: [
+      { to: "/assets/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/assets/fleet", labelKey: "nav.fleet", icon: Truck },
       { to: "/assets/tools", labelKey: "nav.tools", icon: Wrench },
     ],
@@ -128,7 +139,9 @@ export const sections: NavSection[] = [
     captionKey: "nav.section.finance",
     icon: Landmark,
     items: [
+      { to: "/finance/overview", labelKey: "nav.overviewOf", icon: LayoutDashboard },
       { to: "/finance/invoices", labelKey: "nav.invoices", icon: Receipt },
+      { to: "/finance/cashflow", labelKey: "nav.cashflow", icon: TrendingUp },
       { to: "/finance/balance-sheet", labelKey: "nav.balanceSheet", icon: Scale },
     ],
   },

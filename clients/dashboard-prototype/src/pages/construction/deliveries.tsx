@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PackageCheck, Plus } from "lucide-react";
-import { Button } from "@trislabcompany/framework-ui";
+import { Badge, Button } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
 import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
@@ -12,7 +12,7 @@ import { useConstruction } from "@/mocks/construction";
 // The delivery notes (dobavnice) of the sites: what a supplier brought, when, and who took it over.
 export function DeliveriesPage() {
   const { t } = useTranslation("construction");
-  const { date, number } = useFormat();
+  const { date, number, money } = useFormat();
   const [params, setParams] = useSearchParams();
   const { deliveries, sites } = useConstruction();
   const site = params.get("site") ?? "all";
@@ -61,7 +61,13 @@ export function DeliveriesPage() {
               title={`${d.number} · ${d.supplier}`}
               meta={`${date(d.date)} · ${sites.find((s) => s.id === d.siteId)?.name ?? ""}`}
               body={<span className="text-sm text-muted-foreground">{d.lines.map((l) => `${l.description}: ${number(l.quantity)} ${l.unit}`).join(" · ")}</span>}
-              aside={<span className="text-sm text-muted-foreground">{d.receivedBy ? t("deliveries.receivedBy", { name: d.receivedBy.name }) : t("deliveries.noReceiver")}</span>}
+              badge={<Badge variant={d.paidOn ? "success" : "outline"}>{d.paidOn ? t("deliveries.paid") : t("deliveries.unpaid")}</Badge>}
+              aside={
+                <div>
+                  <p className="font-display text-xl font-semibold">{money(d.amount)}</p>
+                  <p className="text-sm text-muted-foreground">{d.receivedBy ? t("deliveries.receivedBy", { name: d.receivedBy.name }) : t("deliveries.noReceiver")}</p>
+                </div>
+              }
               marked={d.note !== ""}
             />
           ))}

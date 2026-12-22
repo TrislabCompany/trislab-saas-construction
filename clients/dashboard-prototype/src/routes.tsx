@@ -42,6 +42,18 @@ const NotFoundPage = lazyNamed(() => import("@/pages/not-found"), "NotFoundPage"
 // and the ones of the modules whose snapshots it shows.
 const OverviewPage = lazyNamed(() => import("@/pages/overview"), "OverviewPage", ["overview"]);
 const PlannedPage = lazyNamed(() => import("@/pages/planned"), "PlannedPage");
+const ModuleOverviewPage = lazyNamed(() => import("@/pages/module-overview"), "ModuleOverviewPage", ["overviews", "crm", "projects", "construction", "hrm", "assets", "finance", "schedule"]);
+const OVERVIEWS = ["crm", "quotes", "construction", "schedule", "hrm", "assets", "finance"] as const;
+
+// crm enquiries
+const EnquiriesPage = lazyNamed(() => import("@/pages/crm/enquiries"), "EnquiriesPage", ["crm"]);
+const EnquiryFormPage = lazyNamed(() => import("@/pages/crm/enquiry-form"), "EnquiryFormPage", ["crm"]);
+const MeasurementsPage = lazyNamed(() => import("@/pages/construction/measurements"), "MeasurementsPage", ["construction"]);
+const CashflowPage = lazyNamed(() => import("@/pages/finance/cashflow"), "CashflowPage", ["finance"]);
+const TimesheetsPage = lazyNamed(() => import("@/pages/hrm/timesheets"), "TimesheetsPage", ["hrm"]);
+const AnnouncementsPage = lazyNamed(() => import("@/pages/hrm/announcements"), "AnnouncementsPage", ["hrm"]);
+const AnnouncementFormPage = lazyNamed(() => import("@/pages/hrm/announcements"), "AnnouncementFormPage", ["hrm"]);
+const ChatPage = lazyNamed(() => import("@/pages/hrm/chat"), "ChatPage", ["chat", "hrm"]);
 
 // crm
 const CustomersPage = lazyNamed(() => import("@/pages/crm/customers"), "CustomersPage", ["crm"]);
@@ -51,7 +63,7 @@ const CustomerFormPage = lazyNamed(() => import("@/pages/crm/customer-form"), "C
 // quotes
 const ProjectsPage = lazyNamed(() => import("@/pages/projects"), "ProjectsPage", ["projects"]);
 const NewProjectPage = lazyNamed(() => import("@/pages/quotes/new-project"), "NewProjectPage", ["projects"]);
-const ProjectPage = lazyNamed(() => import("@/pages/project"), "ProjectPage", ["projects", "construction"]);
+const ProjectPage = lazyNamed(() => import("@/pages/project"), "ProjectPage", ["projects", "construction", "attach", "chat"]);
 const AddFilePage = lazyNamed(() => import("@/pages/quotes/add-file"), "AddFilePage", ["projects"]);
 const ReviewPage = lazyNamed(() => import("@/pages/review"), "ReviewPage", ["review"]);
 const QuotePage = lazyNamed(() => import("@/pages/quote"), "QuotePage", ["quote"]);
@@ -61,9 +73,9 @@ const PriceFormPage = lazyNamed(() => import("@/pages/quotes/price-form"), "Pric
 // construction
 const SitesPage = lazyNamed(() => import("@/pages/construction/sites"), "SitesPage", ["construction"]);
 const SiteFormPage = lazyNamed(() => import("@/pages/construction/site-form"), "SiteFormPage", ["construction"]);
-const SitePage = lazyNamed(() => import("@/pages/construction/site"), "SitePage", ["construction"]);
+const SitePage = lazyNamed(() => import("@/pages/construction/site"), "SitePage", ["construction", "attach", "chat"]);
 const DiaryPage = lazyNamed(() => import("@/pages/construction/diary"), "DiaryPage", ["diary"]);
-const DiaryFormPage = lazyNamed(() => import("@/pages/construction/diary-form"), "DiaryFormPage", ["diary"]);
+const DiaryFormPage = lazyNamed(() => import("@/pages/construction/diary-form"), "DiaryFormPage", ["diary", "attach"]);
 const DeliveriesPage = lazyNamed(() => import("@/pages/construction/deliveries"), "DeliveriesPage", ["construction"]);
 const DeliveryFormPage = lazyNamed(() => import("@/pages/construction/delivery-form"), "DeliveryFormPage", ["construction"]);
 const DefectsPage = lazyNamed(() => import("@/pages/construction/defects"), "DefectsPage", ["construction"]);
@@ -75,7 +87,7 @@ const StepFormPage = lazyNamed(() => import("@/pages/schedule/step-form"), "Step
 
 // hrm
 const PeoplePage = lazyNamed(() => import("@/pages/hrm/people"), "PeoplePage", ["hrm"]);
-const PersonPage = lazyNamed(() => import("@/pages/hrm/person"), "PersonPage", ["hrm"]);
+const PersonPage = lazyNamed(() => import("@/pages/hrm/person"), "PersonPage", ["hrm", "attach"]);
 const PersonFormPage = lazyNamed(() => import("@/pages/hrm/person-form"), "PersonFormPage", ["hrm"]);
 const HoursPage = lazyNamed(() => import("@/pages/hrm/hours"), "HoursPage", ["hours"]);
 
@@ -125,6 +137,18 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="/overview" replace /> },
           { path: "overview", element: guarded(navGate("/overview"), <OverviewPage />) },
+
+          ...OVERVIEWS.map((module) => ({ path: `${module}/overview`, element: guarded(navGate(`/${module}/overview`), <ModuleOverviewPage module={module} />) })),
+
+          { path: "crm/enquiries", element: guarded(navGate("/crm/enquiries"), <EnquiriesPage />) },
+          { path: "crm/enquiries/new", element: guarded(navGate("/crm/enquiries"), <EnquiryFormPage />) },
+          { path: "crm/enquiries/:enquiryId", element: guarded(navGate("/crm/enquiries"), <EnquiryFormPage />) },
+          { path: "construction/measurements", element: guarded(navGate("/construction/measurements"), <MeasurementsPage />) },
+          { path: "finance/cashflow", element: guarded(navGate("/finance/cashflow"), <CashflowPage />) },
+          { path: "hrm/timesheets", element: guarded(navGate("/hrm/timesheets"), <TimesheetsPage />) },
+          { path: "hrm/announcements", element: guarded(navGate("/hrm/announcements"), <AnnouncementsPage />) },
+          { path: "hrm/announcements/new", element: guarded(navGate("/hrm/announcements"), <AnnouncementFormPage />) },
+          { path: "hrm/chat", element: guarded(navGate("/hrm/chat"), <ChatPage />) },
 
           { path: "crm/customers", element: guarded(navGate("/crm/customers"), <CustomersPage />) },
           { path: "crm/customers/new", element: guarded(navGate("/crm/customers"), <CustomerFormPage />) },

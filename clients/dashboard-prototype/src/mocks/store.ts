@@ -385,6 +385,11 @@ export function reviseQuote(projectId: string, quoteId: string) {
 }
 
 // The work starting on site and the invoice are other modules' doings: the project follows their events.
+/** An enquiry that became a job: a project of its customer, waiting for the plans and the bill of quantities. */
+on("enquiry.won", ({ title, customer }) => {
+  createProject({ name: title, customer, address: customer.address });
+});
+
 on("site.started", ({ projectId }) => {
   const project = projectOf(db, projectId);
   if (project?.status === "accepted") patchProject(projectId, (p) => ({ ...p, status: "building" }));

@@ -35,5 +35,10 @@
   "form.assets": "Vehicles and tools",
   "form.save": "Save the step",
   "form.saved": "The step is saved.",
-  "form.deleted": "The step is deleted."
+  "form.deleted": "The step is deleted.",
+  "drag.hint": "Drag a bar to move its start. The end follows the phases of the work, so it cannot be dragged.",
+  "drag.moved": "{{name}}: starts {{start}}, ends {{end}}.",
+  "drag.undo": "Undo",
+  "drag.siteLabel": "Site {{name}}, {{start}} – {{end}}. The left and right arrows move the start by one day, with Shift by a week.",
+  "drag.stepLabel": "Phase {{name}}, from {{start}} to {{end}}. The left and right arrows move the phase by one day, with Shift by a week."
 }

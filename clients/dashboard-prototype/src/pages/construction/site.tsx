@@ -8,8 +8,12 @@ import { Fact } from "@/components/form-kit";
 import { SiteStatusBadge } from "@/components/site-status-badge";
 import { useFormat } from "@/hooks/use-format";
 import { useAssets } from "@/mocks/assets";
-import { SITE_STATUSES, setSiteStatus, useConstruction } from "@/mocks/construction";
-import { hoursOfSite, useHrm } from "@/mocks/hrm";
+import { StatTile } from "@/components/charts";
+import { ChatPanel } from "@/components/chat-panel";
+import { FilesPanel } from "@/components/files-panel";
+import { channelKey, type Author } from "@/mocks/chat";
+import { SITE_STATUSES, setSiteStatus, siteBalance, useConstruction } from "@/mocks/construction";
+import { ME, hoursOfSite, useHrm } from "@/mocks/hrm";
 import { useSchedule } from "@/mocks/schedule";
 import { daysBetween, today } from "@/mocks/util";
 import { NotFoundPage } from "@/pages/not-found";
@@ -35,15 +39,19 @@ const linkClass = "inline-flex min-h-[var(--control-h)] items-center gap-1.5 tex
 // people on site and the hours are HRM's; the steps are Schedule's; the tools are Assets'), found by the site's id.
 export function SitePage() {
   const { t } = useTranslation("construction");
-  const { date, number } = useFormat();
+  const { date, number, money } = useFormat();
   const { siteId } = useParams();
-  const { sites, diary, deliveries, defects } = useConstruction();
+  const construction = useConstruction();
+  const { sites, diary, deliveries, defects } = construction;
   const hrm = useHrm();
   const { steps } = useSchedule();
   const { assets } = useAssets();
   const site = sites.find((s) => s.id === siteId);
   if (!site) return <NotFoundPage />;
 
+  const me = hrm.workers.find((w) => w.id === ME);
+  const meAuthor: Author = { id: ME, name: me?.name ?? "" };
+  const balance = siteBalance(construction, site);
   const total = Math.max(1, daysBetween(site.startOn, site.endOn));
   const elapsed = Math.min(total, Math.max(0, daysBetween(site.startOn, today())));
   const percent = Math.round((elapsed / total) * 100);
@@ -126,6 +134,22 @@ export function SitePage() {
           </Link>
         </p>
       )}
+
+      <section aria-labelledby="b-money" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="b-money" className="font-display text-xl font-semibold">
+            {t("sites.block.money")}
+          </h2>
+          <Link to={`/finance/cashflow?site=${site.projectId ?? site.id}`} className={linkClass}>
+            {t("sites.block.moneyDetails")}
+          </Link>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <StatTile label={t("sites.money.income")} value={money(balance.incomeTotal)} hint={t("sites.money.incomeHint")} tone="good" />
+          <StatTile label={t("sites.money.expense")} value={money(balance.expenseTotal)} hint={t("sites.money.expenseHint")} tone="bad" />
+          <StatTile label={t("sites.money.result")} value={`${balance.result > 0 ? "+" : ""}${money(balance.result)}`} hint={balance.result >= 0 ? t("sites.money.good") : t("sites.money.bad")} tone={balance.result >= 0 ? "good" : "warn"} />
+        </div>
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Block
@@ -241,6 +265,31 @@ export function SitePage() {
           </Link>
         </Block>
       </div>
+
+      <FilesPanel level="site" refId={site.id} refLabel={site.name} kinds={["plan", "photo", "other"]} who={me?.name ?? ""} />
+      <FilesPanel level="project" refId={site.projectId ?? site.id} refLabel={site.name} kinds={["contract", "other", "photo"]} who={me?.name ?? ""} />
+
+      <section aria-labelledby="b-chat" className="space-y-3">
+        <h2 id="b-chat" className="font-display text-xl font-semibold">
+          {t("sites.block.chat")}
+        </h2>
+        <div className="grid gap-4 xl:grid-cols-2">
+          <div className="space-y-1">
+            <h3 className="text-base font-medium">{t("sites.chat.crew")}</h3>
+            <ChatPanel channel={channelKey("site", site.id)} me={meAuthor} others={[]} title={t("sites.chat.crew")} />
+          </div>
+          {site.customer && (
+            <div className="space-y-1">
+              <h3 className="text-base font-medium">{t("sites.chat.investor", { name: site.customer.name })}</h3>
+              <ChatPanel channel={channelKey("investor", site.id)} me={meAuthor} others={[{ id: site.customer.id, name: site.customer.name }]} title={t("sites.chat.investor", { name: site.customer.name })} />
+            </div>
+          )}
+          <div className="space-y-1">
+            <h3 className="text-base font-medium">{t("sites.chat.architect")}</h3>
+            <ChatPanel channel={channelKey("architect", site.id)} me={meAuthor} others={[{ id: "x-architect", name: t("sites.chat.architectName") }]} title={t("sites.chat.architect")} />
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
