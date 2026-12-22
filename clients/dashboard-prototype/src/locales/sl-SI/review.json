@@ -36,5 +36,6 @@
   "gate.blocked_other": "Pred ustvarjanjem ponudbe morate pregledati še {{count}} postavk.",
   "gate.ready": "Vse postavke so pregledane. Ponudbo lahko ustvarite.",
   "gate.create": "Ustvari ponudbo",
-  "gate.next": "Naslednja postavka za pregled"
+  "gate.next": "Naslednja postavka za pregled",
+  "gate.created": "Ponudba je pripravljena. Dopolnite jo in jo pošljite."
 }

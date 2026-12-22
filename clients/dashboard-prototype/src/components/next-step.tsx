@@ -1,20 +1,25 @@
 import { useTranslation } from "react-i18next";
-import { CalendarCheck, CircleCheck, Hourglass, Receipt, ScanSearch, Send, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CircleCheck, FilePlus2, Hourglass, PencilLine, Receipt, ScanSearch, Send, type LucideIcon } from "lucide-react";
 import { cn } from "@trislabcompany/framework-ui";
-import type { Project } from "@/mocks/projects";
+import { linesToCheck, nextStepOf, type Project } from "@/mocks/store";
 
 // What the firm does next on a project, in one sentence. A project that waits on a look at the read lines gets the
 // highlighter: it is the one thing in the list that asks the person to act now.
 export function NextStep({ project, className }: { project: Project; className?: string }) {
   const { t } = useTranslation("projects");
   const client = project.client;
+  const next = nextStepOf(project);
 
   let Icon: LucideIcon;
   let text: string;
-  switch (project.next) {
+  switch (next) {
+    case "files":
+      Icon = FilePlus2;
+      text = t("next.files");
+      break;
     case "review":
       Icon = ScanSearch;
-      text = t("next.review", { count: project.linesToCheck });
+      text = t("next.review", { count: linesToCheck(project) });
       break;
     case "send":
       Icon = Send;
@@ -23,6 +28,10 @@ export function NextStep({ project, className }: { project: Project; className?:
     case "waiting":
       Icon = Hourglass;
       text = t("next.waiting", { client });
+      break;
+    case "revise":
+      Icon = PencilLine;
+      text = t("next.revise", { client });
       break;
     case "start":
       Icon = CalendarCheck;
@@ -38,11 +47,12 @@ export function NextStep({ project, className }: { project: Project; className?:
       break;
   }
 
+  const asks = next === "review" && linesToCheck(project) > 0;
   return (
     <span
       className={cn(
         "inline-flex items-start gap-2 rounded-sm py-0.5 pr-2 text-base",
-        project.next === "review" ? "mark-stroke pl-3 font-medium text-foreground" : "text-muted-foreground",
+        asks ? "mark-stroke pl-3 font-medium text-foreground" : "text-muted-foreground",
         className,
       )}
     >

@@ -18,7 +18,8 @@
     "erasableSyntaxOnly": true,
     "noEmit": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*", "../dashboard/src/*"],
+      "*": ["./node_modules/@types/*", "./node_modules/*"]
     },
     "types": ["vite/client"]
   },

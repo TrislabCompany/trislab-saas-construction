@@ -1,19 +1,10 @@
 {
-  "skipToContent": "Skip to main content",
-  "brand.name": "Construction",
-  "prototype.banner": "Prototype with example data. Nothing you do here is saved.",
-  "nav.label": "Main",
   "nav.projects": "Projects",
   "nav.priceList": "Price list",
   "nav.hours": "Hours",
   "nav.diary": "Diary",
-  "nav.settings": "Settings",
-  "language": "Language",
-  "theme.toDark": "Switch to dark mode",
-  "theme.toLight": "Switch to light mode",
-  "notDrawn.title": "This screen is drawn in the next round",
-  "notDrawn.hint": "The projects list, the project and the check of a bill of quantities are drawn first.",
-  "notDrawn.back": "Back to projects",
+  "action.cancel": "Cancel",
+  "number.invalid": "Enter a number, for example 7,5.",
   "notFound.title": "This page does not exist",
   "notFound.back": "Back to projects"
 }

@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { ArrowLeft, FileText, ScanSearch } from "lucide-react";
 import { Button, cn } from "@trislabcompany/framework-ui";
-import { ReviewLine, type Decision } from "@/components/review-line";
+import { ReviewLine } from "@/components/review-line";
 import { useFormat } from "@/hooks/use-format";
-import { projectById } from "@/mocks/projects";
-import { REVIEW_LINES, REVIEW_PAGES } from "@/mocks/review";
+import { REVIEW_PAGES } from "@/mocks/review";
+import { createQuote, decideLine, lineUnitPrice, linesToCheck, projectOf, useDb } from "@/mocks/store";
 import { NotFoundPage } from "@/pages/not-found";
 
 // Check the lines the product read from the investor's bill of quantities. The quote cannot be created while a line
@@ -15,31 +16,36 @@ export function ReviewPage() {
   const { t } = useTranslation("review");
   const { money } = useFormat();
   const { projectId } = useParams();
-  const project = projectById(projectId);
+  const navigate = useNavigate();
+  const project = projectOf(useDb(), projectId);
+  const lines = project?.reviewLines ?? [];
 
-  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
-  const [selectedId, setSelectedId] = useState(
-    () => (REVIEW_LINES.find((line) => line.status !== "matched") ?? REVIEW_LINES[0]).id,
-  );
+  const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
+  // True once the quote is made: the lines are gone then, and the redirect below must not beat the move to the quote.
+  const [leaving, setLeaving] = useState(false);
 
-  if (!project || project.next !== "review") return <NotFoundPage />;
+  if (!project) return <NotFoundPage />;
+  // Nothing to check (any more): the quote has been made, or no bill of quantities has been added yet.
+  if (!project.reviewLines && !leaving) return <Navigate to={`/projects/${project.id}`} replace />;
 
-  const unresolved = REVIEW_LINES.filter((line) => line.status !== "matched" && !decisions[line.id]);
+  const unresolved = linesToCheck(project);
+  const priced = lines.filter((line) => lineUnitPrice(project, line) !== undefined);
+  const total = priced.reduce((sum, line) => sum + line.quantity * (lineUnitPrice(project, line) ?? 0), 0);
 
-  const priceOf = (id: string) => {
-    const line = REVIEW_LINES.find((candidate) => candidate.id === id);
-    if (!line) return undefined;
-    return decisions[id]?.unitPrice ?? (line.status === "matched" ? line.match?.unitPrice : undefined);
-  };
-  const priced = REVIEW_LINES.filter((line) => priceOf(line.id) !== undefined);
-  const total = priced.reduce((sum, line) => sum + line.quantity * (priceOf(line.id) ?? 0), 0);
+  const firstToCheck = lines.find((line) => line.status !== "matched" && !project.decisions[line.id]);
+  const selected = lines.find((line) => line.id === (selectedId ?? firstToCheck?.id ?? lines[0]?.id)) ?? lines[0];
+  const pageLines = lines.filter((line) => line.page === selected?.page);
 
-  const selected = REVIEW_LINES.find((line) => line.id === selectedId) ?? REVIEW_LINES[0];
-  const pageLines = REVIEW_LINES.filter((line) => line.page === selected.page);
-
-  const decide = (id: string, decision: Decision) => setDecisions((current) => ({ ...current, [id]: decision }));
   // Focus, not only scroll: a keyboard user lands on the line.
   const goToNext = () => document.querySelector<HTMLElement>("[data-needs-look] button")?.focus();
+
+  const create = () => {
+    if (createQuote(project.id)) {
+      setLeaving(true);
+      toast.success(t("gate.created"));
+      void navigate(`/projects/${project.id}/quote`);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -64,12 +70,12 @@ export function ReviewPage() {
           <div aria-hidden="true" className="space-y-3 rounded-sm border border-border-strong bg-card p-5 shadow-sm">
             <p className="flex items-center gap-2 border-b border-border pb-2 text-sm text-muted-foreground">
               <FileText className="size-4" />
-              {t("document.page", { page: selected.page, pages: REVIEW_PAGES })}
+              {t("document.page", { page: selected?.page ?? 1, pages: REVIEW_PAGES })}
             </p>
             {pageLines.map((line) => (
               <p
                 key={line.id}
-                className={cn("rounded-sm px-2 py-1 text-sm leading-snug", line.id === selected.id && "mark-stroke font-medium")}
+                className={cn("rounded-sm px-2 py-1 text-sm leading-snug", line.id === selected?.id && "mark-stroke font-medium")}
               >
                 <span className="mr-2 font-semibold tabular-nums">{line.number}</span>
                 {line.description}
@@ -85,40 +91,40 @@ export function ReviewPage() {
               {t("lines.title")}
             </h2>
             <p className="text-base text-muted-foreground" aria-live="polite">
-              {t("lines.summary", { matched: REVIEW_LINES.length - unresolved.length, check: unresolved.length })}
+              {t("lines.summary", { matched: lines.length - unresolved, check: unresolved })}
             </p>
           </div>
 
           <ul className="border-t border-border">
-            {REVIEW_LINES.map((line) => (
+            {lines.map((line) => (
               <ReviewLine
                 key={line.id}
                 line={line}
-                decision={decisions[line.id]}
-                selected={line.id === selected.id}
+                decision={project.decisions[line.id]}
+                selected={line.id === selected?.id}
                 onSelect={setSelectedId}
-                onDecide={decide}
+                onDecide={(id, decision) => decideLine(project.id, id, decision)}
               />
             ))}
           </ul>
 
           {/* The gate: what the quote comes to, why it cannot be created yet, and the way to the next line. */}
-          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 border-foreground bg-background py-3 lg:bottom-0">
+          <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 border-foreground bg-background py-3">
             <div className="min-w-0 flex-1 basis-64">
               <p id="gate-message" className="text-base font-medium" aria-live="polite">
-                {unresolved.length > 0 ? t("gate.blocked", { count: unresolved.length }) : t("gate.ready")}
+                {unresolved > 0 ? t("gate.blocked", { count: unresolved }) : t("gate.ready")}
               </p>
-              <p className="text-sm text-muted-foreground">{t("total.priced", { count: priced.length, all: REVIEW_LINES.length })}</p>
+              <p className="text-sm text-muted-foreground">{t("total.priced", { count: priced.length, all: lines.length })}</p>
             </div>
             <p className="font-display text-2xl font-semibold tabular-nums">
               <span className="mr-2 text-sm font-medium text-muted-foreground">{t("total.label")}</span>
               {money(total)}
             </p>
             <div className="flex gap-3">
-              <Button size="lg" className="min-h-11" disabled={unresolved.length > 0} aria-describedby="gate-message">
+              <Button size="lg" className="min-h-11" disabled={unresolved > 0} aria-describedby="gate-message" onClick={create}>
                 {t("gate.create")}
               </Button>
-              {unresolved.length > 0 && (
+              {unresolved > 0 && (
                 <Button size="lg" variant="outline" className="min-h-11" onClick={goToNext}>
                   <ScanSearch aria-hidden="true" />
                   {t("gate.next")}

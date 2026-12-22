@@ -1,0 +1,18 @@
+{
+  "description": "Choose which events reach you, in the app and by e-mail.",
+  "channel.app": "In the app",
+  "channel.email": "By e-mail",
+  "event.reviewReady.title": "A bill of quantities is checked",
+  "event.reviewReady.hint": "When the lines read from a file are ready for you to look at.",
+  "event.quoteAnswered.title": "A client answers a quote",
+  "event.quoteAnswered.hint": "When a client accepts or declines a quote you sent.",
+  "event.priceListChanged.title": "Prices in your list change",
+  "event.priceListChanged.hint": "When a price you use moves since last month.",
+  "event.hoursReminder.title": "Hours are missing",
+  "event.hoursReminder.hint": "A reminder on Friday when a day of the week has no hours.",
+  "saved": "Your choice is saved.",
+  "test.title": "Try it",
+  "test.description": "Sends a notification to your inbox, so you see how one looks.",
+  "test.button": "Send a test notification",
+  "test.sent": "A test notification is in your inbox."
+}

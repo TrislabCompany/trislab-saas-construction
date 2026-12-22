@@ -1,0 +1,23 @@
+{
+  "title": "Ure",
+  "description": "Vaše delovne ure, teden za tednom.",
+  "week.previous": "Prejšnji teden",
+  "week.next": "Naslednji teden",
+  "week.current": "Ta teden",
+  "status.open": "Odprt",
+  "status.submitted": "Oddan",
+  "total": "{{hours}} h ta teden",
+  "rowTotal": "{{hours}} h",
+  "cell": "Ure na projektu {{project}}, {{day}}",
+  "empty.title": "Ta teden ni ur",
+  "empty.hint": "Dodajte projekt, da začnete beležiti.",
+  "add.label": "Dodaj projekt v ta teden",
+  "add.placeholder": "Izberite projekt",
+  "add.button": "Dodaj projekt",
+  "copy": "Kopiraj prejšnji teden",
+  "reopen": "Znova odpri teden",
+  "submit": "Oddaj teden",
+  "toast.copied": "Ure prejšnjega tedna so kopirane.",
+  "toast.reopened": "Teden je spet odprt.",
+  "toast.submitted": "Teden je oddan: {{hours}} h."
+}

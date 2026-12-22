@@ -34,5 +34,6 @@
   "gate.blocked_other": "{{count}} lines need a look before you can create the quote.",
   "gate.ready": "Every line is checked. The quote can be created.",
   "gate.create": "Create the quote",
-  "gate.next": "Next line to check"
+  "gate.next": "Next line to check",
+  "gate.created": "The quote is made. Complete it and send it."
 }

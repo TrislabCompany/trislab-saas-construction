@@ -1,15 +1,38 @@
-import { createFrameworkI18n, namespacesFromGlob, type Catalog } from "@trislabcompany/framework-ui";
+import { createFrameworkI18n, namespacesFromGlob, SUPPORTED_LANGUAGES, type Catalog, type CatalogLoader } from "@trislabcompany/framework-ui";
+import { identityTranslations } from "@trislabcompany/module-identity";
+import { partiesTranslations } from "@trislabcompany/module-parties";
+import dashboardCommon from "../../dashboard/src/locales/en-US/common.json";
+import enAuth from "../../dashboard/src/locales/en-US/auth.json";
+import enNotifications from "../../dashboard/src/locales/en-US/notifications.json";
 import enCommon from "@/locales/en-US/common.json";
 
-// The same set-up as clients/dashboard: en-US the terminal fallback, one lazy chunk per namespace and language, the
-// choice kept in localStorage, the document's `lang` kept in step. No translation overrides: a prototype has no API.
+// The same set-up as clients/dashboard, whose catalogs it reads in place: its texts are the dashboard's own, and what
+// the prototype draws adds its own keys on top. A key both have takes the prototype's text, so a changed word of the
+// shell (docs/prototypes.md) is one line in this folder's common.json.
+export const SUPPORTED = SUPPORTED_LANGUAGES;
+
 const eagerCatalogs = {
-  common: enCommon,
+  common: { ...dashboardCommon, ...enCommon },
+  auth: enAuth,
+  notifications: enNotifications,
 } satisfies Record<string, Catalog>;
 
 const lazyCatalogs = {
+  // The dashboard's namespaces its settings and shell use.
+  settings: () => import("../../dashboard/src/locales/en-US/settings.json"),
+  files: () => import("../../dashboard/src/locales/en-US/files.json"),
+  commandPalette: () => import("../../dashboard/src/locales/en-US/commandPalette.json"),
+  subscription: () => import("../../dashboard/src/locales/en-US/subscription.json"),
+  ...identityTranslations["en-US"],
+  ...partiesTranslations["en-US"],
+  // What the prototype draws.
   projects: () => import("@/locales/en-US/projects.json"),
   review: () => import("@/locales/en-US/review.json"),
+  quote: () => import("@/locales/en-US/quote.json"),
+  prices: () => import("@/locales/en-US/prices.json"),
+  hours: () => import("@/locales/en-US/hours.json"),
+  diary: () => import("@/locales/en-US/diary.json"),
+  prefs: () => import("@/locales/en-US/prefs.json"),
 } satisfies Record<string, () => Promise<{ default: Catalog }>>;
 
 export type LazyNamespace = keyof typeof lazyCatalogs;
@@ -19,12 +42,30 @@ export type Catalogs = typeof eagerCatalogs & {
   [K in LazyNamespace]: Awaited<ReturnType<(typeof lazyCatalogs)[K]>>["default"];
 };
 
+/** The dashboard's Slovenian catalog of a namespace and the prototype's, as one: the prototype's text wins. */
+function merged(base: CatalogLoader | undefined, over: CatalogLoader): CatalogLoader {
+  if (!base) return over;
+  return async () => {
+    const [a, b] = await Promise.all([base(), over()]);
+    return { default: { ...a.default, ...b.default } };
+  };
+}
+
+const dashboardSl = namespacesFromGlob(import.meta.glob("../../dashboard/src/locales/sl-SI/*.json"));
+const ownSl = namespacesFromGlob(import.meta.glob("./locales/sl-SI/*.json"));
+const slovenian: Record<string, CatalogLoader> = { ...dashboardSl, ...ownSl };
+for (const name of Object.keys(ownSl)) slovenian[name] = merged(dashboardSl[name], ownSl[name]!);
+
 const framework = createFrameworkI18n<LazyNamespace>({
   storageKey: "tl.dashboard-prototype",
   eager: eagerCatalogs,
   lazy: lazyCatalogs,
   languages: {
-    "sl-SI": { ...namespacesFromGlob(import.meta.glob("./locales/sl-SI/*.json")) },
+    "sl-SI": {
+      ...slovenian,
+      ...identityTranslations["sl-SI"],
+      ...partiesTranslations["sl-SI"],
+    },
   },
   onMissingKey: (key) => {
     if (import.meta.env.DEV) {
@@ -33,6 +74,7 @@ const framework = createFrameworkI18n<LazyNamespace>({
   },
 });
 
+export const NAMESPACES = framework.namespaces;
 export const { loadNamespaces, changeLanguage } = framework;
 export const initI18n = (deploymentDefault: string) => framework.init(deploymentDefault);
 

@@ -1,0 +1,23 @@
+{
+  "title": "Hours",
+  "description": "Your working hours, a week at a time.",
+  "week.previous": "Previous week",
+  "week.next": "Next week",
+  "week.current": "This week",
+  "status.open": "Open",
+  "status.submitted": "Handed in",
+  "total": "{{hours}} h this week",
+  "rowTotal": "{{hours}} h",
+  "cell": "Hours on {{project}}, {{day}}",
+  "empty.title": "No hours this week",
+  "empty.hint": "Add a project to start recording.",
+  "add.label": "Add a project to this week",
+  "add.placeholder": "Choose a project",
+  "add.button": "Add project",
+  "copy": "Copy last week",
+  "reopen": "Open the week again",
+  "submit": "Hand in the week",
+  "toast.copied": "Last week's hours are copied.",
+  "toast.reopened": "The week is open again.",
+  "toast.submitted": "The week is handed in: {{hours}} h."
+}

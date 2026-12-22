@@ -1,12 +1,18 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { RouterProvider } from "react-router-dom";
+import { App } from "@/App";
+import { env, loadRuntimeConfig } from "@/env";
 import { initI18n } from "@/i18n";
-import { router } from "@/routes";
+import { installMockApi } from "@/prototype/mock-api";
+import "@/lib/client-errors";
 import "@/styles/globals.css";
 
-// The language is ready before React mounts, so the first paint is in it. A prototype has no deployment default: English.
-await initI18n("en-US");
+// The dashboard's own entry, with one addition: the browser answers the calls the dashboard makes to its API
+// (src/prototype/mock-api.ts), so the real shell, settings and notifications run with no backend.
+installMockApi();
+
+await loadRuntimeConfig();
+await initI18n(env.defaultLanguage);
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
@@ -15,6 +21,6 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <App />
   </StrictMode>,
 );
