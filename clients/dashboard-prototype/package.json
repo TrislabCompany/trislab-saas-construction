@@ -5,13 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b tsconfig.app.json tsconfig.node.json tsconfig.tests.json && vite build",
     "preview": "vite preview",
     "e2e:serve": "vite build --outDir node_modules/.e2e-dist --emptyOutDir && vite preview --outDir node_modules/.e2e-dist --strictPort",
     "lint": "eslint . --max-warnings 0",
     "check:colors": "framework-ui-check-colors src",
     "check:i18n": "framework-ui-check-i18n src/locales --eager common",
-    "test:e2e": "playwright test --tsconfig tsconfig.tests.json"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
