@@ -73,6 +73,7 @@ export function CalendarPage() {
           <p className="text-base text-muted-foreground tabular-nums">{t("calendar.workDays", { count: workDays })}</p>
         </div>
 
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
         <div className="overflow-x-auto rounded-lg border border-border-strong bg-card" role="region" aria-label={t("calendar.title")} tabIndex={0}>
           <table className="w-full min-w-[40rem] table-fixed border-collapse text-left">
             <caption className="sr-only">{t("calendar.title")}</caption>
