@@ -33,7 +33,7 @@ const linkClass =
 
 export function ProjectPage() {
   const { t } = useTranslation("projects");
-  const { money, number, date } = useFormat();
+  const { price: money, number, date } = useFormat();
   const { projectId } = useParams();
   const navigate = useNavigate();
   const db = useDb();

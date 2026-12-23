@@ -15,7 +15,7 @@ const FILTERS: Filter[] = ["all", "quoting", "sent", "declined", "accepted", "bu
 
 export function ProjectsPage() {
   const { t } = useTranslation("projects");
-  const { money } = useFormat();
+  const { price: money } = useFormat();
   const { projects } = useDb();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");

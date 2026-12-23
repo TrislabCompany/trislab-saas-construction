@@ -2,15 +2,9 @@
 // administrator invites a person, gives them a role or a group, and that person signs in with exactly those permissions.
 // Users, roles and groups are the shapes of the Identity module (module-identity's pages read them through mock-api.ts).
 // Example data: invented names, the one demo password is public by design.
-import {
-  ADMIN_PERMISSIONS,
-  ALL_PERMISSIONS,
-  BASIC_PERMISSIONS,
-  MODULE_PERMISSIONS,
-  manageOf,
-  viewOf,
-} from "@/lib/permissions";
+import { ALL_PERMISSIONS, LEAVES, QUOTE_PRICE_READ, permissionName, withDerived } from "@/lib/permissions";
 import { WORKER_KEY } from "@/mocks/util";
+import { record, setAuditActor } from "@/prototype/audit";
 
 /** The password of every demo account (the sign-in page lists the accounts, so nobody types it). */
 export const DEMO_PASSWORD = "Gradnja2026!";
@@ -50,7 +44,7 @@ export type Group = {
 
 type State = { accounts: Account[]; roles: Role[]; groups: Group[]; currentId: string };
 
-const KEY = "tl.prototype.access.v1";
+const KEY = "tl.prototype.access.v2";
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 const account = (id: string, firstName: string, lastName: string, workerId: string | null, phone: string, job: string, roleIds: string[] = []): Account => {
@@ -78,39 +72,64 @@ const R_LEAD = "r-vodja";
 const R_OFFICE = "r-pisarna";
 const R_WORKER = "r-delavec";
 
+// A role is a list of permissions of the fixed tree (src/lib/permissions.ts). These helpers read like the sentence:
+// `write("hrm", "hours", "leave")` is read and write of those two features, `read("crm", "*")` read of the whole module.
+const features = (module: string, which: string[]) => [...new Set(LEAVES.filter((l) => l.module === module && (which[0] === "*" || which.includes(l.feature))).map((l) => l.feature))];
+const read = (module: string, ...which: string[]) =>
+  features(module, which).flatMap((f) => LEAVES.filter((l) => l.module === module && l.feature === f && l.kind === "read" && l.component === undefined).map((l) => l.name));
+const write = (module: string, ...which: string[]) =>
+  features(module, which).flatMap((f) => LEAVES.filter((l) => l.module === module && l.feature === f && l.component === undefined).map((l) => l.name));
+
 const seedRoles = (): Role[] => [
   {
     id: R_OWNER,
     name: "Lastnik",
-    description: "Vse: vsi moduli, njihove nastavitve ter uporabniki, skupine in pravice podjetja.",
-    permissions: [...MODULE_PERMISSIONS, ...ADMIN_PERMISSIONS],
+    description: "Vse: vsi moduli, njihove nastavitve, cene ponudb ter poslovanje podjetja (uporabniki, pravice, dnevnik dogodkov, varstvo podatkov).",
+    permissions: LEAVES.map((l) => l.name),
     isSystem: true,
   },
   {
     id: R_LEAD,
     name: "Vodja gradbišč",
-    description: "Gradbišča, terminski plan, sredstva in kadri; stranke in ponudbe le za branje.",
+    description: "Gradbišča, terminski plan in sredstva; ponudbe brez cen; kadri in stranke le za branje.",
     permissions: [
-      ...(["construction", "schedule"] as const).flatMap((m) => [viewOf(m), manageOf(m)]),
-      ...(["assets", "hrm", "crm", "quotes"] as const).map(viewOf),
-    ],
+      ...write("construction", "*"),
+      ...write("schedule", "*"),
+      ...write("assets", "*"),
+      ...write("quotes", "projects"),
+      ...read("quotes", "prices"),
+      ...read("crm", "customers", "enquiries"),
+      ...read("hrm", "employees", "subcontractors", "students", "timesheets", "leave"),
+      ...write("hrm", "hours", "forms", "chat"),
+      ...read("hrm", "announcements"),
+    ].filter((p) => p !== QUOTE_PRICE_READ && p !== permissionName("quotes", "projects", "write", "price")),
     isSystem: false,
   },
   {
     id: R_OFFICE,
     name: "Pisarna in računovodstvo",
-    description: "Stranke, ponudbe in finance (z nastavitvami); kadri in gradbišča le za branje.",
+    description: "Stranke, finance in plače (z nastavitvami); gradbišča in kadri le za branje.",
     permissions: [
-      ...(["crm", "finance"] as const).flatMap((m) => [viewOf(m), manageOf(m)]),
-      ...(["quotes", "hrm", "construction"] as const).map(viewOf),
+      ...write("crm", "*"),
+      ...write("finance", "*"),
+      ...read("hrm", "employees", "timesheets", "leave", "payroll", "announcements"),
+      ...write("hrm", "hours", "chat"),
+      ...read("construction", "sites", "diary", "deliveries", "measurements"),
     ],
     isSystem: false,
   },
   {
     id: R_WORKER,
     name: "Delavec",
-    description: "Gradbišče, terminski plan, sredstva in kadri (svoje ure, dopust in naloge); brez financ in strank.",
-    permissions: (["construction", "schedule", "hrm", "assets"] as const).map(viewOf),
+    description: "Gradbišče, terminski plan in sredstva za branje; svoje ure, dopust, obrazci in klepet. Brez financ, strank in ponudb.",
+    permissions: [
+      ...write("construction", "diary", "defects", "tasks"),
+      ...read("construction", "sites", "deliveries", "measurements"),
+      ...read("schedule", "planner", "calendar"),
+      ...read("assets", "fleet", "tools"),
+      ...write("hrm", "hours", "leave", "forms", "chat"),
+      ...read("hrm", "announcements"),
+    ],
     isSystem: false,
   },
 ];
@@ -168,6 +187,13 @@ export const groupById = (id: string) => state.groups.find((g) => g.id === id);
 export const currentAccount = () => accountById(state.currentId) ?? state.accounts[0]!;
 export const fullName = (a: Pick<Account, "firstName" | "lastName">) => `${a.firstName} ${a.lastName}`.trim();
 
+// The event log names the signed-in person as the actor of every line it writes.
+setAuditActor(() => {
+  const a = currentAccount();
+  return { id: a.id, name: fullName(a) };
+});
+const BUSINESS = "business";
+
 /** Every role a person has: the ones given to them and the ones of the groups they are in. */
 const rolesIn = (st: State, id: string): Role[] => {
   const a = st.accounts.find((x) => x.id === id);
@@ -177,9 +203,9 @@ const rolesIn = (st: State, id: string): Role[] => {
   return st.roles.filter((r) => ids.has(r.id));
 };
 const permissionsIn = (st: State, id: string): string[] => {
-  const all = new Set<string>(BASIC_PERMISSIONS);
-  for (const r of rolesIn(st, id)) for (const p of r.permissions) all.add(p);
-  return [...all];
+  const given = new Set<string>();
+  for (const r of rolesIn(st, id)) for (const p of r.permissions) given.add(p);
+  return withDerived([...given]);
 };
 
 export const effectiveRoles = (id: string): Role[] => rolesIn(state, id);
@@ -207,11 +233,22 @@ export function checkCredentials(email: string, password: string): Credentials {
 export function signInAs(id: string): { personChanged: boolean } {
   const before = state.currentId;
   change({ currentId: id });
+  const who = accountById(id);
+  if (who) record({ action: "signIn", actor: { id: who.id, name: fullName(who) } });
   return { personChanged: before !== id };
 }
 
+/** The person signs out: one line in the event log (the page then shows the sign-in again). */
+export function signedOut() {
+  record({ action: "signOut" });
+}
+
 export function updateAccount(id: string, patch: Partial<Account>) {
+  const before = accountById(id);
   change({ accounts: state.accounts.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
+  if (before && patch.isActive !== undefined && patch.isActive !== before.isActive) {
+    record({ action: patch.isActive ? "userActivated" : "userDeactivated", module: BUSINESS, feature: "users", target: fullName(before), personal: true });
+  }
 }
 
 const slug = (text: string) =>
@@ -252,10 +289,13 @@ export function inviteAccount(input: { email: string; firstName?: string; lastNa
     // A new member joins the default groups, as the framework does.
     groups: state.groups.map((g) => (g.isDefault ? { ...g, memberIds: [...g.memberIds, id] } : g)),
   });
+  record({ action: "userInvited", module: BUSINESS, feature: "users", target: fullName(created) || email, personal: true });
   return created;
 }
 
 export function removeAccount(id: string) {
+  const gone = accountById(id);
+  if (gone) record({ action: "userRemoved", module: BUSINESS, feature: "users", target: fullName(gone), personal: true });
   change({
     accounts: state.accounts.filter((a) => a.id !== id),
     groups: state.groups.map((g) => ({ ...g, memberIds: g.memberIds.filter((m) => m !== id) })),
@@ -263,7 +303,9 @@ export function removeAccount(id: string) {
 }
 
 export function setAccountRoles(id: string, roleIds: string[]) {
+  const who = accountById(id);
   updateAccount(id, { roleIds });
+  if (who) record({ action: "userRolesChanged", module: BUSINESS, feature: "users", target: fullName(who), personal: true });
 }
 
 export function saveRole(input: { id?: string; name: string; description?: string }): Role {
@@ -271,19 +313,25 @@ export function saveRole(input: { id?: string; name: string; description?: strin
   if (existing) {
     const next = { ...existing, name: input.name, description: input.description ?? existing.description };
     change({ roles: state.roles.map((r) => (r.id === existing.id ? next : r)) });
+    record({ action: "roleChanged", module: BUSINESS, feature: "roles", target: next.name });
     return next;
   }
   const created: Role = { id: `r-${slug(input.name) || "nova"}-${state.roles.length + 1}`, name: input.name, description: input.description ?? "", permissions: [], isSystem: false };
   change({ roles: [...state.roles, created] });
+  record({ action: "roleCreated", module: BUSINESS, feature: "roles", target: created.name });
   return created;
 }
 
 export function setRolePermissions(id: string, permissions: string[]) {
   const known = new Set(ALL_PERMISSIONS);
+  const role = roleById(id);
   change({ roles: state.roles.map((r) => (r.id === id ? { ...r, permissions: permissions.filter((p) => known.has(p)) } : r)) });
+  if (role) record({ action: "rolePermissionsChanged", module: BUSINESS, feature: "roles", target: role.name });
 }
 
 export function removeRole(id: string) {
+  const role = roleById(id);
+  if (role) record({ action: "roleRemoved", module: BUSINESS, feature: "roles", target: role.name });
   change({
     roles: state.roles.filter((r) => r.id !== id),
     accounts: state.accounts.map((a) => ({ ...a, roleIds: a.roleIds.filter((r) => r !== id) })),
@@ -296,6 +344,7 @@ export function saveGroup(id: string | null, input: { name: string; description?
   if (existing) {
     const next: Group = { ...existing, name: input.name, description: input.description ?? existing.description, isDefault: input.isDefault ?? existing.isDefault, roleIds: input.roleIds ?? existing.roleIds };
     change({ groups: state.groups.map((g) => (g.id === existing.id ? next : g)) });
+    record({ action: "groupChanged", module: BUSINESS, feature: "groups", target: next.name });
     return next;
   }
   const created: Group = {
@@ -309,15 +358,20 @@ export function saveGroup(id: string | null, input: { name: string; description?
     createdAt: new Date().toISOString(),
   };
   change({ groups: [...state.groups, created] });
+  record({ action: "groupCreated", module: BUSINESS, feature: "groups", target: created.name });
   return created;
 }
 
 export function removeGroup(id: string) {
+  const group = groupById(id);
+  if (group) record({ action: "groupRemoved", module: BUSINESS, feature: "groups", target: group.name });
   change({ groups: state.groups.filter((g) => g.id !== id) });
 }
 
 export function setGroupMembers(id: string, memberIds: string[]) {
+  const group = groupById(id);
   change({ groups: state.groups.map((g) => (g.id === id ? { ...g, memberIds } : g)) });
+  if (group) record({ action: "groupMembersChanged", module: BUSINESS, feature: "groups", target: group.name, personal: true });
 }
 
 // The first load writes the state and the signed-in worker, so the pages read the right "me" from the start.

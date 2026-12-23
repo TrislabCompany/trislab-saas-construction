@@ -24,28 +24,11 @@ import {
   type Account,
   type Group,
 } from "@/prototype/access";
-import { ADMIN_PERMISSIONS, ALL_PERMISSIONS, BASIC_PERMISSIONS, MODULES, type ModuleId } from "@/lib/permissions";
+import { ADMIN_PERMISSIONS, BASIC_PERMISSIONS, LEAVES, TREE } from "@/lib/permissions";
 import { idAt, json, noContent, paged, problem, sl, type Route } from "@/prototype/mock-http";
 import { queryClient } from "@/lib/query-client";
 
-const MODULE_TITLE: Record<ModuleId, { en: string; sl: string }> = {
-  crm: { en: "Customers", sl: "Stranke" },
-  quotes: { en: "Quotes", sl: "Ponudbe" },
-  construction: { en: "Construction", sl: "Gradnja" },
-  schedule: { en: "Schedule", sl: "Terminski plan" },
-  hrm: { en: "HR", sl: "Kadri" },
-  assets: { en: "Assets", sl: "Sredstva" },
-  finance: { en: "Finance", sl: "Finance" },
-};
-
 const FIXED_DESCRIPTION: Record<string, { en: string; sl: string }> = {
-  "Permissions.Users.Update": { en: "Invite people, switch accounts on and off and give roles", sl: "Vabi osebe, vklaplja in izklaplja račune ter daje vloge" },
-  "Permissions.Groups.Update": { en: "Create groups and choose who is in them", sl: "Ustvarja skupine in izbira njihove člane" },
-  "Permissions.Roles.Update": { en: "Create roles and choose their permissions", sl: "Ustvarja vloge in izbira njihove pravice" },
-  "Permissions.Sessions.ViewAll": { en: "See and end every sign-in of the company", sl: "Vidi in konča vse prijave v podjetju" },
-  "Permissions.Tenants.UpdateTheme": { en: "Change the company's name, logo and colours", sl: "Spreminja ime, logotip in barve podjetja" },
-  "Permissions.Billing.View": { en: "See the subscription and its invoices", sl: "Vidi naročnino in njene račune" },
-  "Permissions.ServiceAccounts.View": { en: "See and make API keys", sl: "Vidi in ustvarja ključe API" },
   "Permissions.Notifications.Inbox.View": { en: "Read their own notifications", sl: "Bere lastna obvestila" },
   "Permissions.Chat.Channels.View": { en: "Use chat", sl: "Uporablja klepet" },
   "Permissions.Files.Upload": { en: "Upload files", sl: "Nalaga datoteke" },
@@ -59,16 +42,22 @@ const FIXED_DESCRIPTION: Record<string, { en: string; sl: string }> = {
 function describePermission(name: string): string {
   const fixed = FIXED_DESCRIPTION[name];
   if (fixed) return sl() ? fixed.sl : fixed.en;
-  const [, resource, action] = name.split(".");
-  const module = MODULES.find((m) => m === (resource ?? "").toLowerCase());
-  if (!module) return name;
-  const title = MODULE_TITLE[module];
-  if (action === "View") return sl() ? `Odpre module ${title.sl} in vidi njegove podatke` : `Open the ${title.en} module and see its data`;
-  return sl() ? `Spreminja nastavitve modula ${title.sl}` : `Change the setup of the ${title.en} module`;
+  const leaf = LEAVES.find((l) => l.name === name);
+  if (!leaf) return name;
+  const module = TREE.find((m) => m.id === leaf.module);
+  const feature = module?.features.find((f) => f.id === leaf.feature);
+  const component = feature?.components?.find((c) => c.id === leaf.component);
+  const what = component ?? feature;
+  if (!module || !what) return name;
+  const lng = sl() ? "sl" : "en";
+  const where = `${module[lng]} › ${feature?.[lng] ?? ""}${component ? ` › ${component[lng]}` : ""}`;
+  if (leaf.kind === "read") return sl() ? `Vidi: ${where}` : `See: ${where}`;
+  return sl() ? `Spreminja: ${where}` : `Change: ${where}`;
 }
 
+/** The fixed catalog: every permission a role can hold, from the tree of src/lib/permissions.ts. */
 const catalog = () =>
-  ALL_PERMISSIONS.map((name) => {
+  [...LEAVES.map((l) => l.name), ...BASIC_PERMISSIONS].map((name) => {
     const parts = name.split(".");
     return {
       name,
@@ -97,7 +86,7 @@ const userDto = (a: Account) => ({
 
 const roleDto = (id: string) => {
   const r = roleById(id);
-  return r ? { id: r.id, name: r.name, description: r.description, permissions: r.permissions } : null;
+  return r ? { id: r.id, name: r.name, description: r.description, permissions: r.permissions, isSystem: r.isSystem } : null;
 };
 
 const groupDto = (g: Group) => ({
@@ -271,7 +260,9 @@ export const identityRoutes: Route[] = [
       const role = roleById(idAt(url, 1));
       if (!role) return notFound("The role");
       if (role.isSystem) return problem(400, "The owner role always has every permission.");
-      setRolePermissions(role.id, ((body as { permissions?: string[] } | null)?.permissions ?? []).map(String));
+      const next = ((body as { permissions?: string[] } | null)?.permissions ?? []).map(String);
+      if (wouldLockOut((s) => ({ ...s, roles: s.roles.map((r) => (r.id === role.id ? { ...r, permissions: next } : r)) }))) return lockOut();
+      setRolePermissions(role.id, next);
       return json("Role permissions updated.");
     },
   },

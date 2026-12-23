@@ -25,6 +25,8 @@ import {
   Receipt,
   Ruler,
   Scale,
+  LockKeyhole,
+  ScrollText,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
@@ -40,7 +42,7 @@ import {
 import type { ParseKeys } from "i18next";
 import { isGranted, type RouteGate } from "@/auth/route-gate";
 import { featureOffNow } from "@/mocks/settings";
-import { permissionOf } from "@/lib/permissions";
+import { permissionName, permissionOf } from "@/lib/permissions";
 
 // The menu of Construction, in the shape of the dashboard's own nav-data.ts (the sidebar, the phone menu, the command
 // palette and the route guards read the same exports). It is the whole product on one page, grouped by the business
@@ -170,23 +172,27 @@ const moduleSections: NavSection[] = [
   },
 ];
 
-/** The tenant administrator's place: who is in the company, in which groups, and what each role may do. These are the
- *  pages of the Identity module (module-identity); the permissions are the ones its endpoints enforce. */
-const accessSection: NavSection = {
-  id: "access",
-  captionKey: "nav.section.access",
+/** The owner's place, the running of the firm: who is in the company, in which groups, what each role may do, who did
+ *  what and when (the event log), and how personal data is kept (GDPR). The people, groups and roles are pages of the
+ *  Identity module; the log and the data-protection page are the product's own. Each item has its own permission, so a
+ *  role can give a person one of them and not the rest. */
+const businessSection: NavSection = {
+  id: "business",
+  captionKey: "nav.section.business",
   icon: ShieldCheck,
   items: [
     { to: "/identity/users", labelKey: "nav.users", icon: Users, perm: "Permissions.Users.Update" },
     { to: "/identity/groups", labelKey: "nav.groups", icon: UsersRound, perm: "Permissions.Groups.Update" },
     { to: "/identity/roles", labelKey: "nav.roles", icon: ShieldCheck, perm: "Permissions.Roles.Update" },
+    { to: "/business/audit", labelKey: "nav.audit", icon: ScrollText, perm: permissionName("business", "audit", "read") },
+    { to: "/business/gdpr", labelKey: "nav.gdpr", icon: LockKeyhole, perm: permissionName("business", "gdpr", "read") },
   ],
 };
 
 /** Every page of a module needs the module's `View`, its setup page the module's `Manage` (src/lib/permissions.ts). */
 export const sections: NavSection[] = [
   ...moduleSections.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, perm: i.perm ?? permissionOf(i.to) })) })),
-  accessSection,
+  businessSection,
 ];
 
 /** Every place of the menu, in order. */

@@ -3,7 +3,7 @@
 // code that moves into the real dashboard is the same code. Nothing here is a contract: where the real API answers
 // differently, the real API wins and this follows (docs/prototypes.md).
 import { prototypeUser, seedNotifications, type MockNotification } from "@/prototype/mock-data";
-import { checkCredentials, currentAccount, effectiveRoles, effectivePermissions, signInAs, updateAccount, type Account } from "@/prototype/access";
+import { checkCredentials, currentAccount, effectiveRoles, effectivePermissions, signInAs, signedOut, updateAccount, type Account } from "@/prototype/access";
 import { identityRoutes } from "@/prototype/mock-identity";
 import { json, noContent, problem, sl, type Route } from "@/prototype/mock-http";
 
@@ -123,6 +123,7 @@ const routes: Route[] = [
     method: "POST",
     pattern: /^\/bff\/logout$/,
     handle: () => {
+      if (signedIn) signedOut();
       signedIn = false;
       sessionStorage.setItem(SIGNED_IN_KEY, "false");
       return noContent();

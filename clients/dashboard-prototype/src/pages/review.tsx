@@ -14,7 +14,7 @@ import { NotFoundPage } from "@/pages/not-found";
 // the product was unsure of, or could not price, has not been looked at: that rule is the point of this screen.
 export function ReviewPage() {
   const { t } = useTranslation("review");
-  const { money } = useFormat();
+  const { price: money } = useFormat();
   const { projectId } = useParams();
   const navigate = useNavigate();
   const project = projectOf(useDb(), projectId);

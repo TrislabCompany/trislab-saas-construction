@@ -45,6 +45,7 @@ const lazyCatalogs = {
   attach: () => import("@/locales/en-US/attach.json"),
   chat: () => import("@/locales/en-US/chat.json"),
   setup: () => import("@/locales/en-US/setup.json"),
+  access: () => import("@/locales/en-US/access.json"),
 } satisfies Record<string, () => Promise<{ default: Catalog }>>;
 
 export type LazyNamespace = keyof typeof lazyCatalogs;

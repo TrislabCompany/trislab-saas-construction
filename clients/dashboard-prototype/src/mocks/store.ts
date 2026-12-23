@@ -9,7 +9,7 @@ import type { CustomerRef } from "@/mocks/contracts";
 import { REVIEW_LINES, VAT_RATE, type PriceMatch, type ReadLine } from "@/mocks/review";
 import { CUSTOMER, QUOTE, SITE } from "@/mocks/scenario";
 import { settingNow } from "@/mocks/settings";
-import { addDays, newId, today } from "@/mocks/util";
+import { addDays, dataChanged, newId, today } from "@/mocks/util";
 
 export { addDays, newId, today };
 
@@ -248,6 +248,7 @@ const listeners = new Set<() => void>();
 const commit = (next: Db) => {
   db = next;
   for (const listener of listeners) listener();
+  dataChanged();
 };
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

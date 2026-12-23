@@ -7,6 +7,7 @@ import { RouteGuard } from "@/auth/route-guard";
 import type { RouteGate } from "@/auth/route-gate";
 import { allItems, API_KEYS_GATE, BRANDING_GATE, navGate } from "@/components/layout/nav-data";
 import { FeatureGate } from "@/components/feature-gate";
+import { PageFrame } from "@/components/page-frame";
 import { MODULES, manageOf } from "@/lib/permissions";
 import { RouteError } from "@/components/route-error";
 import { RouteFallback } from "@/components/route-fallback";
@@ -129,13 +130,18 @@ const KIND_ROUTES = [
 const SettingsLayout = lazyNamed(() => import("@/pages/settings/settings-layout"), "SettingsLayout", ["settings"]);
 const ProfileSettings = lazyNamed(() => import("@/pages/settings/profile"), "ProfileSettings", ["settings", "files"]);
 const SecuritySettings = identityPage("security");
-// The tenant administrator's pages are module-identity's own, behind the menu's gates (nav-data.ts, section "access").
+// The people and groups pages are module-identity's own, behind the menu's gates (nav-data.ts, section "business"). The
+// roles pages are the product's own: a role is chosen from the tree of permissions (module, feature, component, read or
+// write), which module-identity's flat list cannot show. The event log and the data-protection page are the product's too.
 const UsersPage = identityPage("users");
 const UserDetailPage = identityPage("user");
-const RolesPage = identityPage("roles");
-const RoleDetailPage = identityPage("role");
 const GroupsPage = identityPage("groups");
 const GroupDetailPage = identityPage("group");
+const RolesPage = lazyNamed(() => import("@/pages/access/roles"), "RolesPage", ["access"]);
+const RoleFormPage = lazyNamed(() => import("@/pages/access/roles"), "RoleFormPage", ["access"]);
+const RoleDetailPage = lazyNamed(() => import("@/pages/access/roles"), "RoleDetailPage", ["access"]);
+const AuditPage = lazyNamed(() => import("@/pages/business/audit"), "AuditPage", ["access"]);
+const GdprPage = lazyNamed(() => import("@/pages/business/gdpr"), "GdprPage", ["access"]);
 const AppearanceSettings = lazyNamed(() => import("@/pages/settings/appearance"), "AppearanceSettings", ["settings"]);
 const NotificationsSettings = lazyNamed(() => import("@/pages/settings/notifications"), "NotificationsSettings", ["settings", "prefs"]);
 const BrandingSettings = lazyNamed(() => import("@/pages/settings/branding"), "BrandingSettings", ["settings", "files"]);
@@ -148,7 +154,7 @@ function withSuspense(node: React.ReactNode) {
 function guarded(gate: RouteGate, node: React.ReactNode) {
   return (
     <RouteGuard {...gate}>
-      {withSuspense(<FeatureGate off={<FeatureOffPage />}>{node}</FeatureGate>)}
+      <PageFrame>{withSuspense(<FeatureGate off={<FeatureOffPage />}>{node}</FeatureGate>)}</PageFrame>
     </RouteGuard>
   );
 }
@@ -259,7 +265,11 @@ export const router = createBrowserRouter([
           { path: "identity/groups", element: guarded(navGate("/identity/groups"), <GroupsPage />) },
           { path: "identity/groups/:groupId", element: guarded(navGate("/identity/groups"), <GroupDetailPage />) },
           { path: "identity/roles", element: guarded(navGate("/identity/roles"), <RolesPage />) },
+          { path: "identity/roles/new", element: guarded(navGate("/identity/roles"), <RoleFormPage />) },
           { path: "identity/roles/:roleId", element: guarded(navGate("/identity/roles"), <RoleDetailPage />) },
+          { path: "business", element: <Navigate to="/business/audit" replace /> },
+          { path: "business/audit", element: guarded(navGate("/business/audit"), <AuditPage />) },
+          { path: "business/gdpr", element: guarded(navGate("/business/gdpr"), <GdprPage />) },
           {
             path: "settings",
             element: withSuspense(<SettingsLayout />),

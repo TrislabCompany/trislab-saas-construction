@@ -29,7 +29,7 @@ type Props = {
 
 export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Props) {
   const { t } = useTranslation("review");
-  const { money, number } = useFormat();
+  const { price: money, number } = useFormat();
   const uid = useId();
 
   const needsLook = decision === undefined && line.status !== "matched";

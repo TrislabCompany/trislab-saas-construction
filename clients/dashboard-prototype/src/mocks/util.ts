@@ -35,6 +35,13 @@ export function signedInWorker(): string {
 let counter = 100;
 export const newId = (prefix: string) => `${prefix}${++counter}`;
 
+// The event log (src/prototype/activity.ts) learns of every change of a module's data here: one place, not one per module.
+let changeListener: (() => void) | null = null;
+export const onDataChange = (listener: () => void) => {
+  changeListener = listener;
+};
+export const dataChanged = () => changeListener?.();
+
 /** The small store each mock module owns: its state, a hook for a page, and a setter for its actions. */
 export function createStore<S>(initial: S) {
   let state = initial;
@@ -48,6 +55,7 @@ export function createStore<S>(initial: S) {
     set(next: S) {
       state = next;
       for (const listener of listeners) listener();
+      dataChanged();
     },
     use: (): S => useSyncExternalStore(subscribe, () => state),
   };

@@ -1,4 +1,7 @@
 {
+  "profile.noRole": "Member",
+  "readonly.title": "You can read this, not change it.",
+  "readonly.body": "Buttons that change something are switched off. Ask the owner if you need to change it.",
   "signOut.title": "Sign out of Construction?",
   "signOut.description": "You'll need to sign in again to open your firm's data. Anything you haven't saved will be lost.",
   "nav.overview": "Overview",
@@ -13,7 +16,9 @@
   "nav.section.hrm": "HRM",
   "nav.section.assets": "Assets",
   "nav.section.finance": "Finance",
-  "nav.section.access": "Access",
+  "nav.section.business": "Running the firm",
+  "nav.audit": "Event log",
+  "nav.gdpr": "Data protection",
   "nav.users": "Users",
   "nav.groups": "Groups",
   "nav.roles": "Roles and permissions",

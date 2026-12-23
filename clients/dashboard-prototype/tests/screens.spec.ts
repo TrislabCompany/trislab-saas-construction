@@ -36,6 +36,8 @@ const SCREENS: { name: string; path: string; heading: Heading }[] = [
   { name: "users", path: "/identity/users", heading: { "en-US": "Users", "sl-SI": "Uporabniki" } },
   { name: "groups", path: "/identity/groups", heading: { "en-US": "Groups", "sl-SI": "Skupine" } },
   { name: "roles", path: "/identity/roles", heading: { "en-US": "Roles", "sl-SI": "Vloge" } },
+  { name: "event log", path: "/business/audit", heading: { "en-US": "Event log", "sl-SI": "Dnevnik dogodkov" } },
+  { name: "data protection", path: "/business/gdpr", heading: { "en-US": "Data protection", "sl-SI": "Varstvo podatkov" } },
   { name: "enquiries", path: "/crm/enquiries", heading: { "en-US": "Enquiries", "sl-SI": "Povpraševanja" } },
   { name: "measurements", path: "/construction/measurements", heading: { "en-US": "Measurements", "sl-SI": "Obračun količin" } },
   { name: "announcements", path: "/hrm/announcements", heading: { "en-US": "Announcements", "sl-SI": "Obvestila" } },
@@ -127,7 +129,7 @@ export async function expectNoViolations(page: Page) {
   expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
 }
 
-const IDENTITY_PAGES = ["users", "groups", "roles"];
+const IDENTITY_PAGES = ["users", "groups"];
 
 for (const language of LANGUAGES) {
   for (const screen of SCREENS) {

@@ -315,7 +315,7 @@ test("access: a new user is invited, given a role, and signs in with exactly tha
   const nav = page.getByRole("navigation");
   await expect(nav.getByRole("button", { name: "Construction" })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Finance" })).toHaveCount(0);
-  await expect(nav.getByRole("button", { name: "Access" })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Running the firm" })).toHaveCount(0);
   await page.goto("/finance/invoices");
   await expect(page.getByText("You can't open this page")).toBeVisible();
 });
@@ -329,7 +329,99 @@ test("access: the accountant sees finance and customers but not the site setup",
   const nav = page.getByRole("navigation");
   await expect(nav.getByRole("button", { name: "Finance" })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Customers" })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Access" })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Running the firm" })).toHaveCount(0);
+});
+
+// Signs in as one of the demo people from the sign-in page and waits for the overview.
+async function signInAs(page: Page, name: string) {
+  await page.getByRole("button", { name: "Sign in with a demo account" }).click();
+  await page.getByRole("dialog").getByText(name, { exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+}
+
+test("profile: the caption under the name is the person's role and follows the person who signs in", async ({ page }) => {
+  await page.goto("/overview");
+  await expect(page.getByTestId("role-caption")).toHaveText("Lastnik");
+  await signOut(page);
+  await signInAs(page, "Maja Rupnik");
+  await expect(page.getByTestId("role-caption")).toHaveText("Vodja gradbišč");
+  await expect(page.getByTestId("role-caption")).not.toContainText("kranjc");
+});
+
+test("roles: a role of any name is made, its permissions are chosen in the tree and kept", async ({ page }) => {
+  await page.goto("/identity/roles");
+  await page.getByRole("link", { name: "New role" }).first().click();
+  await page.getByLabel(/^Name/).fill("Quote clerk");
+  await page.getByRole("button", { name: "Create role" }).click();
+  await toast(page, "Role Quote clerk created");
+  await expect(page.getByRole("heading", { level: 1, name: "Quote clerk" })).toBeVisible();
+
+  // Modules and features fold open; the price of a quote is a component of its own, under the feature.
+  await page.getByRole("button", { name: "Expand: Quotes" }).click();
+  await page.getByRole("button", { name: "Expand: Projects and quotes" }).click();
+  await page.getByRole("checkbox", { name: "Write: Projects and quotes", exact: true }).check();
+  await expect(page.getByRole("checkbox", { name: "Read: Projects and quotes", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /Read: Projects and quotes › Prices and amounts/ })).not.toBeChecked();
+  await page.getByRole("checkbox", { name: /Read: Projects and quotes › Prices and amounts/ }).check();
+  await page.getByRole("button", { name: "Save permissions" }).click();
+  await toast(page, "Permissions saved");
+
+  // The role is in the list with its permissions counted; the owner's role is built in and cannot be changed.
+  await page.getByRole("link", { name: "Back to roles" }).click();
+  await expect(page.getByRole("link", { name: /Quote clerk/ })).toContainText("3 permissions");
+  await page.getByRole("link", { name: /Lastnik/ }).click();
+  await expect(page.getByRole("checkbox", { name: "Write everything in Quotes" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Delete role" })).toHaveCount(0);
+});
+
+test("roles: a component of a page is hidden from a role that was not given it (the prices of a quote)", async ({ page }) => {
+  await page.goto("/quotes/projects");
+  await expect(page.getByText("•••")).toHaveCount(0);
+  await signOut(page);
+  // Maja leads the sites: she opens quotes, and the amounts are dots for her.
+  await signInAs(page, "Maja Rupnik");
+  await page.goto("/quotes/projects");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("•••").first()).toBeVisible();
+});
+
+test("access: a person who may read a feature and not write it can look, and the buttons that change are switched off", async ({ page }) => {
+  await page.goto("/overview");
+  await signOut(page);
+  await signInAs(page, "Dejan Jovanović");
+  await page.goto("/construction/deliveries");
+  await expect(page.getByText("You can read this, not change it.")).toBeVisible();
+  await page.goto("/construction/diary");
+  await expect(page.getByText("You can read this, not change it.")).toHaveCount(0);
+});
+
+test("event log: what a person does is written down, with who and when, and personal data is marked", async ({ page }) => {
+  await page.goto("/identity/roles/new");
+  await page.getByLabel(/^Name/).fill("Log test role");
+  await page.getByRole("button", { name: "Create role" }).click();
+  await toast(page, "Role Log test role created");
+  await page.goto("/hrm/employees");
+  await page.goto("/business/audit");
+  await expect(page.getByRole("heading", { level: 1, name: "Event log" })).toBeVisible();
+  const list = page.getByRole("list").filter({ hasText: "Luka Kranjc" }).first();
+  await expect(list).toContainText("Role created");
+  await expect(list).toContainText("Log test role");
+  await page.getByRole("button", { name: "Personal data", exact: true }).click();
+  await expect(page.getByText("Opened a page with personal data").first()).toBeVisible();
+  await expect(page.getByText("Role created")).toHaveCount(0);
+});
+
+test("data protection: who may read personal data, a request for erasure is opened and answered, and each step is logged", async ({ page }) => {
+  await page.goto("/business/gdpr");
+  await expect(page.getByRole("heading", { level: 1, name: "Data protection" })).toBeVisible();
+  await expect(page.getByText("HR › Employees")).toBeVisible();
+  await page.getByRole("combobox", { name: "Person" }).selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Open an erasure request" }).click();
+  await toast(page, "Erasure request");
+  await page.getByRole("button", { name: "Mark as answered" }).first().click();
+  await toast(page, "is answered");
+  await page.goto("/business/audit");
+  await expect(page.getByText("Request for erasure carried out")).toBeVisible();
 });
 
 test("sign-in: every screen of signing out and in names the product, Construction, never the platform", async ({ page }) => {

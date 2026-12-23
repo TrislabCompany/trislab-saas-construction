@@ -34,7 +34,7 @@ const UNITS = ["m²", "m", "m³", "kos", "h", "pavšal"];
 
 export function QuotePage() {
   const { t } = useTranslation("quote");
-  const { money, number, date } = useFormat();
+  const { price: money, number, date } = useFormat();
   const { projectId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -277,7 +277,7 @@ function TermsFields({ quote, disabled, onChange }: { quote: Quote; disabled: bo
 
 function Totals({ quote }: { quote: Quote }) {
   const { t } = useTranslation("quote");
-  const { money } = useFormat();
+  const { price: money } = useFormat();
   const row = "flex items-baseline justify-between gap-4 text-base tabular-nums";
   return (
     <dl className="space-y-2">
@@ -371,7 +371,7 @@ function AddLineDialog({ open, onOpenChange, quote, onAdd }: { open: boolean; on
 
 function PreviewDialog({ open, onOpenChange, project, quote }: { open: boolean; onOpenChange: (open: boolean) => void; project: Project; quote: Quote }) {
   const { t } = useTranslation("quote");
-  const { money, number } = useFormat();
+  const { price: money, number } = useFormat();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">

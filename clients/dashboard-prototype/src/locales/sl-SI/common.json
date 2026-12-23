@@ -1,4 +1,7 @@
 {
+  "profile.noRole": "Član",
+  "readonly.title": "To lahko berete, ne pa spreminjate.",
+  "readonly.body": "Gumbi, ki nekaj spremenijo, so izklopljeni. Če morate spreminjati, vprašajte lastnika.",
   "signOut.title": "Se želite odjaviti iz aplikacije Construction?",
   "signOut.description": "Za dostop do podatkov podjetja se boste morali znova prijaviti. Vse, česar niste shranili, bo izgubljeno.",
   "nav.overview": "Pregled",
@@ -13,7 +16,9 @@
   "nav.section.hrm": "Kadri",
   "nav.section.assets": "Sredstva",
   "nav.section.finance": "Finance",
-  "nav.section.access": "Dostop",
+  "nav.section.business": "Poslovanje",
+  "nav.audit": "Dnevnik dogodkov",
+  "nav.gdpr": "Varstvo podatkov",
   "nav.users": "Uporabniki",
   "nav.groups": "Skupine",
   "nav.roles": "Vloge in pravice",
