@@ -5,6 +5,7 @@ import { on } from "@/mocks/bus";
 import { publish } from "@/mocks/bus";
 import type { SiteRef, WorkerKind, WorkerRef } from "@/mocks/contracts";
 import type { Expiry } from "@/lib/expiry";
+import { SITE, WORKER, hoursSeed, type WorkerKey } from "@/mocks/scenario";
 import { addDays, createStore, newId, today, weekStart } from "@/mocks/util";
 
 /** What can run out on a person: a work visa, a residence permit, the medical check, the safety training. */
@@ -37,43 +38,33 @@ const EXPIRIES: Record<string, Expiry[]> = {
   "w-dejan": [dated("workVisa", 38, [60, 30, 7]), dated("medical", 210, [30])],
   "w-luka": [dated("safetyTraining", 25, [30, 7])],
   "w-maja": [dated("medical", 160, [30])],
-  "w-nika": [dated("workVisa", 300, [60, 30])],
+  "w-bojan": [dated("medical", 95, [30]), dated("safetyTraining", 140, [30, 7])],
+  "w-nika": [dated("medical", 120, [30])],
 };
 
+const person = (key: WorkerKey, role: string, organisation: string, phone: string, email: string, active = true): Omit<Worker, "expiries"> => ({ ...WORKER[key], role, organisation, phone, email, active });
 const workersBase: Omit<Worker, "expiries">[] = [
-  { id: "w-luka", kind: "employee", name: "Luka Kranjc", role: "Site lead", organisation: "", phone: "041 000 201", email: "luka@example.com", active: true },
-  { id: "w-maja", kind: "employee", name: "Maja Rupnik", role: "Mason", organisation: "", phone: "041 000 202", email: "maja@example.com", active: true },
-  { id: "w-dejan", kind: "employee", name: "Dejan Blatnik", role: "Facade worker", organisation: "", phone: "041 000 203", email: "dejan@example.com", active: true },
-  { id: "w-vidmar", kind: "subcontractor", name: "Elektro Vidmar d.o.o.", role: "Electrician", organisation: "Elektro Vidmar d.o.o.", phone: "041 000 301", email: "vidmar@example.com", active: true },
-  { id: "w-zorn", kind: "subcontractor", name: "Krovstvo Zorn s.p.", role: "Roofer", organisation: "Krovstvo Zorn s.p.", phone: "041 000 302", email: "zorn@example.com", active: true },
-  { id: "w-nika", kind: "student", name: "Nika Šinkovec", role: "Helper", organisation: "Študentski servis, example", phone: "041 000 401", email: "nika@example.com", active: true },
-  { id: "w-tim", kind: "student", name: "Tim Ažman", role: "Helper", organisation: "Študentski servis, example", phone: "041 000 402", email: "tim@example.com", active: false },
+  person("luka", "Vodja gradbišč", "", "041 000 201", "luka@example.com"),
+  person("maja", "Zidarka", "", "041 000 202", "maja@example.com"),
+  person("dejan", "Fasader", "", "041 000 203", "dejan@example.com"),
+  person("bojan", "Zidar", "", "041 000 204", "bojan@example.com"),
+  person("vidmar", "Elektroinštalater", "Elektro Vidmar d.o.o.", "041 000 301", "vidmar@example.com"),
+  person("zorn", "Krovec in kleparstvo", "Krovstvo Zorn s.p.", "041 000 302", "zorn@example.com"),
+  person("nika", "Pomočnica", "Študentski servis Nova Gorica", "041 000 401", "nika@example.com"),
+  person("tim", "Pomočnik", "Študentski servis Nova Gorica", "041 000 402", "tim@example.com", false),
 ];
 const workers: Worker[] = workersBase.map((w) => ({ ...w, expiries: EXPIRIES[w.id] ?? [] }));
 
+/** The director has no account in the prototype: his messages carry only his role. */
+const DIRECTOR = "Direktor";
 const announcements: Announcement[] = [
-  { id: "an1", title: "Safety instructions from Monday", body: "The new safety instructions apply on every site from Monday. Read them in the firm's files and sign the sheet with the site lead.", postedOn: addDays(today(), -6), author: "Director", readBy: ["w-maja", "w-dejan"] },
-  { id: "an2", title: "Winter hours", body: "From next week the work starts at seven and ends at three. The vans leave the yard at half past six.", postedOn: addDays(today(), -1), author: "Director", readBy: [] },
+  { id: "an1", title: "Nova varnostna navodila od ponedeljka", body: "Nova varnostna navodila veljajo na vseh gradbiščih. Preberite jih med datotekami podjetja in podpišite list pri vodji gradbišča.", postedOn: addDays(today(), -6), author: DIRECTOR, readBy: ["w-maja", "w-dejan"] },
+  { id: "an2", title: "Zimski delovni čas", body: "Od prihodnjega tedna se delo začne ob sedmih in konča ob treh popoldne. Kombiji odpeljejo z dvorišča ob pol sedmih.", postedOn: addDays(today(), -1), author: DIRECTOR, readBy: [] },
 ];
 
-const MLINSKA: SiteRef = { id: "mlinska-fasada", name: "Fasada, Mlinska 12", address: "Mlinska ulica 12, Vipava" };
-const KRUSNIK: SiteRef = { id: "krusnik-pekarna", name: "Preureditev peči, Pekarna Krušnik", address: "Industrijska cona 3, Šempeter" };
-
+/** The hours of the last weeks, from what the diary and the plan say (the scenario of the demo). */
 function seedHours(): HourEntry[] {
-  const monday = weekStart(today());
-  const lastMonday = addDays(monday, -7);
-  const hours: HourEntry[] = [];
-  const entry = (workerId: string, site: SiteRef, date: string, value: number, source: HourSource = "manual", sourceId: string | null = null) =>
-    hours.push({ id: newId("h"), workerId, site, date, hours: value, source, sourceId });
-  for (let i = 0; i < 5; i++) entry(ME, MLINSKA, addDays(lastMonday, i), i === 4 ? 6 : 8);
-  entry(ME, KRUSNIK, addDays(lastMonday, 3), 2);
-  entry(ME, MLINSKA, monday, 8);
-  if (today() > monday) entry(ME, MLINSKA, addDays(monday, 1), 7.5);
-  if (today() > monday) entry(ME, KRUSNIK, addDays(monday, 1), 1);
-  for (let i = 0; i < 5; i++) entry("w-maja", MLINSKA, addDays(lastMonday, i), 8);
-  for (let i = 0; i < 3; i++) entry("w-dejan", MLINSKA, addDays(lastMonday, i), 8);
-  entry("w-nika", MLINSKA, addDays(lastMonday, 2), 6);
-  return hours;
+  return hoursSeed().map((h) => ({ id: h.id, workerId: WORKER[h.worker].id, site: SITE[h.site], date: h.date, hours: h.hours, source: h.source, sourceId: h.sourceId }));
 }
 
 type State = { workers: Worker[]; hours: HourEntry[]; submittedWeeks: string[]; extraSites: SiteRef[]; announcements: Announcement[] };
@@ -131,7 +122,7 @@ export function reopenWeek(workerId: string, week: string) {
 
 export function postAnnouncement(input: { title: string; body: string }) {
   const state = store.get();
-  store.set({ ...state, announcements: [{ id: newId("an"), title: input.title, body: input.body, postedOn: today(), author: "Director", readBy: [] }, ...state.announcements] });
+  store.set({ ...state, announcements: [{ id: newId("an"), title: input.title, body: input.body, postedOn: today(), author: DIRECTOR, readBy: [] }, ...state.announcements] });
 }
 
 /** A person has read an announcement; it is recorded once. */

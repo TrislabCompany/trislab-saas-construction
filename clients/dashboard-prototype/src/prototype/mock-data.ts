@@ -4,15 +4,17 @@ export type NotificationEvent = "reviewReady" | "quoteAnswered" | "priceListChan
 export type NotificationChannelChoice = { app: boolean; email: boolean };
 
 export const prototypeUser = {
-  tenant: "novak",
-  company: "Novak Gradnja",
+  // The person who is signed in is the site lead of the demo's firm (mocks/scenario.ts): the same Luka Kranjc whose hours,
+  // tasks and messages the pages show.
+  tenant: "kranjc",
+  company: "Kranjc Gradnje d.o.o.",
   profile: {
-    id: "u-marko",
-    userName: "marko",
-    email: "marko@example.com",
-    firstName: "Marko",
-    lastName: "Novak",
-    phoneNumber: "+386 40 000 000",
+    id: "u-luka",
+    userName: "luka",
+    email: "luka@example.com",
+    firstName: "Luka",
+    lastName: "Kranjc",
+    phoneNumber: "+386 41 000 201",
     isActive: true,
     emailConfirmed: true,
     twoFactorEnabled: false,

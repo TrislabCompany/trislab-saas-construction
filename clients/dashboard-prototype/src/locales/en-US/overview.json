@@ -27,6 +27,7 @@
   "attention.critical": "Critical defect, not yet confirmed",
   "attention.leave": "{{name}} asks for leave",
   "attention.expires": "Expires {{date}}",
+  "attention.expired": "Expired {{date}}",
   "tasks.title": "Tasks",
   "tasks.all": "All tasks",
   "tasks.none": "No open tasks.",

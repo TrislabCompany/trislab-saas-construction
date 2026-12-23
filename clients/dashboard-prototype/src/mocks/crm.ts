@@ -2,20 +2,13 @@
 // other module keeps only a `CustomerRef` of it and follows `customer.changed`.
 import { publish } from "@/mocks/bus";
 import type { CustomerRef } from "@/mocks/contracts";
+import { CUSTOMER_SEED } from "@/mocks/scenario";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type CustomerKind = "private" | "company" | "public";
 export type Customer = CustomerRef & { kind: CustomerKind; phone: string; note: string };
 
-const customers: Customer[] = [
-  { id: "c-zupan", name: "Družina Zupan", kind: "private", email: "zupan@example.com", phone: "031 000 101", address: "Mlinska cesta 14, Ajdovščina", note: "" },
-  { id: "c-kovac", name: "Marko Kovač s.p.", kind: "company", email: "kovac@example.com", phone: "031 000 102", address: "Cesta 9. korpusa 31, Nova Gorica", note: "Plača v osmih dneh." },
-  { id: "c-mlinska", name: "Stanovanjska skupnost Mlinska 12", kind: "company", email: "mlinska12@example.com", phone: "031 000 103", address: "Mlinska ulica 12, Vipava", note: "Upravnik: gospa Rejec." },
-  { id: "c-krusnik", name: "Pekarna Krušnik d.o.o.", kind: "company", email: "krusnik@example.com", phone: "031 000 104", address: "Industrijska cona 3, Šempeter", note: "" },
-  { id: "c-horvat", name: "Anja Horvat", kind: "private", email: "horvat@example.com", phone: "031 000 105", address: "Trg svobode 5, Idrija", note: "" },
-  { id: "c-dolina", name: "Občina Dolina", kind: "public", email: "obcina.dolina@example.com", phone: "031 000 106", address: "Šolska ulica 2, Dolina", note: "Javno naročilo." },
-  { id: "c-novak", name: "Peter Novak", kind: "private", email: "novak@example.com", phone: "031 000 107", address: "Vrtna ulica 3, Renče", note: "" },
-];
+const customers: Customer[] = Object.values(CUSTOMER_SEED);
 
 /** An enquiry moves from new to won or lost; "won" is the point where Quotes starts a project of it. */
 export type EnquiryStage = "new" | "contacted" | "visit" | "quoted" | "won" | "lost";
@@ -40,12 +33,23 @@ export type Enquiry = {
 };
 
 const ago = (days: number) => addDays(today(), -days);
+// The enquiries that became a job are the customers of the sites and quotes; the others are still open or lost.
+const of = (key: keyof typeof CUSTOMER_SEED) => {
+  const { id, name, email, phone, address } = CUSTOMER_SEED[key]!;
+  return { customerId: id, name, email, phone, address };
+};
 const enquiries: Enquiry[] = [
-  { id: "e1", title: "Roof of the garage", name: "Jure Oblak", email: "oblak@example.com", phone: "031 000 111", address: "Cesta v Log 8, Ajdovščina", source: "phone", stage: "new", receivedOn: ago(1), note: "Wants a visit this week.", customerId: null },
-  { id: "e2", title: "Insulation of a family house", name: "Družina Kos", email: "kos@example.com", phone: "031 000 112", address: "Pot na grič 4, Vipava", source: "web", stage: "contacted", receivedOn: ago(4), note: "", customerId: null },
-  { id: "e3", title: "New terrace", name: "Marta Polak", email: "polak@example.com", phone: "031 000 113", address: "Ulica 5. maja 2, Nova Gorica", source: "referral", stage: "visit", receivedOn: ago(9), note: "Visit on Friday at ten.", customerId: null },
-  { id: "e4", title: "Facade of a shop", name: "Trgovina Zora d.o.o.", email: "zora@example.com", phone: "031 000 114", address: "Glavni trg 1, Idrija", source: "email", stage: "quoted", receivedOn: ago(16), note: "Quote sent, waiting.", customerId: null },
-  { id: "e5", title: "Fence and gate", name: "Boris Rejec", email: "rejec@example.com", phone: "031 000 115", address: "Gozdna 9, Šempeter", source: "phone", stage: "lost", receivedOn: ago(30), note: "Chose another firm.", customerId: null },
+  { id: "e1", title: "Streha garaže", name: "Jure Oblak", email: "oblak@example.com", phone: "031 000 111", address: "Cesta v Log 8, Ajdovščina", source: "phone", stage: "new", receivedOn: ago(1), note: "Želi ogled še ta teden.", customerId: null },
+  { id: "e2", title: "Izolacija družinske hiše", name: "Družina Kos", email: "kos@example.com", phone: "031 000 112", address: "Pot na grič 4, Vipava", source: "web", stage: "contacted", receivedOn: ago(4), note: "Poslali smo vprašalnik o hiši.", customerId: null },
+  { id: "e3", title: "Nova terasa", name: "Marta Polak", email: "polak@example.com", phone: "031 000 113", address: "Ulica 5. maja 2, Nova Gorica", source: "referral", stage: "visit", receivedOn: ago(9), note: "Ogled v petek ob desetih.", customerId: null },
+  { id: "e4", title: "Fasada trgovine", name: "Trgovina Zora d.o.o.", email: "zora@example.com", phone: "031 000 114", address: "Glavni trg 1, Idrija", source: "email", stage: "quoted", receivedOn: ago(16), note: "Ponudba je poslana, čakamo odgovor.", customerId: null },
+  { id: "e5", title: "Ograja in vrata", name: "Boris Mlakar", email: "mlakar@example.com", phone: "031 000 115", address: "Gozdna 9, Šempeter", source: "phone", stage: "lost", receivedOn: ago(30), note: "Izbral je drugega izvajalca.", customerId: null },
+  { id: "e6", title: "Prenova strehe, Zupanova hiša", ...of("zupan"), source: "phone", stage: "visit", receivedOn: ago(12), note: "Ogled je opravljen, popis del je prejet.", },
+  { id: "e7", title: "Adaptacija kopalnice", ...of("kovac"), source: "referral", stage: "quoted", receivedOn: ago(20), note: "Ponudba je poslana pred tremi dnevi.", },
+  { id: "e8", title: "Fasada, Mlinska 12", ...of("mlinska"), source: "email", stage: "won", receivedOn: ago(80), note: "Podpisana pogodba, delo poteka.", },
+  { id: "e9", title: "Preureditev peči, Pekarna Krušnik", ...of("krusnik"), source: "web", stage: "won", receivedOn: ago(60), note: "Delo se začne čez dva tedna.", },
+  { id: "e10", title: "Dozidava, hiša Novak", ...of("novak"), source: "referral", stage: "won", receivedOn: ago(260), note: "Hiša je predana.", },
+  { id: "e11", title: "Ureditev podstrešja", ...of("horvat"), source: "phone", stage: "won", receivedOn: ago(190), note: "Zaključeno in plačano.", },
 ];
 
 const store = createStore({ customers, enquiries });

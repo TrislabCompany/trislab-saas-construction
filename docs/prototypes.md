@@ -56,6 +56,17 @@ Each module has its own mock file and one day its own service. The only things m
 
 Hours reach HRM from the diary, from the planner, or are typed in by hand (`source` on each entry), and a worker's page shows all of them.
 
+### The demo story: one cast for every module
+
+The prototype is shown to customers, so its example data has to tell one story that agrees with itself. `src/mocks/scenario.ts` is that story: a small Slovenian builder, *Kranjc Gradnje d.o.o.*, with five employees, two subcontractors and two students, and seven customers. Four jobs show every stage (Horvat finished and paid, Novak handed over with defects left, Mlinska under way, Krušnik starting in two weeks) and three quotes are still on the way (Zupan, Kovač, Dolina). Every module builds its own seed from this file, and nothing else reads it, so the numbers cannot drift apart:
+
+- the lines of an accepted quote are the contract amount, the book of measured quantities (at the price the client pays, margin included), the invoices (a part of the quote each) and the expenses against its site;
+- the planner's steps give each site its first and last day, and each person the hours of the days they were planned for; where a diary entry exists, its crew is the hours instead, and a day of approved leave has none;
+- a paid delivery note is the same expense in Construction and in Finance, and a paid invoice is the same income in Finance and on the site's balance;
+- a task, a defect, an expiring date or a message always belongs to a person, a site or a vehicle of the story, and says something the other modules agree with (the missing pallets of a delivery note, the scaffolding inspection that is due, the registration that runs out).
+
+The example text is Slovenian in both languages, because it is the data of a Slovenian firm; the screens around it are translated. Dates are relative to today, so the story always reads as "now". The real modules hold their own data, so `scenario.ts` is a prototype file and goes away with the prototype (step 1.1.6 moves the screens, not the seed).
+
 ## Setup of each module
 
 Every module has its own **Setup** page (`/<module>/settings`, the last item of its menu section; the Overview's is at `/overview/settings`) that says which of its pages are on and which rules and defaults its features follow. The page and the list of settings are one thing: `src/mocks/settings.ts` holds the list per module, `pages/setup.tsx` draws it, so a feature that gains a setting gains its row without a new page. In the product each module keeps its own settings, for the whole tenant, with an audit trail; the owner and a role given the right change them.

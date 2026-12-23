@@ -73,7 +73,12 @@ export const holidayOn = (date: string): Holiday | undefined => holidaysOf(Numbe
 /** A run of days the whole firm is closed. */
 export type Closure = { id: string; from: string; to: string; label: string };
 
-const closures: Closure[] = [{ id: "cl1", from: addDays(today(), 6), to: addDays(today(), 9), label: "Collective leave, end of the year" }];
+// The firm closes for a week in August and between Christmas and New Year.
+const august = `${today().slice(0, 4)}-08-10`;
+const closures: Closure[] = [
+  { id: "cl0", from: august, to: addDays(august, 4), label: "Kolektivni dopust, poletje" },
+  { id: "cl1", from: addDays(today(), 6), to: addDays(today(), 9), label: "Kolektivni dopust, konec leta" },
+].sort((a, b) => a.from.localeCompare(b.from));
 
 const store = createStore({ closures });
 export const useCalendar = store.use;

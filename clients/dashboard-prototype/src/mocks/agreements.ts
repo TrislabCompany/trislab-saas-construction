@@ -3,6 +3,7 @@
 // name. Its documents (the signed pdf, the annexes) are in the Files module, attached at the level "contract". Example data.
 import { on } from "@/mocks/bus";
 import type { CustomerRef } from "@/mocks/contracts";
+import { CUSTOMER, SITE, exclVatOf } from "@/mocks/scenario";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type ContractKind = "works" | "supply" | "subcontract" | "framework";
@@ -26,15 +27,14 @@ export type Contract = {
 };
 
 const day = today();
-const zupan: CustomerRef = { id: "c-zupan", name: "Družina Zupan", email: "zupan@example.com", address: "Mlinska cesta 14, Ajdovščina" };
-const krusnik: CustomerRef = { id: "c-krusnik", name: "Pekarna Krušnik d.o.o.", email: "krusnik@example.com", address: "Industrijska cona 3, Šempeter" };
-const mlinska: CustomerRef = { id: "c-mlinska", name: "Stanovanjska skupnost Mlinska 12", email: "mlinska12@example.com", address: "Mlinska ulica 12, Vipava" };
-
+// A works contract is made when the quote is accepted: its amount is the quote's, without VAT. It runs to the end of the
+// guarantee, which is two years after the site is handed over.
 const contracts: Contract[] = [
-  { id: "ct1", title: "Facade renovation, Mlinska 12", kind: "works", customer: mlinska, projectName: "Fasada, Mlinska 12", amount: 48000, status: "signed", signedOn: addDays(day, -70), validTo: addDays(day, 60), note: "Payment by phase." },
-  { id: "ct2", title: "Oven rebuild", kind: "works", customer: krusnik, projectName: "Preureditev peči, Pekarna Krušnik", amount: 31500, status: "signed", signedOn: addDays(day, -25), validTo: addDays(day, 90), note: "" },
-  { id: "ct3", title: "Framework for repairs, three years", kind: "framework", customer: krusnik, projectName: "", amount: 0, status: "sent", signedOn: null, validTo: addDays(day, 365 * 3), note: "Hourly rates in the annex." },
-  { id: "ct4", title: "Terrace for the Zupan family", kind: "works", customer: zupan, projectName: "", amount: 9800, status: "draft", signedOn: null, validTo: null, note: "" },
+  { id: "ct1", title: "Obnova fasade, Mlinska 12", kind: "works", customer: CUSTOMER.mlinska, projectName: SITE.mlinska.name, amount: exclVatOf("mlinska"), status: "signed", signedOn: addDays(day, -42), validTo: addDays(day, 47 + 730), note: "Predujem 30 %, nato obračun po izmerjenih količinah." },
+  { id: "ct2", title: "Preureditev peči", kind: "works", customer: CUSTOMER.krusnik, projectName: SITE.krusnik.name, amount: exclVatOf("krusnik"), status: "signed", signedOn: addDays(day, -25), validTo: addDays(day, 42 + 730), note: "Začetek del čez dva tedna." },
+  { id: "ct3", title: "Okvirni dogovor za popravila, tri leta", kind: "framework", customer: CUSTOMER.krusnik, projectName: "", amount: 0, status: "sent", signedOn: null, validTo: addDays(day, 365 * 3), note: "Urne postavke so v prilogi." },
+  { id: "ct4", title: "Dozidava družinske hiše", kind: "works", customer: CUSTOMER.novak, projectName: SITE.novak.name, amount: exclVatOf("novak"), status: "signed", signedOn: addDays(day, -225), validTo: addDays(day, -5 + 730), note: "Plačilo v treh obrokih: 40 %, 30 % in 30 %." },
+  { id: "ct5", title: "Ureditev podstrešja", kind: "works", customer: CUSTOMER.horvat, projectName: SITE.horvat.name, amount: exclVatOf("horvat"), status: "signed", signedOn: addDays(day, -165), validTo: addDays(day, -90 + 730), note: "" },
 ];
 
 const store = createStore({ contracts });

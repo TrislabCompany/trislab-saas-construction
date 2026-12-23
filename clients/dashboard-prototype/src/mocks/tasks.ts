@@ -3,6 +3,7 @@
 // follows their changes; it owns nothing else of those modules.
 import { on } from "@/mocks/bus";
 import type { SiteRef, WorkerRef } from "@/mocks/contracts";
+import { SITE, WORKER } from "@/mocks/scenario";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type TaskStatus = "open" | "doing" | "done";
@@ -24,11 +25,9 @@ export type Task = {
 };
 
 const day = today();
-const mlinska: SiteRef = { id: "mlinska-fasada", name: "Fasada, Mlinska 12", address: "Mlinska ulica 12, Vipava" };
-const krusnik: SiteRef = { id: "krusnik-pekarna", name: "Preureditev peči, Pekarna Krušnik", address: "Industrijska cona 3, Šempeter" };
-const luka: WorkerRef = { id: "w-luka", name: "Luka Kranjc", kind: "employee" };
-const maja: WorkerRef = { id: "w-maja", name: "Maja Rupnik", kind: "employee" };
-const dejan: WorkerRef = { id: "w-dejan", name: "Dejan Blatnik", kind: "employee" };
+const { luka, maja, dejan } = WORKER;
+const mlinska: SiteRef = SITE.mlinska;
+const krusnik: SiteRef = SITE.krusnik;
 
 const task = (title: string, assignee: WorkerRef | null, site: SiteRef | null, due: number | null, status: TaskStatus, priority: TaskPriority, note = ""): Task => ({
   id: newId("t"),
@@ -43,13 +42,18 @@ const task = (title: string, assignee: WorkerRef | null, site: SiteRef | null, d
   doneOn: status === "done" ? addDays(day, -1) : null,
 });
 
+// Each task comes from something that happens in the story: a delay in the diary, a missing pallet on a delivery note, a
+// date that runs out on a vehicle or the scaffolding, a site that starts soon.
 const tasks: Task[] = [
-  task("Order the adhesive for the north wall", luka, mlinska, 2, "open", "high", "Twelve bags, delivered before Thursday."),
-  task("Photograph the finished south wall for the investor", maja, mlinska, 1, "doing", "normal"),
-  task("Call the chimney sweep for the test run", luka, krusnik, 9, "open", "normal"),
-  task("Return the borrowed scaffolding tags", dejan, mlinska, -2, "open", "low"),
-  task("Sign the safety instructions sheet", null, null, 5, "open", "high", "Everyone, with the site lead."),
-  task("Check the delivery note for the sand", maja, krusnik, -1, "done", "normal"),
+  task("Naročiti lepilo za izolacijo", luka, mlinska, 2, "open", "high", "Dvanajst vreč, dostava do četrtka: lepilo za jutri je še pri dobavitelju."),
+  task("Reklamirati manjkajoči paleti robnih profilov", luka, mlinska, 1, "open", "normal", "Dobavnica DN-2077: dve paleti manjkata."),
+  task("Fotografirati dokončano južno steno za investitorja", maja, mlinska, 1, "doing", "normal"),
+  task("Odpeljati odpadni material s Krušnika", luka, krusnik, 8, "open", "normal", "Pred začetkom rušenja peči mora biti prostor prazen."),
+  task("Naročiti pregled odra", dejan, mlinska, 8, "open", "high", "Pregled odra poteče čez devet dni."),
+  task("Vrniti izposojene oznake odra", dejan, mlinska, -2, "open", "low"),
+  task("Podaljšati registracijo kombija", luka, null, 21, "open", "normal"),
+  task("Podpisati list o varnostnih navodilih", null, null, 5, "open", "high", "Vsi, pri vodji gradbišča."),
+  task("Preveriti dobavnico za lepilo", maja, mlinska, -1, "done", "normal"),
 ];
 
 const store = createStore({ tasks });

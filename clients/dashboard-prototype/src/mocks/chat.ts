@@ -3,6 +3,7 @@
 // the site diary, so it changes every day), the investor and the builder of a project, the architect and the builder of a
 // project. The module keeps the id and the name of each author and nothing else of the people; who may read a channel is
 // decided where the channel is shown. The framework has no chat module yet, so this is the candidate to build there.
+import { CUSTOMER, WORKER } from "@/mocks/scenario";
 import { createStore, newId } from "@/mocks/util";
 
 export type ChatKind = "company" | "direct" | "site" | "investor" | "architect";
@@ -12,28 +13,26 @@ export type Message = { id: string; channel: string; author: Author; at: string;
 export const channelKey = (kind: ChatKind, ref = "") => `${kind}:${ref}`;
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
-const director: Author = { id: "owner", name: "Director" };
-const luka: Author = { id: "w-luka", name: "Luka Kranjc" };
-const maja: Author = { id: "w-maja", name: "Maja Rupnik" };
-const dejan: Author = { id: "w-dejan", name: "Dejan Blatnik" };
-const investor: Author = { id: "c-mlinska", name: "Stanovanjska skupnost Mlinska 12" };
-const architect: Author = { id: "x-zala", name: "Architect Zala" };
+const director: Author = { id: "owner", name: "Direktor" };
+const { luka, maja, dejan } = WORKER;
+const investor: Author = { id: CUSTOMER.mlinska.id, name: CUSTOMER.mlinska.name };
+const architect: Author = { id: "x-zala", name: "Zala Kocjan, arhitektka" };
 
 const msg = (channel: string, author: Author, ago: number, text: string): Message => ({ id: newId("m"), channel, author, at: minutesAgo(ago), text });
 
 const messages: Message[] = [
-  msg("company:", director, 2900, "On Monday the new safety instructions apply on every site. Please read them in Files."),
-  msg("company:", maja, 2870, "Read. The helmets for the students are in the van."),
-  msg("company:", director, 400, "The scaffolding on Mlinska is inspected on Thursday. Nobody works on it before."),
-  msg("direct:w-maja", maja, 190, "Can you take the drill to Mlinska tomorrow?"),
-  msg("direct:w-maja", luka, 170, "Yes, it is in the van already."),
-  msg("site:mlinska-fasada", luka, 600, "Start at seven. Adhesive arrives at nine."),
-  msg("site:mlinska-fasada", dejan, 580, "Scaffolding is ready on the south side."),
-  msg("site:mlinska-fasada", maja, 300, "Photo of the second floor is in the diary."),
-  msg("investor:mlinska-fasada", investor, 1500, "When can we see the south wall finished?"),
-  msg("investor:mlinska-fasada", luka, 1450, "The south wall will be done by the end of next week. We will send photos."),
-  msg("architect:mlinska-fasada", architect, 2000, "I changed the colour of the plinth in the plan, revision C. Please use that one."),
-  msg("architect:mlinska-fasada", luka, 1900, "Understood, we will order the colour today."),
+  msg("company:", director, 2900, "Nova varnostna navodila veljajo na vseh gradbiščih. Preberite jih med datotekami."),
+  msg("company:", maja, 2870, "Prebrano. Čelade za študente so v kombiju."),
+  msg("company:", director, 400, "Oder na Mlinski bo pregledan v četrtek. Do takrat nihče ne dela na njem."),
+  msg("direct:w-maja", maja, 190, "Ali lahko jutri odneseš vrtalno kladivo na Mlinsko?"),
+  msg("direct:w-maja", luka, 170, "Ja, že je v kombiju."),
+  msg("site:mlinska-fasada", luka, 600, "Začnemo ob sedmih. Lepilo pride ob devetih."),
+  msg("site:mlinska-fasada", dejan, 580, "Oder je na južni strani pripravljen."),
+  msg("site:mlinska-fasada", maja, 300, "Fotografija drugega nadstropja je v dnevniku."),
+  msg("investor:mlinska-fasada", investor, 1500, "Kdaj bomo lahko videli dokončano južno steno?"),
+  msg("investor:mlinska-fasada", luka, 1450, "Južna stena bo gotova do konca prihodnjega tedna. Poslali vam bomo fotografije."),
+  msg("architect:mlinska-fasada", architect, 2000, "V načrtu sem spremenila barvo sokla, revizija C. Uporabite to."),
+  msg("architect:mlinska-fasada", luka, 1900, "Razumem, barvo naročimo še danes."),
 ];
 
 const store = createStore({ messages });

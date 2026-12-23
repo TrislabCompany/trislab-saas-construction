@@ -139,12 +139,12 @@ test("the site diary gives the hours to the people ticked, and the hours show in
 
 test("the lists search and filter", async ({ page }) => {
   await page.goto("/quotes/projects");
-  await expect(page.getByText("6 projects")).toBeVisible();
+  await expect(page.getByText("7 projects")).toBeVisible();
   await page.getByRole("searchbox", { name: "Search projects" }).fill("kopalnice");
   await expect(page.getByText("1 project", { exact: true })).toBeVisible();
   await page.getByRole("searchbox", { name: "Search projects" }).fill("zzz");
   await page.getByRole("button", { name: "Show all projects" }).click();
-  await expect(page.getByText("6 projects")).toBeVisible();
+  await expect(page.getByText("7 projects")).toBeVisible();
 
   await page.goto("/construction/sites");
   await expect(page.getByRole("link", { name: /Mlinska/ }).first()).toBeVisible();
@@ -427,13 +427,13 @@ test("leave: a request counts working days only and the owner approves it", asyn
   await page.goto("/overview");
   await goTo(page, "HRM", "Leave");
   await page.getByRole("link", { name: "Request leave" }).click();
-  await page.getByLabel(/^Person/).selectOption({ label: "Dejan Blatnik" });
+  await page.getByLabel(/^Person/).selectOption({ label: "Dejan Jovanović" });
   await page.getByLabel(/^From/).fill("2027-03-01");
   await page.getByLabel(/^Until/).fill("2027-03-07");
   await expect(page.getByText("This takes 5 working days.")).toBeVisible();
   await page.getByRole("button", { name: "Send the request" }).click();
   await toast(page, "The request is sent.");
-  await page.getByRole("button", { name: "Approve the leave of Dejan Blatnik" }).first().click();
+  await page.getByRole("button", { name: "Approve the leave of Dejan Jovanović" }).first().click();
   await toast(page, "is approved");
 });
 
@@ -469,7 +469,7 @@ test("setup: leave counts as approved at once when the setup of HRM says it need
   await page.getByRole("button", { name: "Send the request" }).click();
   await toast(page, "The request is sent.");
   await expect(page.getByRole("button", { name: "Approve the leave of Luka Kranjc" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Approve the leave of Dejan Blatnik" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve the leave of Dejan Jovanović" })).toBeVisible();
 });
 
 test("setup: the overview shows only the blocks the owner chose", async ({ page }) => {
@@ -548,7 +548,7 @@ test("the cover sheet of the diary is saved and the documents of a vehicle can b
   await page.getByRole("button", { name: "Save the cover sheet" }).click();
   await toast(page, "The cover sheet is saved.");
   await page.goto("/assets/fleet/a-van");
-  await expect(page.getByText("Insurance policy.pdf")).toBeVisible();
+  await expect(page.getByText("Zavarovalna polica.pdf")).toBeVisible();
   await page.getByRole("button", { name: "Add an example file" }).click();
   await toast(page, "is added");
 });

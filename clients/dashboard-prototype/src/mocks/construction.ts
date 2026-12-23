@@ -3,6 +3,7 @@
 // of the day; it follows their changes by events, and it creates a site when a quote is accepted.
 import { on, publish } from "@/mocks/bus";
 import type { AssetRef, CustomerRef, SiteRef, WorkerRef } from "@/mocks/contracts";
+import { ASSET, CUSTOMER, DELIVERY_SEED, DIARY_SEED, FIRM, INVOICE_SEED, QUOTE, SITE, WORKER, clientPrice, deliveryDate, diaryDate, invoiceNetOf, invoicePaidOn, paidDate, spanOfSite, type JobKey, type SiteKey } from "@/mocks/scenario";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type SiteStatus = "todo" | "inProgress" | "handover" | "closed";
@@ -71,65 +72,69 @@ export type Defect = {
 };
 
 const day = today();
-const luka: WorkerRef = { id: "w-luka", name: "Luka Kranjc", kind: "employee" };
-const maja: WorkerRef = { id: "w-maja", name: "Maja Rupnik", kind: "employee" };
-const dejan: WorkerRef = { id: "w-dejan", name: "Dejan Blatnik", kind: "employee" };
-const nika: WorkerRef = { id: "w-nika", name: "Nika Šinkovec", kind: "student" };
-const zorn: WorkerRef = { id: "w-zorn", name: "Krovstvo Zorn s.p.", kind: "subcontractor" };
-const vidmar: WorkerRef = { id: "w-vidmar", name: "Elektro Vidmar d.o.o.", kind: "subcontractor" };
-const scaffold: AssetRef = { id: "a-scaffold", name: "Facade scaffolding set" };
-const van: AssetRef = { id: "a-van", name: "Van, white" };
+const { luka, maja, dejan } = WORKER;
 
-const customer = (id: string, name: string, email: string, address: string): CustomerRef => ({ id, name, email, address });
+const span = (key: SiteKey) => {
+  const { from, to } = spanOfSite(key);
+  return { startOn: addDays(day, from), endOn: addDays(day, to) };
+};
+// A site's dates are those of its plan in the schedule; its customer is the one of its quote.
+const siteOf = (key: JobKey, status: SiteStatus): Site => ({ ...SITE[key], customer: CUSTOMER[key], status, ...span(key), projectId: SITE[key].id });
+const sites: Site[] = [siteOf("mlinska", "inProgress"), siteOf("krusnik", "todo"), siteOf("novak", "handover"), siteOf("horvat", "closed")];
 
-const sites: Site[] = [
-  { id: "mlinska-fasada", name: "Fasada, Mlinska 12", address: "Mlinska ulica 12, Vipava", customer: customer("c-mlinska", "Stanovanjska skupnost Mlinska 12", "mlinska12@example.com", "Mlinska ulica 12, Vipava"), status: "inProgress", startOn: addDays(day, -30), endOn: addDays(day, 45), projectId: "mlinska-fasada" },
-  { id: "krusnik-pekarna", name: "Preureditev peči, Pekarna Krušnik", address: "Industrijska cona 3, Šempeter", customer: customer("c-krusnik", "Pekarna Krušnik d.o.o.", "krusnik@example.com", "Industrijska cona 3, Šempeter"), status: "todo", startOn: addDays(day, 10), endOn: addDays(day, 40), projectId: "krusnik-pekarna" },
-  { id: "novak-dozidava", name: "Dozidava, hiša Novak", address: "Vrtna ulica 3, Renče", customer: customer("c-novak", "Peter Novak", "novak@example.com", "Vrtna ulica 3, Renče"), status: "handover", startOn: addDays(day, -210), endOn: addDays(day, -5), projectId: "novak-dozidava" },
-  { id: "horvat-podstresje", name: "Ureditev podstrešja", address: "Trg svobode 5, Idrija", customer: customer("c-horvat", "Anja Horvat", "horvat@example.com", "Trg svobode 5, Idrija"), status: "closed", startOn: addDays(day, -150), endOn: addDays(day, -90), projectId: "horvat-podstresje" },
-];
+const diary: DiaryEntry[] = DIARY_SEED.map((d) => ({
+  id: d.id,
+  siteId: SITE[d.site].id,
+  date: diaryDate(d),
+  weather: d.weather,
+  temperature: d.temperature,
+  workers: d.crew.map((key) => WORKER[key]),
+  assets: d.assets.map((key) => ASSET[key]),
+  hoursEach: d.hoursEach,
+  work: d.work,
+  issues: d.issues,
+  photos: d.photos,
+}));
 
-const diary: DiaryEntry[] = [
-  { id: "d1", siteId: "mlinska-fasada", date: addDays(day, -1), weather: "cloudy", temperature: 6, workers: [luka, maja, dejan, nika], assets: [scaffold, van], hoursEach: 8, work: "Lepljenje izolacije na južni strani, 2. nadstropje. Oder postavljen do strehe.", issues: "Dobava lepila zamuja en dan.", photos: 3 },
-  { id: "d2", siteId: "mlinska-fasada", date: addDays(day, -3), weather: "rain", temperature: 4, workers: [luka, maja, dejan], assets: [scaffold], hoursEach: 6, work: "Dež: delo samo pod nadstreškom, rezanje plošč in priprava robnih profilov.", issues: "", photos: 1 },
-  { id: "d3", siteId: "mlinska-fasada", date: addDays(day, -4), weather: "sunny", temperature: 8, workers: [luka, maja, dejan, nika, zorn], assets: [scaffold, van], hoursEach: 8, work: "Montaža izolacije, severna stran, 1. nadstropje. Sanacija ometa pri vhodu končana.", issues: "", photos: 4 },
-  { id: "d4", siteId: "krusnik-pekarna", date: addDays(day, -6), weather: "cloudy", temperature: 5, workers: [luka, vidmar], assets: [], hoursEach: 3, work: "Ogled stare peči, meritve in dogovor o rušenju z lastnikom.", issues: "Odpadni material je treba odpeljati pred začetkom.", photos: 2 },
-];
-
-const delivery = (id: string, siteId: string, number: string, supplier: string, ago: number, amount: number, paidAgo: number | null, text: string, unit = "kos", quantity = 1): Delivery => ({
-  id, siteId, number, supplier, date: addDays(day, -ago), amount, paidOn: paidAgo === null ? null : addDays(day, -paidAgo), lines: [{ id: `${id}-l1`, description: text, quantity, unit }], receivedBy: luka, note: "", photos: 0,
-});
 // The paid ones match what Finance holds as expenses (the ids are the same).
-const deliveries: Delivery[] = [
-  { id: "dn1", siteId: "mlinska-fasada", number: "DN-2041", supplier: "Gradbeni material Vipava", date: addDays(day, -8), lines: [{ id: "l1", description: "Fasadna plošča EPS 12 cm", quantity: 320, unit: "m²" }, { id: "l2", description: "Lepilo za izolacijo, 25 kg", quantity: 40, unit: "kos" }], receivedBy: luka, note: "", photos: 1, amount: 6120, paidOn: addDays(day, -2) },
-  { id: "dn2", siteId: "mlinska-fasada", number: "DN-2077", supplier: "Gradbeni material Vipava", date: addDays(day, -2), lines: [{ id: "l1", description: "Robni profil, 12 cm", quantity: 90, unit: "m" }], receivedBy: maja, note: "Dve palete manjkata.", photos: 0, amount: 940, paidOn: null },
-  delivery("dn3", "novak-dozidava", "DN-1788", "Gradbeni material Vipava", 156, 4350, 150, "Opeka, paleta", "pal", 12),
-  delivery("dn4", "novak-dozidava", "SK-311", "Strešna kritina Idrija", 108, 3900, 102, "Strešna kritina", "m²", 140),
-  delivery("dn5", "novak-dozidava", "DN-1902", "Gradbeni material Vipava", 66, 2780, 61, "Omet in lepilo", "kos", 90),
-  delivery("dn6", "novak-dozidava", "OV-077", "Okna in vrata Ajdovščina", 33, 5200, 27, "Okna 120×140", "kos", 6),
-];
+const deliveries: Delivery[] = DELIVERY_SEED.map((d) => ({
+  id: d.id,
+  siteId: SITE[d.site].id,
+  number: d.number,
+  supplier: d.supplier,
+  date: deliveryDate(d),
+  lines: d.lines.map(([description, quantity, unit], index) => ({ id: `${d.id}-l${index + 1}`, description, quantity, unit })),
+  receivedBy: WORKER[d.by],
+  note: d.note ?? "",
+  photos: d.id === "dn1" ? 1 : 0,
+  amount: d.amount,
+  paidOn: paidDate(d),
+}));
 
 // The paid invoices of the projects whose sites are here (the ids are Finance's invoices).
-const income: Income[] = [
-  { invoiceId: "i1", projectId: "horvat-podstresje", number: "2026-0007", net: 6796.8, paidOn: addDays(day, -70) },
-  { invoiceId: "i3", projectId: "novak-dozidava", number: "2026-0005", net: 12480, paidOn: addDays(day, -190) },
-  { invoiceId: "i4", projectId: "novak-dozidava", number: "2026-0006", net: 9360, paidOn: addDays(day, -118) },
-  { invoiceId: "i5", projectId: "novak-dozidava", number: "2026-0009", net: 9360, paidOn: addDays(day, -33) },
-];
+const income: Income[] = INVOICE_SEED.filter((i) => i.paidAgo !== null).map((i) => ({ invoiceId: i.id, projectId: SITE[i.job].id, number: i.number, net: invoiceNetOf(i.job, i.percent), paidOn: invoicePaidOn(i) ?? day }));
 
 const defects: Defect[] = [
-  { id: "df1", siteId: "novak-dozidava", title: "Crack in the plaster by the door", description: "Hairline crack from the corner of the door frame, 40 cm.", severity: "minor", status: "open", photos: 2, reportedBy: luka, assignee: maja, reportedOn: addDays(day, -4), dueOn: addDays(day, 6) },
-  { id: "df2", siteId: "novak-dozidava", title: "Window does not close tightly", description: "The first-floor window leaves a gap at the top.", severity: "major", status: "fixing", photos: 1, reportedBy: luka, assignee: dejan, reportedOn: addDays(day, -6), dueOn: addDays(day, 2) },
-  { id: "df3", siteId: "mlinska-fasada", title: "Uneven adhesive on the north wall", description: "", severity: "minor", status: "fixed", photos: 3, reportedBy: maja, assignee: dejan, reportedOn: addDays(day, -9), dueOn: null },
+  { id: "df1", siteId: SITE.novak.id, title: "Razpoka v ometu ob vratih", description: "Lasna razpoka od vogala podboja, dolga 40 cm.", severity: "minor", status: "open", photos: 2, reportedBy: luka, assignee: maja, reportedOn: addDays(day, -4), dueOn: addDays(day, 6) },
+  { id: "df2", siteId: SITE.novak.id, title: "Okno se ne zapira tesno", description: "Okno v prvem nadstropju ima na vrhu režo.", severity: "major", status: "fixing", photos: 1, reportedBy: luka, assignee: dejan, reportedOn: addDays(day, -6), dueOn: addDays(day, 2) },
+  { id: "df3", siteId: SITE.mlinska.id, title: "Neenakomerno lepilo na severni steni", description: "", severity: "minor", status: "fixed", photos: 3, reportedBy: maja, assignee: dejan, reportedOn: addDays(day, -9), dueOn: null },
+  { id: "df4", siteId: SITE.mlinska.id, title: "Na odru manjka ograja v 3. nadstropju", description: "Dva elementa zaščitne ograje sta bila odstranjena zaradi montaže in nista vrnjena. Do popravila se na tem delu ne dela.", severity: "critical", status: "open", photos: 1, reportedBy: maja, assignee: dejan, reportedOn: addDays(day, -1), dueOn: addDays(day, 1) },
 ];
 
+// The book of measured quantities follows the accepted quote line by line, at the price the client pays. What is built
+// so far and what was invoiced is the state of each site: Mlinska is a third done, Krušnik has not started, the others are done.
 const measure = (siteId: string, description: string, unit: string, unitPrice: number, contractQty: number, measuredQty: number, invoicedQty: number): Measure => ({ id: newId("ms"), siteId, description, unit, unitPrice, contractQty, measuredQty, invoicedQty });
+const measuresFromQuote = (job: JobKey, progress: ([measured: number, invoiced: number] | "all")[]): Measure[] =>
+  QUOTE[job].lines.map(([description, unit, quantity, price], index) => {
+    const step = progress[index] ?? "all";
+    const [measured, invoiced] = step === "all" ? [quantity, quantity] : step;
+    return measure(SITE[job].id, description, unit, clientPrice(job, price), quantity, measured, invoiced);
+  });
 const measures: Measure[] = [
-  measure("mlinska-fasada", "Scaffolding of the facade", "m²", 6.2, 1450, 1450, 1450),
-  measure("mlinska-fasada", "Plaster repair", "m²", 24, 180, 180, 120),
-  measure("mlinska-fasada", "Insulation EPS 12 cm, glued and doweled", "m²", 38.5, 1450, 620, 300),
-  measure("mlinska-fasada", "Facade plaster and paint", "m²", 29, 1450, 0, 0),
-  measure("krusnik-pekarna", "Demolition of the old oven", "kos", 3200, 1, 0, 0),
+  ...measuresFromQuote("mlinska", [[300, 140], [640, 640], [120, 120], [0, 0]]),
+  ...measuresFromQuote("krusnik", [[0, 0], [0, 0], [0, 0], [0, 0]]),
+  ...measuresFromQuote("novak", []),
+  ...measuresFromQuote("horvat", []),
 ];
 
 /** The first page of the construction diary (*uvodni list*), as the official form has it: the building as the permit names it,
@@ -149,15 +154,15 @@ export type Intro = {
   design: string;
 };
 const intros: Record<string, Intro> = {
-  "mlinska-fasada": {
-    purpose: "Residential building with 12 flats",
-    place: "Mlinska ulica 12, Vipava",
-    buildKind: "Renovation of the facade, thermal insulation",
-    contractor: "Example Construction d.o.o., Vipava",
-    workLead: "Luka Kranjc, construction technician",
-    siteManager: "Luka Kranjc",
-    partLeads: "Facade works: Dejan Blatnik\nScaffolding: Dejan Blatnik",
-    design: "Architect Zala, project 24-117, Vipava, 2026, lead designer Zala",
+  [SITE.mlinska.id]: {
+    purpose: "Stanovanjska stavba z 12 stanovanji",
+    place: SITE.mlinska.address,
+    buildKind: "Obnova fasade, toplotna izolacija",
+    contractor: `${FIRM.name}, ${FIRM.seat}`,
+    workLead: `${luka.name}, gradbeni tehnik`,
+    siteManager: luka.name,
+    partLeads: `Fasaderska dela: ${dejan.name}\nOder: ${dejan.name}`,
+    design: "Zala Kocjan, univ. dipl. inž. arh., projekt 24-117, Vipava, 2026, vodja projekta Zala Kocjan",
   },
 };
 

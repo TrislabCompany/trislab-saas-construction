@@ -37,6 +37,7 @@
   "attention.critical": "Kritična napaka, še ni potrjena",
   "attention.leave": "{{name}} prosi za dopust",
   "attention.expires": "Poteče {{date}}",
+  "attention.expired": "Poteklo {{date}}",
   "tasks.title": "Naloge",
   "tasks.all": "Vse naloge",
   "tasks.none": "Ni odprtih nalog.",

@@ -108,7 +108,7 @@ function fileDto(id: string | undefined) {
     scanStatus: 0,
     createdAtUtc: new Date().toISOString(),
     publicUrl: file?.dataUrl ?? null,
-    createdByUserId: "u-marko",
+    createdByUserId: prototypeUser.profile.id,
   };
 }
 
@@ -120,7 +120,7 @@ let notifications: MockNotification[] = seedNotifications();
 let sessions = [
   { id: "s-1", device: "Chrome on Linux", browser: "Chrome", browserVersion: "126", operatingSystem: "Linux", deviceType: "Desktop", ipAddress: "192.0.2.10", createdAt: ago(0, 2), lastActivityAt: ago(0, 0), expiresAt: ago(-30), isActive: true, isCurrentSession: true },
   { id: "s-2", device: "Safari on iPhone", browser: "Safari", browserVersion: "17", operatingSystem: "iOS", deviceType: "Mobile", ipAddress: "192.0.2.44", createdAt: ago(2), lastActivityAt: ago(0, 6), expiresAt: ago(-28), isActive: true, isCurrentSession: false },
-].map((s) => ({ ...s, userId: "u-marko", userName: "Marko Novak", userEmail: "marko@example.com", osVersion: null }));
+].map((s) => ({ ...s, userId: prototypeUser.profile.id, userName: `${prototypeUser.profile.firstName} ${prototypeUser.profile.lastName}`, userEmail: prototypeUser.profile.email, osVersion: null }));
 let preferences = { ...prototypeUser.notificationPreferences };
 
 const routes: Route[] = [

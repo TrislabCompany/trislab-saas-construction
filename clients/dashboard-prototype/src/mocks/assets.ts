@@ -4,6 +4,7 @@
 import { on, publish } from "@/mocks/bus";
 import type { AssetRef, SiteRef, WorkerRef } from "@/mocks/contracts";
 import { DEFAULT_REMINDERS, daysUntil, type Expiry } from "@/lib/expiry";
+import { ASSET, SITE, WORKER } from "@/mocks/scenario";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type AssetKind = "vehicle" | "machine" | "tool";
@@ -33,20 +34,21 @@ export type Asset = AssetRef & {
 };
 
 const day = today();
-const mlinska: SiteRef = { id: "mlinska-fasada", name: "Fasada, Mlinska 12", address: "Mlinska ulica 12, Vipava" };
-const krusnik: SiteRef = { id: "krusnik-pekarna", name: "Preureditev peči, Pekarna Krušnik", address: "Industrijska cona 3, Šempeter" };
-const novak: SiteRef = { id: "novak-dozidava", name: "Dozidava, hiša Novak", address: "Vrtna ulica 3, Renče" };
+const { mlinska, novak } = SITE;
+const { luka, dejan, bojan } = WORKER;
 const expiry = (kind: ExpiryKind, inDays: number, remindDays = DEFAULT_REMINDERS): Expiry => ({ id: newId("x"), kind, on: addDays(day, inDays), remindDays });
 
+// Where each one is follows the plan: the scaffolding, the van and the laser are on Mlinska, where the work is; the mixer was
+// on the Novak site and is back in the yard until the Krušnik oven is built.
 const assets: Asset[] = [
-  { id: "a-van", kind: "vehicle", name: "Van, white", identifier: "GO XX-101", expiries: [expiry("registration", 21), expiry("vignette", 55, [30, 7, 1])], holder: { id: "w-luka", name: "Luka Kranjc", kind: "employee" }, site: mlinska, trail: [{ on: addDays(day, -30), site: mlinska }] },
-  { id: "a-truck", kind: "vehicle", name: "Tipper truck", identifier: "GO XX-202", expiries: [expiry("registration", 120), expiry("vignette", 6)], holder: null, site: null, trail: [] },
-  { id: "a-mixer", kind: "machine", name: "Concrete mixer", identifier: "SN-5521", expiries: [expiry("inspection", 75)], holder: null, site: krusnik, trail: [{ on: addDays(day, -60), site: novak }, { on: addDays(day, -12), site: krusnik }] },
-  { id: "a-scaffold", kind: "machine", name: "Facade scaffolding set", identifier: "SN-8810", expiries: [expiry("inspection", 9)], holder: { id: "w-dejan", name: "Dejan Blatnik", kind: "employee" }, site: mlinska, trail: [{ on: addDays(day, -30), site: mlinska }] },
-  { id: "a-drill", kind: "tool", name: "Hammer drill", identifier: "SN-3301", expiries: [expiry("inspection", 200)], holder: { id: "w-maja", name: "Maja Rupnik", kind: "employee" }, site: null, trail: [{ on: addDays(day, -90), site: novak }, { on: addDays(day, -20), site: null }] },
-  { id: "a-laser", kind: "tool", name: "Rotating laser level", identifier: "SN-7742", expiries: [expiry("calibration", -12)], holder: null, site: mlinska, trail: [{ on: addDays(day, -28), site: mlinska }] },
-  { id: "a-saw", kind: "tool", name: "Tile saw", identifier: "SN-1190", expiries: [], holder: null, site: null, trail: [] },
-  { id: "a-grinder", kind: "tool", name: "Angle grinder", identifier: "SN-2234", expiries: [expiry("inspection", 20, [30, 14, 7])], holder: { id: "w-luka", name: "Luka Kranjc", kind: "employee" }, site: krusnik, trail: [{ on: addDays(day, -5), site: krusnik }] },
+  { ...ASSET.van, kind: "vehicle", identifier: "GO AB-101", expiries: [expiry("registration", 21), expiry("vignette", 55, [30, 7, 1])], holder: luka, site: mlinska, trail: [{ on: addDays(day, -205), site: novak }, { on: addDays(day, -30), site: mlinska }] },
+  { ...ASSET.truck, kind: "vehicle", identifier: "GO CD-202", expiries: [expiry("registration", 120), expiry("vignette", 6)], holder: null, site: null, trail: [] },
+  { ...ASSET.mixer, kind: "machine", identifier: "SN-5521", expiries: [expiry("inspection", 75)], holder: null, site: null, trail: [{ on: addDays(day, -205), site: novak }, { on: addDays(day, -31), site: null }] },
+  { ...ASSET.scaffold, kind: "machine", identifier: "SN-8810", expiries: [expiry("inspection", 9)], holder: dejan, site: mlinska, trail: [{ on: addDays(day, -30), site: mlinska }] },
+  { ...ASSET.drill, kind: "tool", identifier: "SN-3301", expiries: [expiry("inspection", 200)], holder: luka, site: null, trail: [{ on: addDays(day, -90), site: novak }, { on: addDays(day, -31), site: null }] },
+  { ...ASSET.laser, kind: "tool", identifier: "SN-7742", expiries: [expiry("calibration", -12)], holder: null, site: mlinska, trail: [{ on: addDays(day, -28), site: mlinska }] },
+  { ...ASSET.saw, kind: "tool", identifier: "SN-1190", expiries: [], holder: null, site: null, trail: [] },
+  { ...ASSET.grinder, kind: "tool", identifier: "SN-2234", expiries: [expiry("inspection", 20, [30, 14, 7])], holder: bojan, site: mlinska, trail: [{ on: addDays(day, -14), site: mlinska }] },
 ];
 
 const store = createStore({ assets });

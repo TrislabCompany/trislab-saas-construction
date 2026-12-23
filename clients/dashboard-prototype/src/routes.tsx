@@ -84,7 +84,7 @@ const NewProjectPage = lazyNamed(() => import("@/pages/quotes/new-project"), "Ne
 const ProjectPage = lazyNamed(() => import("@/pages/project"), "ProjectPage", ["projects", "construction", "attach", "chat"]);
 const AddFilePage = lazyNamed(() => import("@/pages/quotes/add-file"), "AddFilePage", ["projects"]);
 const ReviewPage = lazyNamed(() => import("@/pages/review"), "ReviewPage", ["review"]);
-const QuotePage = lazyNamed(() => import("@/pages/quote"), "QuotePage", ["quote"]);
+const QuotePage = lazyNamed(() => import("@/pages/quote"), "QuotePage", ["quote", "projects"]);
 const PricesPage = lazyNamed(() => import("@/pages/prices"), "PricesPage", ["prices"]);
 const PriceFormPage = lazyNamed(() => import("@/pages/quotes/price-form"), "PriceFormPage", ["prices"]);
 
@@ -100,7 +100,7 @@ const DefectsPage = lazyNamed(() => import("@/pages/construction/defects"), "Def
 const DefectFormPage = lazyNamed(() => import("@/pages/construction/defect-form"), "DefectFormPage", ["construction"]);
 
 // schedule
-const PlannerPage = lazyNamed(() => import("@/pages/schedule/planner"), "PlannerPage", ["schedule"]);
+const PlannerPage = lazyNamed(() => import("@/pages/schedule/planner"), "PlannerPage", ["schedule", "construction"]);
 const StepFormPage = lazyNamed(() => import("@/pages/schedule/step-form"), "StepFormPage", ["schedule"]);
 
 // hrm

@@ -3,6 +3,7 @@
 // changes; an accepted quote reaches it as an event and waits here to be invoiced.
 import { on, publish } from "@/mocks/bus";
 import type { CustomerRef, QuoteRef, SiteRef } from "@/mocks/contracts";
+import { CUSTOMER, DELIVERY_SEED, INVOICE_SEED, NEXT_INVOICE_NUMBER, SITE, invoiceDueOn, invoiceIssuedOn, invoicePaidOn, paidDate, quoteRefOf, type JobKey } from "@/mocks/scenario";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export const VAT = 0.22;
@@ -31,27 +32,22 @@ export type BalanceGroup = "fixed" | "current" | "payables" | "loans";
 export type BalanceKey = "bank" | "stock" | "fleet" | "tools" | "suppliers" | "taxes" | "loan";
 export type BalanceLine = { id: string; side: Side; group: BalanceGroup; name: string; amount: number; key?: BalanceKey };
 
-const day = today();
-const quoteRef = (projectId: string, projectName: string, version: number, net: number): QuoteRef => {
-  const vat = Math.round(net * VAT * 100) / 100;
-  return { projectId, projectName, version, net, vat, total: Math.round((net + vat) * 100) / 100 };
-};
-const cust = (id: string, name: string, email: string, address: string): CustomerRef => ({ id, name, email, address });
+// What Finance knows of a job: the amounts of its accepted quote and the customer. The numbers are the quote's own.
+const jobOf = (key: JobKey) => ({ quote: quoteRefOf(key), customer: CUSTOMER[key] });
+const mlinska = jobOf("mlinska");
+const krusnik = jobOf("krusnik");
 
-const mlinska = { quote: quoteRef("mlinska-fasada", "Fasada, Mlinska 12", 2, 49796.64), customer: cust("c-mlinska", "Stanovanjska skupnost Mlinska 12", "mlinska12@example.com", "Mlinska ulica 12, Vipava") };
-const krusnik = { quote: quoteRef("krusnik-pekarna", "Preureditev peči, Pekarna Krušnik", 1, 14811.5), customer: cust("c-krusnik", "Pekarna Krušnik d.o.o.", "krusnik@example.com", "Industrijska cona 3, Šempeter") };
-const horvat = { quote: quoteRef("horvat-podstresje", "Ureditev podstrešja", 1, 6796.8), customer: cust("c-horvat", "Anja Horvat", "horvat@example.com", "Trg svobode 5, Idrija") };
-
-const novak = { quote: quoteRef("novak-dozidava", "Dozidava, hiša Novak", 1, 31200), customer: cust("c-novak", "Peter Novak", "novak@example.com", "Vrtna ulica 3, Renče") };
-
-const pay = (issuedOn: number, paidOn: number) => ({ issuedOn: addDays(day, issuedOn), dueOn: addDays(day, issuedOn + 14), paidOn: addDays(day, paidOn) });
-const invoices: Invoice[] = [
-  { id: "i2", number: "2026-0011", customer: mlinska.customer, quote: mlinska.quote, percent: 30, issuedOn: addDays(day, -25), dueOn: addDays(day, -11), status: "sent", paidOn: null },
-  { id: "i1", number: "2026-0007", customer: horvat.customer, quote: horvat.quote, percent: 100, ...pay(-80, -70), status: "paid" },
-  { id: "i3", number: "2026-0005", customer: novak.customer, quote: novak.quote, percent: 40, ...pay(-200, -190), status: "paid" },
-  { id: "i4", number: "2026-0006", customer: novak.customer, quote: novak.quote, percent: 30, ...pay(-130, -118), status: "paid" },
-  { id: "i5", number: "2026-0009", customer: novak.customer, quote: novak.quote, percent: 30, ...pay(-45, -33), status: "paid" },
-];
+const invoices: Invoice[] = INVOICE_SEED.map((i) => ({
+  id: i.id,
+  number: i.number,
+  customer: CUSTOMER[i.job],
+  quote: quoteRefOf(i.job),
+  percent: i.percent,
+  issuedOn: invoiceIssuedOn(i),
+  dueOn: invoiceDueOn(i),
+  status: i.paidAgo === null ? "sent" : "paid",
+  paidOn: invoicePaidOn(i),
+}));
 
 // Seed lines are named by a key, so the sheet reads in the person's language; a line they add keeps the name they typed.
 const balance: BalanceLine[] = [
@@ -64,17 +60,11 @@ const balance: BalanceLine[] = [
   { id: "b7", side: "liabilities", group: "loans", key: "loan", name: "Bank loan", amount: 22000 },
 ];
 
-const NOVAK: SiteRef = { id: "novak-dozidava", name: "Dozidava, hiša Novak", address: "Vrtna ulica 3, Renče" };
-const MLINSKA: SiteRef = { id: "mlinska-fasada", name: "Fasada, Mlinska 12", address: "Mlinska ulica 12, Vipava" };
-const GMV = "Gradbeni material Vipava";
 // What Construction published when these delivery notes were paid (the ids are its delivery notes).
-const expenses: Expense[] = [
-  { id: "dn1", site: MLINSKA, supplier: GMV, number: "DN-2041", net: 6120, paidOn: addDays(day, -2) },
-  { id: "dn3", site: NOVAK, supplier: GMV, number: "DN-1788", net: 4350, paidOn: addDays(day, -150) },
-  { id: "dn4", site: NOVAK, supplier: "Strešna kritina Idrija", number: "SK-311", net: 3900, paidOn: addDays(day, -102) },
-  { id: "dn5", site: NOVAK, supplier: GMV, number: "DN-1902", net: 2780, paidOn: addDays(day, -61) },
-  { id: "dn6", site: NOVAK, supplier: "Okna in vrata Ajdovščina", number: "OV-077", net: 5200, paidOn: addDays(day, -27) },
-];
+const expenses: Expense[] = DELIVERY_SEED.flatMap((d) => {
+  const paidOn = paidDate(d);
+  return paidOn ? [{ id: d.id, site: SITE[d.site], supplier: d.supplier, number: d.number, net: d.amount, paidOn }] : [];
+});
 
 const store = createStore({ invoices, billable: [mlinska, krusnik] as Billable[], balance, expenses });
 export const useFinance = store.use;
@@ -102,7 +92,7 @@ export function createInvoice(input: { projectId: string; percent: number; issue
   const billable = state.billable.find((b) => b.quote.projectId === input.projectId);
   if (!billable) return null;
   const id = newId("i");
-  const number = `2026-${String(12 + state.invoices.length).padStart(4, "0")}`;
+  const number = `${today().slice(0, 4)}-${String(NEXT_INVOICE_NUMBER - INVOICE_SEED.length + state.invoices.length).padStart(4, "0")}`;
   const invoice: Invoice = { id, number, customer: billable.customer, quote: billable.quote, percent: input.percent, issuedOn: input.issuedOn, dueOn: input.dueOn, status: "draft", paidOn: null };
   store.set({ ...state, invoices: [invoice, ...state.invoices] });
   publish({ type: "invoice.created", projectId: input.projectId, invoiceId: id });

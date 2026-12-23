@@ -8,6 +8,7 @@ export function useFormat() {
   return {
     money: (amount: number) => formatMoney(amount, "EUR", language),
     number: (value: number, options?: Intl.NumberFormatOptions) => formatNumber(value, language, options),
-    date: (value: string) => formatDate(value, language, { day: "numeric", month: "long" }),
+    // The year only when it is not this one: "12. januar" for a date this year, "12. januar 2029" for one that is far away.
+    date: (value: string) => formatDate(value, language, value.slice(0, 4) === String(new Date().getFullYear()) ? { day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" }),
   };
 }

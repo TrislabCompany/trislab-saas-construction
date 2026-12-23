@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { on, publish } from "@/mocks/bus";
 import type { CustomerRef } from "@/mocks/contracts";
 import { REVIEW_LINES, VAT_RATE, type PriceMatch, type ReadLine } from "@/mocks/review";
+import { CUSTOMER, QUOTE, SITE } from "@/mocks/scenario";
 import { settingNow } from "@/mocks/settings";
 import { addDays, newId, today } from "@/mocks/util";
 
@@ -72,7 +73,7 @@ type Db = {
 // ── seed ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-const quoteLines = (rows: [string, string, number, number][]): QuoteLine[] =>
+const quoteLines = (rows: readonly (readonly [string, string, number, number])[]): QuoteLine[] =>
   rows.map(([description, unit, quantity, unitPrice], index) => ({
     id: `ql${index + 1}`,
     number: `${Math.floor(index / 2) + 1}.${(index % 2) + 1}`,
@@ -97,6 +98,9 @@ const quote = (version: number, status: QuoteStatus, lines: QuoteLine[], extra: 
 
 const bill = (id: string, name: string, sizeKb: number, linesRead: number): ProjectFile => ({ id, name, sizeKb, kind: "bill", linesRead });
 
+/** The customer of a project, as the project keeps it: the CRM id and a snapshot of the name, e-mail and address. */
+const ownerOf = (key: keyof typeof CUSTOMER) => ({ customerId: CUSTOMER[key].id, client: CUSTOMER[key].name, clientEmail: CUSTOMER[key].email, address: CUSTOMER[key].address });
+
 function seed(): Db {
   const day = today();
 
@@ -104,10 +108,7 @@ function seed(): Db {
     {
       id: "zupan-streha",
       name: "Prenova strehe, Zupanova hiša",
-      customerId: "c-zupan",
-      client: "Družina Zupan",
-      clientEmail: "zupan@example.com",
-      address: "Mlinska cesta 14, Ajdovščina",
+      ...ownerOf("zupan"),
       status: "quoting",
       files: [bill("f1", "Popis del – streha.pdf", 842, 9), { id: "f2", name: "Fotografija strehe, jug.jpg", sizeKb: 3120, kind: "photo", linesRead: null }],
       reviewLines: REVIEW_LINES,
@@ -118,12 +119,9 @@ function seed(): Db {
     {
       id: "kovac-kopalnica",
       name: "Adaptacija kopalnice",
-      customerId: "c-kovac",
-      client: "Marko Kovač s.p.",
-      clientEmail: "kovac@example.com",
-      address: "Cesta 9. korpusa 31, Nova Gorica",
+      ...ownerOf("kovac"),
       status: "sent",
-      files: [bill("f1", "Popis del – kopalnica.xlsx", 96, 24)],
+      files: [bill("f1", "Popis del – kopalnica.xlsx", 96, 6)],
       reviewLines: null,
       decisions: {},
       quotes: [
@@ -144,63 +142,64 @@ function seed(): Db {
       updated: addDays(day, -3),
     },
     {
-      id: "mlinska-fasada",
-      name: "Fasada, Mlinska 12",
-      customerId: "c-mlinska",
-      client: "Stanovanjska skupnost Mlinska 12",
-      clientEmail: "mlinska12@example.com",
-      address: "Mlinska ulica 12, Vipava",
+      id: SITE.mlinska.id,
+      name: SITE.mlinska.name,
+      ...ownerOf("mlinska"),
       status: "building",
-      files: [bill("f1", "Popis del – fasada.pdf", 1210, 31), { id: "f2", name: "Načrt fasade.pdf", sizeKb: 5400, kind: "drawing", linesRead: null }],
+      files: [bill("f1", "Popis del – fasada.pdf", 1210, QUOTE.mlinska.lines.length), { id: "f2", name: "Načrt fasade.pdf", sizeKb: 5400, kind: "drawing", linesRead: null }],
       reviewLines: null,
       decisions: {},
       quotes: [
-        quote(1, "declined", quoteLines([["Fasadni sistem, 12 cm EPS, komplet", "m²", 640, 62], ["Oder, najem", "m²", 640, 7.5], ["Sanacija ometa", "m²", 120, 14]]), { sentTo: "mlinska12@example.com", sentOn: addDays(day, -40) }),
-        quote(2, "accepted", quoteLines([["Fasadni sistem, 12 cm EPS, komplet", "m²", 640, 58], ["Oder, najem", "m²", 640, 6.5], ["Sanacija ometa", "m²", 120, 12.5], ["Barvanje fasade, dva premaza", "m²", 640, 5.2]]), { sentTo: "mlinska12@example.com", sentOn: addDays(day, -30), marginPct: 8 }),
+        quote(1, "declined", quoteLines([["Fasadni sistem, 12 cm EPS, komplet", "m²", 640, 62], ["Oder, najem", "m²", 640, 7.5], ["Sanacija ometa", "m²", 120, 14]]), { sentTo: "mlinska12@example.com", sentOn: addDays(day, -68) }),
+        quote(2, "accepted", quoteLines(QUOTE.mlinska.lines), { sentTo: "mlinska12@example.com", sentOn: addDays(day, -52), marginPct: QUOTE.mlinska.marginPct }),
       ],
       updated: day,
     },
     {
-      id: "krusnik-pekarna",
-      name: "Preureditev peči, Pekarna Krušnik",
-      customerId: "c-krusnik",
-      client: "Pekarna Krušnik d.o.o.",
-      clientEmail: "krusnik@example.com",
-      address: "Industrijska cona 3, Šempeter",
+      id: SITE.krusnik.id,
+      name: SITE.krusnik.name,
+      ...ownerOf("krusnik"),
       status: "accepted",
-      files: [bill("f1", "Popis del – peč.pdf", 640, 18)],
+      files: [bill("f1", "Popis del – peč.pdf", 640, QUOTE.krusnik.lines.length)],
       reviewLines: null,
       decisions: {},
       quotes: [
-        quote(1, "accepted", quoteLines([["Rušenje stare peči z odvozom", "pavšal", 1, 2800], ["Zidava nove peči, šamotna opeka", "m³", 6.5, 1250], ["Dimnik, nerjaveča pločevina", "m", 9, 210], ["Zagon in preizkus", "pavšal", 1, 650]]), { sentTo: "krusnik@example.com", sentOn: addDays(day, -12), marginPct: 10 }),
+        quote(1, "accepted", quoteLines(QUOTE.krusnik.lines), { sentTo: "krusnik@example.com", sentOn: addDays(day, -40), marginPct: QUOTE.krusnik.marginPct }),
       ],
       updated: addDays(day, -8),
     },
     {
-      id: "horvat-podstresje",
-      name: "Ureditev podstrešja",
-      customerId: "c-horvat",
-      client: "Anja Horvat",
-      clientEmail: "horvat@example.com",
-      address: "Trg svobode 5, Idrija",
+      id: SITE.horvat.id,
+      name: SITE.horvat.name,
+      ...ownerOf("horvat"),
       status: "invoiced",
-      files: [bill("f1", "Popis del – podstrešje.pdf", 520, 22)],
+      files: [bill("f1", "Popis del – podstrešje.pdf", 520, QUOTE.horvat.lines.length)],
       reviewLines: null,
       decisions: {},
       quotes: [
-        quote(1, "accepted", quoteLines([["Mavčnokartonska obloga, 2 sloja", "m²", 96, 31], ["Toplotna izolacija, 20 cm", "m²", 96, 24], ["Parna zapora", "m²", 96, 3.8], ["Slikopleskarska dela", "m²", 180, 6.4]]), { sentTo: "horvat@example.com", sentOn: addDays(day, -60) }),
+        quote(1, "accepted", quoteLines(QUOTE.horvat.lines), { sentTo: "horvat@example.com", sentOn: addDays(day, -175), marginPct: QUOTE.horvat.marginPct }),
       ],
-      updated: addDays(day, -14),
+      updated: addDays(day, -70),
+    },
+    {
+      id: SITE.novak.id,
+      name: SITE.novak.name,
+      ...ownerOf("novak"),
+      status: "invoiced",
+      files: [bill("f1", "Popis del – dozidava.pdf", 1480, QUOTE.novak.lines.length), { id: "f2", name: "Načrt dozidave.pdf", sizeKb: 4200, kind: "drawing", linesRead: null }],
+      reviewLines: null,
+      decisions: {},
+      quotes: [
+        quote(1, "accepted", quoteLines(QUOTE.novak.lines), { sentTo: "novak@example.com", sentOn: addDays(day, -235), marginPct: QUOTE.novak.marginPct }),
+      ],
+      updated: addDays(day, -8),
     },
     {
       id: "dolina-igrisce",
       name: "Tlakovanje ob šoli",
-      customerId: "c-dolina",
-      client: "Občina Dolina",
-      clientEmail: "obcina.dolina@example.com",
-      address: "Šolska ulica 2, Dolina",
+      ...ownerOf("dolina"),
       status: "quoting",
-      files: [bill("f1", "Popis del – tlakovanje.pdf", 410, 12)],
+      files: [bill("f1", "Popis del – tlakovanje.pdf", 410, 4)],
       reviewLines: null,
       decisions: {},
       quotes: [
@@ -225,7 +224,7 @@ function seed(): Db {
     price("p11", "Fasadni sistem, 12 cm EPS", "m²", 58, "facade"),
     price("p12", "Oder, najem", "m²", 6.5, "facade"),
     price("p13", "Sanacija ometa", "m²", 12.5, "facade"),
-    price("p14", "Barvanje fasade, dva premaza", "m²", 5.2, "facade"),
+    price("p14", "Barvanje fasade, dva premaza", "m²", 5, "facade"),
     price("p15", "Zidava s porobetonom, 20 cm", "m²", 38, "masonry"),
     price("p16", "Zidava z opeko, 25 cm", "m²", 46, "masonry"),
     price("p17", "Estrih, 6 cm", "m²", 17.2, "masonry", 15.8),

@@ -3,6 +3,7 @@
 // proofs, a visa), a project (drawings of the customer), a site (the plans of the architect, the electrical and mechanical
 // engineers, the landscape architect), a day of the diary (what was done, photographed by whoever did it), or the firm.
 // A file holds the id and the label of what it is attached to, nothing else of that module's data.
+import { ASSET, SITE, WORKER } from "@/mocks/scenario";
 import { createStore, newId, today, addDays } from "@/mocks/util";
 
 export type FileLevel = "person" | "project" | "site" | "diary" | "company" | "asset" | "contract";
@@ -41,24 +42,26 @@ const seed = (level: FileLevel, ref: string, refLabel: string, name: string, kin
   addedOn: addDays(day, -ago),
 });
 
+// The documents belong to the story of scenario.ts: the plans are those of the architect and the engineers of the two sites,
+// the diary photos are those of the last day, the contract papers are those of the signed contract.
 const files: Attachment[] = [
-  seed("person", "w-luka", "Luka Kranjc", "Certificate, work at height.pdf", "certificate", 410, 200, "Luka Kranjc"),
-  seed("person", "w-luka", "Luka Kranjc", "Driving licence, copy.jpg", "proof", 220, 140, "Luka Kranjc"),
-  seed("person", "w-dejan", "Dejan Blatnik", "Work visa.pdf", "proof", 180, 60, "Office"),
-  seed("project", "mlinska-fasada", "Fasada, Mlinska 12", "Request of the building owner.pdf", "contract", 95, 70, "Office"),
-  seed("site", "mlinska-fasada", "Fasada, Mlinska 12", "Facade plan, north and south.pdf", "plan", 2400, 55, "Architect Zala", "architect"),
-  seed("site", "mlinska-fasada", "Fasada, Mlinska 12", "Scaffolding statics.pdf", "plan", 880, 50, "Engineer Bric", "structural"),
-  seed("site", "krusnik-pekarna", "Preureditev peči, Pekarna Krušnik", "Oven electrics.pdf", "plan", 640, 20, "Electro Vidmar", "electrical"),
-  seed("site", "krusnik-pekarna", "Preureditev peči, Pekarna Krušnik", "Chimney and ventilation.pdf", "plan", 720, 18, "Engineer Bric", "mechanical"),
-  seed("diary", "d1", "Mlinska 12", "South wall, second floor.jpg", "photo", 1900, 1, "Maja Rupnik"),
-  seed("diary", "d1", "Mlinska 12", "Adhesive delivery.jpg", "photo", 1500, 1, "Luka Kranjc"),
-  seed("asset", "a-van", "Van, white", "Insurance policy.pdf", "policy", 320, 150, "Office"),
-  seed("asset", "a-van", "Van, white", "Technical inspection report.pdf", "inspection", 210, 100, "Mechanic Lenarčič"),
-  seed("asset", "a-van", "Van, white", "Mechanic's certificate, service.pdf", "certificate", 180, 60, "Mechanic Lenarčič"),
-  seed("asset", "a-scaffold", "Facade scaffolding set", "Inspection of the scaffolding.pdf", "inspection", 260, 40, "Engineer Bric"),
-  seed("contract", "ct1", "Facade renovation, Mlinska 12", "Signed contract.pdf", "contract", 540, 70, "Office"),
-  seed("contract", "ct1", "Facade renovation, Mlinska 12", "Annex 1, payment by phase.pdf", "contract", 120, 68, "Office"),
-  seed("company", "", "", "House rules and safety instructions.pdf", "other", 310, 300, "Director"),
+  seed("person", WORKER.luka.id, WORKER.luka.name, "Potrdilo o usposabljanju, delo na višini.pdf", "certificate", 410, 200, WORKER.luka.name),
+  seed("person", WORKER.luka.id, WORKER.luka.name, "Vozniško dovoljenje, kopija.jpg", "proof", 220, 140, WORKER.luka.name),
+  seed("person", WORKER.dejan.id, WORKER.dejan.name, "Dovoljenje za delo.pdf", "proof", 180, 60, "Pisarna"),
+  seed("project", SITE.mlinska.id, SITE.mlinska.name, "Naročilo upravnika stavbe.pdf", "contract", 95, 80, "Pisarna"),
+  seed("site", SITE.mlinska.id, SITE.mlinska.name, "Načrt fasade, sever in jug.pdf", "plan", 2400, 55, "Zala Kocjan, arhitektka", "architect"),
+  seed("site", SITE.mlinska.id, SITE.mlinska.name, "Statika odra.pdf", "plan", 880, 50, "Boštjan Brič, statik", "structural"),
+  seed("site", SITE.krusnik.id, SITE.krusnik.name, "Elektroinštalacije peči.pdf", "plan", 640, 20, "Elektro Vidmar d.o.o.", "electrical"),
+  seed("site", SITE.krusnik.id, SITE.krusnik.name, "Dimnik in prezračevanje.pdf", "plan", 720, 18, "Boštjan Brič, statik", "mechanical"),
+  seed("diary", "d1", "Mlinska 12", "Južna stran, 2. nadstropje.jpg", "photo", 1900, 1, WORKER.maja.name),
+  seed("diary", "d1", "Mlinska 12", "Dobava lepila.jpg", "photo", 1500, 1, WORKER.luka.name),
+  seed("asset", ASSET.van.id, ASSET.van.name, "Zavarovalna polica.pdf", "policy", 320, 150, "Pisarna"),
+  seed("asset", ASSET.van.id, ASSET.van.name, "Poročilo tehničnega pregleda.pdf", "inspection", 210, 100, "Avtomehanik Lenarčič"),
+  seed("asset", ASSET.van.id, ASSET.van.name, "Potrdilo mehanika, servis.pdf", "certificate", 180, 60, "Avtomehanik Lenarčič"),
+  seed("asset", ASSET.scaffold.id, ASSET.scaffold.name, "Pregled odra.pdf", "inspection", 260, 40, "Boštjan Brič, statik"),
+  seed("contract", "ct1", "Fasada, Mlinska 12", "Podpisana pogodba.pdf", "contract", 540, 42, "Pisarna"),
+  seed("contract", "ct1", "Fasada, Mlinska 12", "Aneks 1, plačilo po fazah.pdf", "contract", 120, 40, "Pisarna"),
+  seed("company", "", "", "Hišni red in varnostna navodila.pdf", "other", 310, 300, WORKER.luka.name),
 ];
 
 const store = createStore({ files });

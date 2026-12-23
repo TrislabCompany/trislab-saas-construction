@@ -2,6 +2,7 @@
 // handover of equipment, and any other form. A template says which fields a form has; a filled form keeps the person it is
 // about (as an id and a name) and the values, and is drafted, then signed. Example data.
 import { on } from "@/mocks/bus";
+import { WORKER } from "@/mocks/scenario";
 import { createStore, newId, today, addDays } from "@/mocks/util";
 
 export type FormKind = "newEmployee" | "student" | "safety" | "equipment" | "other";
@@ -83,9 +84,11 @@ export type FilledForm = {
 
 const day = today();
 const forms: FilledForm[] = [
-  { id: "fm1", kind: "newEmployee", workerId: "w-dejan", workerName: "Dejan Blatnik", values: { startOn: addDays(day, -400), job: "Facade worker", probationMonths: "3" }, status: "signed", createdOn: addDays(day, -402), signedOn: addDays(day, -400) },
-  { id: "fm2", kind: "student", workerId: "w-nika", workerName: "Nika Šinkovec", values: { agency: "Študentski servis, example", studentStatusUntil: addDays(day, 280), startOn: addDays(day, -60) }, status: "draft", createdOn: addDays(day, -60), signedOn: null },
-  { id: "fm3", kind: "safety", workerId: "w-luka", workerName: "Luka Kranjc", values: { topic: "Work at height", givenOn: addDays(day, -30), givenBy: "Safety officer" }, status: "signed", createdOn: addDays(day, -30), signedOn: addDays(day, -30) },
+  { id: "fm1", kind: "newEmployee", workerId: WORKER.dejan.id, workerName: WORKER.dejan.name, values: { startOn: addDays(day, -400), job: "Fasader", address: "Cesta v Log 12, Ajdovščina", probationMonths: "3", emergencyContact: "Jelena Jovanović, 041 000 555" }, status: "signed", createdOn: addDays(day, -402), signedOn: addDays(day, -400) },
+  { id: "fm2", kind: "student", workerId: WORKER.nika.id, workerName: WORKER.nika.name, values: { agency: "Študentski servis Nova Gorica", studentStatusUntil: addDays(day, 280), startOn: addDays(day, -60), hourlyRate: "7.5" }, status: "draft", createdOn: addDays(day, -60), signedOn: null },
+  { id: "fm3", kind: "safety", workerId: WORKER.luka.id, workerName: WORKER.luka.name, values: { topic: "Delo na višini", givenOn: addDays(day, -30), givenBy: "Pooblaščenec za varnost pri delu" }, status: "signed", createdOn: addDays(day, -30), signedOn: addDays(day, -30) },
+  { id: "fm4", kind: "equipment", workerId: WORKER.bojan.id, workerName: WORKER.bojan.name, values: { item: "Čelada, rokavice in varovalni pas", handedOn: addDays(day, -120) }, status: "signed", createdOn: addDays(day, -120), signedOn: addDays(day, -120) },
+  { id: "fm5", kind: "newEmployee", workerId: WORKER.bojan.id, workerName: WORKER.bojan.name, values: { startOn: addDays(day, -120), job: "Zidar", probationMonths: "3" }, status: "signed", createdOn: addDays(day, -125), signedOn: addDays(day, -120) },
 ];
 
 const store = createStore({ forms });

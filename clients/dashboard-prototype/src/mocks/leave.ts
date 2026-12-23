@@ -2,6 +2,7 @@
 // (invented figures). A request keeps the person's id and name as a snapshot; the days it takes are counted by the page that
 // writes it, with the firm's calendar (public holidays and collective leave are not taken from a person's leave).
 import { on } from "@/mocks/bus";
+import { LEAVE_SEED, WORKER, countWorkdays } from "@/mocks/scenario";
 import { settingNow } from "@/mocks/settings";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
@@ -23,30 +24,23 @@ export type LeaveRequest = {
 };
 
 /** The days of annual leave a person has in a year. */
-const entitlement: Record<string, number> = { "w-luka": 25, "w-maja": 22, "w-dejan": 20 };
+const entitlement: Record<string, number> = { "w-luka": 25, "w-maja": 22, "w-dejan": 20, "w-bojan": 22 };
 /** The gross pay of an hour, in euro. */
-const rates: Record<string, number> = { "w-luka": 16.5, "w-maja": 13, "w-dejan": 12, "w-nika": 7.5 };
+const rates: Record<string, number> = { "w-luka": 16.5, "w-maja": 13, "w-dejan": 12, "w-bojan": 13.5, "w-nika": 7.5 };
 
-const day = today();
-const request = (workerId: string, workerName: string, kind: LeaveKind, from: number, length: number, days: number, status: LeaveStatus, note = ""): LeaveRequest => ({
-  id: newId("lv"),
-  workerId,
-  workerName,
-  kind,
-  from: addDays(day, from),
-  to: addDays(day, from + length - 1),
-  days,
-  status,
-  note,
-  requestedOn: addDays(day, Math.min(from, 0) - 10),
-});
-
-const requests: LeaveRequest[] = [
-  request("w-maja", "Maja Rupnik", "annual", 20, 5, 3, "approved", "Family trip"),
-  request("w-dejan", "Dejan Blatnik", "annual", 30, 4, 4, "pending", "Visit home"),
-  request("w-luka", "Luka Kranjc", "sick", -12, 3, 3, "approved"),
-  request("w-nika", "Nika Šinkovec", "study", 14, 2, 2, "pending", "Exams"),
-];
+// The requests are the ones of the demo's story (scenario.ts), and a day off is not a day of hours there either.
+const requests: LeaveRequest[] = LEAVE_SEED.map((l) => ({
+  id: l.id,
+  workerId: WORKER[l.worker].id,
+  workerName: WORKER[l.worker].name,
+  kind: l.kind,
+  from: l.from,
+  to: l.to,
+  days: countWorkdays(l.from, l.to),
+  status: l.status,
+  note: l.note,
+  requestedOn: addDays(today(), -l.requestedAgo),
+}));
 
 type State = { requests: LeaveRequest[]; entitlement: Record<string, number>; rates: Record<string, number> };
 const store = createStore<State>({ requests, entitlement, rates });

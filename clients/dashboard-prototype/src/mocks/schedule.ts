@@ -2,6 +2,7 @@
 // day. Example data. A step keeps a `SiteRef`, and the `WorkerRef`s and `AssetRef`s it needs, and follows their changes.
 import { on, publish } from "@/mocks/bus";
 import type { AssetRef, SiteRef, WorkerRef } from "@/mocks/contracts";
+import { ASSET, SITE, STEP_SEED, WORKER } from "@/mocks/scenario";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 /** The wave a step is in: the preparation, the building, the finishing. It colours the step and groups it in a lane. */
@@ -10,42 +11,17 @@ export const WAVES: Wave[] = ["prep", "build", "finish"];
 export type Step = { id: string; title: string; site: SiteRef; wave: Wave; startOn: string; endOn: string; workers: WorkerRef[]; assets: AssetRef[] };
 
 const day = today();
-const mlinska: SiteRef = { id: "mlinska-fasada", name: "Fasada, Mlinska 12", address: "Mlinska ulica 12, Vipava" };
-const krusnik: SiteRef = { id: "krusnik-pekarna", name: "Preureditev peči, Pekarna Krušnik", address: "Industrijska cona 3, Šempeter" };
-const novak: SiteRef = { id: "novak-dozidava", name: "Dozidava, hiša Novak", address: "Vrtna ulica 3, Renče" };
-const w = (id: string, name: string, kind: WorkerRef["kind"]): WorkerRef => ({ id, name, kind });
-const luka = w("w-luka", "Luka Kranjc", "employee");
-const maja = w("w-maja", "Maja Rupnik", "employee");
-const dejan = w("w-dejan", "Dejan Blatnik", "employee");
-const nika = w("w-nika", "Nika Šinkovec", "student");
-const vidmar = w("w-vidmar", "Elektro Vidmar d.o.o.", "subcontractor");
-const zorn = w("w-zorn", "Krovstvo Zorn s.p.", "subcontractor");
-const scaffold: AssetRef = { id: "a-scaffold", name: "Facade scaffolding set" };
-const mixer: AssetRef = { id: "a-mixer", name: "Concrete mixer" };
-
-const step = (title: string, site: SiteRef, wave: Wave, from: number, to: number, workers: WorkerRef[], assets: AssetRef[] = []): Step => ({
-  id: newId("st"),
-  title,
-  site,
-  wave,
-  startOn: addDays(day, from),
-  endOn: addDays(day, to),
-  workers,
-  assets,
-});
-
-const steps: Step[] = [
-  step("Scaffolding", mlinska, "prep", -30, -24, [luka, dejan], [scaffold]),
-  step("Plaster repair", mlinska, "prep", -24, -14, [maja, dejan]),
-  step("Insulation, south and north", mlinska, "build", -14, 10, [luka, maja, dejan, nika], [scaffold]),
-  step("Facade plaster and paint", mlinska, "finish", 10, 40, [maja, dejan, nika], [scaffold]),
-  step("Remove the scaffolding", mlinska, "finish", 40, 45, [luka, dejan]),
-  step("Demolish the old oven", krusnik, "prep", 10, 14, [luka, maja], [mixer]),
-  step("Build the new oven", krusnik, "build", 14, 32, [maja, zorn]),
-  step("Chimney and electrics", krusnik, "build", 28, 36, [vidmar]),
-  step("Test run", krusnik, "finish", 36, 40, [luka]),
-  step("Snagging", novak, "finish", -20, -5, [luka, maja]),
-];
+// The steps of the demo's story (scenario.ts): the plan of every site, from the finished ones to the one that starts soon.
+const steps: Step[] = STEP_SEED.map((s) => ({
+  id: s.id,
+  title: s.title,
+  site: SITE[s.site],
+  wave: s.wave,
+  startOn: addDays(day, s.from),
+  endOn: addDays(day, s.to),
+  workers: s.workers.map((key) => WORKER[key]),
+  assets: (s.assets ?? []).map((key) => ASSET[key]),
+}));
 
 const store = createStore({ steps });
 export const useSchedule = store.use;

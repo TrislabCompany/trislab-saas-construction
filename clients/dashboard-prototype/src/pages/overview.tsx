@@ -152,11 +152,11 @@ export function OverviewPage() {
     ...pendingLeave.map((r): Item => ({ key: r.id, to: "/hrm/leave", icon: PlaneTakeoff, tone: "warn", title: t("attention.leave", { name: r.workerName }), meta: `${date(r.from)} – ${date(r.to)}` })),
     ...expiring.map((a): Item => {
       const next = firstToWatch(a.expiries);
-      return { key: a.id, to: `/assets/${a.kind === "tool" ? "tools" : "fleet"}/${a.id}`, icon: Truck, tone: "warn", title: a.name, meta: next ? t("attention.expires", { date: date(next.on) }) : "" };
+      return { key: a.id, to: `/assets/${a.kind === "tool" ? "tools" : "fleet"}/${a.id}`, icon: Truck, tone: "warn", title: a.name, meta: next ? t(next.on < now ? "attention.expired" : "attention.expires", { date: date(next.on) }) : "" };
     }),
     ...peopleToWatch.map((w): Item => {
       const next = firstToWatch(w.expiries);
-      return { key: w.id, to: `/hrm/${slugOf(w.kind)}/${w.id}`, icon: CircleAlert, tone: "warn", title: w.name, meta: next ? t("attention.expires", { date: date(next.on) }) : "" };
+      return { key: w.id, to: `/hrm/${slugOf(w.kind)}/${w.id}`, icon: CircleAlert, tone: "warn", title: w.name, meta: next ? t(next.on < now ? "attention.expired" : "attention.expires", { date: date(next.on) }) : "" };
     }),
   ];
 
