@@ -41,11 +41,11 @@ const of = (key: keyof typeof CUSTOMER_SEED) => {
 const enquiries: Enquiry[] = [
   { id: "e1", title: "Streha garaže", name: "Jure Oblak", email: "oblak@example.com", phone: "031 000 111", address: "Cesta v Log 8, Ajdovščina", source: "phone", stage: "new", receivedOn: ago(1), note: "Želi ogled še ta teden.", customerId: null },
   { id: "e2", title: "Izolacija družinske hiše", name: "Družina Kos", email: "kos@example.com", phone: "031 000 112", address: "Pot na grič 4, Vipava", source: "web", stage: "contacted", receivedOn: ago(4), note: "Poslali smo vprašalnik o hiši.", customerId: null },
-  { id: "e3", title: "Nova terasa", name: "Marta Polak", email: "polak@example.com", phone: "031 000 113", address: "Ulica 5. maja 2, Nova Gorica", source: "referral", stage: "visit", receivedOn: ago(9), note: "Ogled v petek ob desetih.", customerId: null },
+  { id: "e3", title: "Nova terasa", name: "Marta Polak", email: "polak@example.com", phone: "031 000 113", address: "Ulica 5. maja 2, Nova Gorica", source: "referral", stage: "visit", receivedOn: ago(9), note: "Ogled je dogovorjen, stranka pokliče za uro.", customerId: null },
   { id: "e4", title: "Fasada trgovine", name: "Trgovina Zora d.o.o.", email: "zora@example.com", phone: "031 000 114", address: "Glavni trg 1, Idrija", source: "email", stage: "quoted", receivedOn: ago(16), note: "Ponudba je poslana, čakamo odgovor.", customerId: null },
   { id: "e5", title: "Ograja in vrata", name: "Boris Mlakar", email: "mlakar@example.com", phone: "031 000 115", address: "Gozdna 9, Šempeter", source: "phone", stage: "lost", receivedOn: ago(30), note: "Izbral je drugega izvajalca.", customerId: null },
   { id: "e6", title: "Prenova strehe, Zupanova hiša", ...of("zupan"), source: "phone", stage: "visit", receivedOn: ago(12), note: "Ogled je opravljen, popis del je prejet.", },
-  { id: "e7", title: "Adaptacija kopalnice", ...of("kovac"), source: "referral", stage: "quoted", receivedOn: ago(20), note: "Ponudba je poslana pred tremi dnevi.", },
+  { id: "e7", title: "Adaptacija kopalnice", ...of("kovac"), source: "referral", stage: "quoted", receivedOn: ago(20), note: "Ponudba je poslana, čakamo odgovor.", },
   { id: "e8", title: "Fasada, Mlinska 12", ...of("mlinska"), source: "email", stage: "won", receivedOn: ago(80), note: "Podpisana pogodba, delo poteka.", },
   { id: "e9", title: "Preureditev peči, Pekarna Krušnik", ...of("krusnik"), source: "web", stage: "won", receivedOn: ago(60), note: "Delo se začne čez dva tedna.", },
   { id: "e10", title: "Dozidava, hiša Novak", ...of("novak"), source: "referral", stage: "won", receivedOn: ago(260), note: "Hiša je predana.", },

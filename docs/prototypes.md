@@ -37,7 +37,7 @@ Files (`mocks/files.ts`, `FilesPanel`) hang on seven levels: person, project, si
 
 ### Module links: a module keeps what it needs, not everything
 
-Each module has its own mock file and one day its own service. The only things modules share are `src/mocks/contracts.ts` (the small snapshot types and the events) and `src/mocks/bus.ts` (`publish` / `on`, standing for the Outbox). A module that needs data of another stores **the id and a snapshot of only the fields it needs**, and follows the other module by its events; it never reads the other's store. A page may compose several modules, because a page is the app, not a module. The `module-link` skill says how to add a link.
+Each module has its own mock file and one day its own service. The only things modules share are `src/mocks/contracts.ts` (the small snapshot types and the events), `src/mocks/bus.ts` (`publish` / `on`, standing for the Outbox), the helpers `util.ts` and `settings.ts`, and, for the example data only, `scenario.ts` (below; it reads the public holidays of `calendar.ts` to date its seed on working days). A module's own helper files (such as `review.ts` of Quotes) are its own. A module that needs data of another stores **the id and a snapshot of only the fields it needs**, and follows the other module by its events; it never reads the other's store. A page may compose several modules, because a page is the app, not a module. The `module-link` skill says how to add a link.
 
 | Provider | Consumer | What the consumer keeps | Event |
 | --- | --- | --- | --- |

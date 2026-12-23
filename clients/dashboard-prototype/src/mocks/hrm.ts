@@ -51,14 +51,14 @@ const workersBase: Omit<Worker, "expiries">[] = [
   person("vidmar", "Elektroinštalater", "Elektro Vidmar d.o.o.", "041 000 301", "vidmar@example.com"),
   person("zorn", "Krovec in kleparstvo", "Krovstvo Zorn s.p.", "041 000 302", "zorn@example.com"),
   person("nika", "Pomočnica", "Študentski servis Nova Gorica", "041 000 401", "nika@example.com"),
-  person("tim", "Pomočnik", "Študentski servis Nova Gorica", "041 000 402", "tim@example.com", false),
+  person("tim", "Pomočnik", "Študentski servis Nova Gorica", "041 000 402", "tim@example.com"),
 ];
 const workers: Worker[] = workersBase.map((w) => ({ ...w, expiries: EXPIRIES[w.id] ?? [] }));
 
 /** The director has no account in the prototype: his messages carry only his role. */
 const DIRECTOR = "Direktor";
 const announcements: Announcement[] = [
-  { id: "an1", title: "Nova varnostna navodila od ponedeljka", body: "Nova varnostna navodila veljajo na vseh gradbiščih. Preberite jih med datotekami podjetja in podpišite list pri vodji gradbišča.", postedOn: addDays(today(), -6), author: DIRECTOR, readBy: ["w-maja", "w-dejan"] },
+  { id: "an1", title: "Nova varnostna navodila", body: "Nova varnostna navodila veljajo na vseh gradbiščih. Preberite jih med datotekami podjetja in podpišite list pri vodji gradbišča.", postedOn: addDays(today(), -6), author: DIRECTOR, readBy: ["w-maja", "w-dejan"] },
   { id: "an2", title: "Zimski delovni čas", body: "Od prihodnjega tedna se delo začne ob sedmih in konča ob treh popoldne. Kombiji odpeljejo z dvorišča ob pol sedmih.", postedOn: addDays(today(), -1), author: DIRECTOR, readBy: [] },
 ];
 

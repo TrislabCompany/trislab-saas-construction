@@ -74,10 +74,7 @@ export type Defect = {
 const day = today();
 const { luka, maja, dejan } = WORKER;
 
-const span = (key: SiteKey) => {
-  const { from, to } = spanOfSite(key);
-  return { startOn: addDays(day, from), endOn: addDays(day, to) };
-};
+const span = (key: SiteKey) => spanOfSite(key);
 // A site's dates are those of its plan in the schedule; its customer is the one of its quote.
 const siteOf = (key: JobKey, status: SiteStatus): Site => ({ ...SITE[key], customer: CUSTOMER[key], status, ...span(key), projectId: SITE[key].id });
 const sites: Site[] = [siteOf("mlinska", "inProgress"), siteOf("krusnik", "todo"), siteOf("novak", "handover"), siteOf("horvat", "closed")];

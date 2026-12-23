@@ -45,7 +45,7 @@ const task = (title: string, assignee: WorkerRef | null, site: SiteRef | null, d
 // Each task comes from something that happens in the story: a delay in the diary, a missing pallet on a delivery note, a
 // date that runs out on a vehicle or the scaffolding, a site that starts soon.
 const tasks: Task[] = [
-  task("Naročiti lepilo za izolacijo", luka, mlinska, 2, "open", "high", "Dvanajst vreč, dostava do četrtka: lepilo za jutri je še pri dobavitelju."),
+  task("Naročiti lepilo za izolacijo", luka, mlinska, 2, "open", "high", "Dvanajst vreč, dostava do jutri zvečer: lepilo za jutrišnji dan je še pri dobavitelju."),
   task("Reklamirati manjkajoči paleti robnih profilov", luka, mlinska, 1, "open", "normal", "Dobavnica DN-2077: dve paleti manjkata."),
   task("Fotografirati dokončano južno steno za investitorja", maja, mlinska, 1, "doing", "normal"),
   task("Odpeljati odpadni material s Krušnika", luka, krusnik, 8, "open", "normal", "Pred začetkom rušenja peči mora biti prostor prazen."),

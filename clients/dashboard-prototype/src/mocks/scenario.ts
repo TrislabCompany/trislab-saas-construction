@@ -206,7 +206,7 @@ export const DELIVERY_SEED: DeliverySeed[] = [
   { id: "dn1", site: "mlinska", number: "DN-2041", supplier: GMV, ago: 8, workdays: true, amount: 6120, paidAgo: 2, lines: [["Fasadna plošča EPS 12 cm", 320, "m²"], ["Lepilo za izolacijo, 25 kg", 40, "kos"]], by: "luka" },
   { id: "dn2", site: "mlinska", number: "DN-2077", supplier: GMV, ago: 2, workdays: true, amount: 940, paidAgo: null, lines: [["Robni profil, 12 cm", 90, "m"]], by: "maja", note: "Dve paleti manjkata." },
   { id: "dn3", site: "novak", number: "DN-1788", supplier: GMV, ago: 156, amount: 4350, paidAgo: 150, lines: [["Opeka, paleta", 12, "pal"]], by: "luka" },
-  { id: "dn4", site: "novak", number: "SK-311", supplier: "Strešna kritina Idrija", ago: 108, amount: 3900, paidAgo: 102, lines: [["Strešna kritina", 140, "m²"]], by: "luka" },
+  { id: "dn4", site: "novak", number: "SK-311", supplier: "Strešna kritina Idrija", ago: 108, amount: 3900, paidAgo: 102, lines: [["Strešna kritina", 70, "m²"]], by: "luka" },
   { id: "dn5", site: "novak", number: "DN-1902", supplier: GMV, ago: 60, amount: 2780, paidAgo: 55, lines: [["Omet in lepilo", 90, "kos"]], by: "maja" },
   { id: "dn6", site: "novak", number: "OV-077", supplier: "Okna in vrata Ajdovščina", ago: 88, amount: 5200, paidAgo: 80, lines: [["Okna 120×140", 6, "kos"]], by: "luka" },
   { id: "dn7", site: "horvat", number: "DN-1561", supplier: GMV, ago: 146, amount: 1210, paidAgo: 138, lines: [["Mavčnokartonske plošče, 12,5 mm", 110, "m²"]], by: "maja" },
@@ -230,7 +230,7 @@ export const STEP_SEED: StepSeed[] = [
   { id: "st-n3", title: "Strešna konstrukcija in kritina", site: "novak", wave: "build", from: -120, to: -76, workers: ["zorn", "bojan"] },
   { id: "st-n4", title: "Okna, vrata in inštalacije", site: "novak", wave: "build", from: -90, to: -60, workers: ["vidmar", "luka", "maja", "dejan"] },
   { id: "st-n5", title: "Notranji omet in estrih", site: "novak", wave: "finish", from: -59, to: -46, workers: ["luka", "maja", "dejan", "bojan", "nika"] },
-  { id: "st-n6", title: "Končna dela in odprava napak", site: "novak", wave: "finish", from: -45, to: -31, workers: ["luka", "maja", "dejan", "bojan"] },
+  { id: "st-n6", title: "Notranja dela in barvanje", site: "novak", wave: "finish", from: -45, to: -31, workers: ["luka", "maja", "dejan", "bojan"] },
   { id: "st-n7", title: "Odprava napak in primopredaja", site: "novak", wave: "finish", from: -30, to: -5, workers: ["tim"] },
   // Mlinska: under way.
   { id: "st-m1", title: "Postavitev odra", site: "mlinska", wave: "prep", from: -30, to: -24, workers: ["luka", "dejan", "bojan"], assets: ["scaffold"] },
@@ -244,10 +244,16 @@ export const STEP_SEED: StepSeed[] = [
   { id: "st-k3", title: "Dimnik in elektrika", site: "krusnik", wave: "build", from: 30, to: 38, workers: ["zorn", "vidmar"] },
   { id: "st-k4", title: "Zagon in preizkus", site: "krusnik", wave: "finish", from: 39, to: 42, workers: ["luka", "bojan"] },
 ];
-/** The first and the last day of a site's plan, in days from today. */
-export function spanOfSite(key: SiteKey): { from: number; to: number } {
-  const own = STEP_SEED.filter((s) => s.site === key);
-  return { from: Math.min(...own.map((s) => s.from)), to: Math.max(...own.map((s) => s.to)) };
+/** The days of a step: it starts on a working day and ends on one, so no step begins or ends on a weekend or a holiday. */
+export function stepDates(s: { from: number; to: number }): { startOn: string; endOn: string } {
+  const startOn = nextWorkday(addDays(today(), s.from));
+  const endOn = prevWorkday(addDays(today(), s.to));
+  return { startOn, endOn: endOn < startOn ? startOn : endOn };
+}
+/** The first and the last day of a site's plan. */
+export function spanOfSite(key: SiteKey): { startOn: string; endOn: string } {
+  const dates = STEP_SEED.filter((s) => s.site === key).map(stepDates);
+  return { startOn: dates.map((d) => d.startOn).sort()[0]!, endOn: dates.map((d) => d.endOn).sort().at(-1)! };
 }
 
 // ── the diary: what was done on site on a day, and by whom ─────────────────────────────────────────────────────────
@@ -320,7 +326,8 @@ export function hoursSeed(): HourSeed[] {
     const date = addDays(today(), -back);
     if (!isWorkday(date)) continue;
     for (const step of STEP_SEED) {
-      if (addDays(today(), step.from) > date || addDays(today(), step.to) < date) continue;
+      const { startOn, endOn } = stepDates(step);
+      if (startOn > date || endOn < date) continue;
       if (diaryDays.has(`${step.site}|${date}`)) continue;
       for (const w of step.workers) {
         if (has(w, date) || isAway(w, date)) continue;

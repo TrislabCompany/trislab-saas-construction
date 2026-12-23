@@ -2,23 +2,21 @@
 // day. Example data. A step keeps a `SiteRef`, and the `WorkerRef`s and `AssetRef`s it needs, and follows their changes.
 import { on, publish } from "@/mocks/bus";
 import type { AssetRef, SiteRef, WorkerRef } from "@/mocks/contracts";
-import { ASSET, SITE, STEP_SEED, WORKER } from "@/mocks/scenario";
-import { addDays, createStore, newId, today } from "@/mocks/util";
+import { ASSET, SITE, STEP_SEED, WORKER, stepDates } from "@/mocks/scenario";
+import { addDays, createStore, newId } from "@/mocks/util";
 
 /** The wave a step is in: the preparation, the building, the finishing. It colours the step and groups it in a lane. */
 export type Wave = "prep" | "build" | "finish";
 export const WAVES: Wave[] = ["prep", "build", "finish"];
 export type Step = { id: string; title: string; site: SiteRef; wave: Wave; startOn: string; endOn: string; workers: WorkerRef[]; assets: AssetRef[] };
 
-const day = today();
 // The steps of the demo's story (scenario.ts): the plan of every site, from the finished ones to the one that starts soon.
 const steps: Step[] = STEP_SEED.map((s) => ({
   id: s.id,
   title: s.title,
   site: SITE[s.site],
   wave: s.wave,
-  startOn: addDays(day, s.from),
-  endOn: addDays(day, s.to),
+  ...stepDates(s),
   workers: s.workers.map((key) => WORKER[key]),
   assets: (s.assets ?? []).map((key) => ASSET[key]),
 }));
