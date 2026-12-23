@@ -7,6 +7,7 @@ import { RouteGuard } from "@/auth/route-guard";
 import type { RouteGate } from "@/auth/route-gate";
 import { allItems, API_KEYS_GATE, BRANDING_GATE, navGate } from "@/components/layout/nav-data";
 import { FeatureGate } from "@/components/feature-gate";
+import { MODULES, manageOf } from "@/lib/permissions";
 import { RouteError } from "@/components/route-error";
 import { RouteFallback } from "@/components/route-fallback";
 import { loadNamespaces, type LazyNamespace } from "@/i18n";
@@ -128,6 +129,13 @@ const KIND_ROUTES = [
 const SettingsLayout = lazyNamed(() => import("@/pages/settings/settings-layout"), "SettingsLayout", ["settings"]);
 const ProfileSettings = lazyNamed(() => import("@/pages/settings/profile"), "ProfileSettings", ["settings", "files"]);
 const SecuritySettings = identityPage("security");
+// The tenant administrator's pages are module-identity's own, behind the menu's gates (nav-data.ts, section "access").
+const UsersPage = identityPage("users");
+const UserDetailPage = identityPage("user");
+const RolesPage = identityPage("roles");
+const RoleDetailPage = identityPage("role");
+const GroupsPage = identityPage("groups");
+const GroupDetailPage = identityPage("group");
 const AppearanceSettings = lazyNamed(() => import("@/pages/settings/appearance"), "AppearanceSettings", ["settings"]);
 const NotificationsSettings = lazyNamed(() => import("@/pages/settings/notifications"), "NotificationsSettings", ["settings", "prefs"]);
 const BrandingSettings = lazyNamed(() => import("@/pages/settings/branding"), "BrandingSettings", ["settings", "files"]);
@@ -162,7 +170,7 @@ export const router = createBrowserRouter([
 
           ...OVERVIEWS.map((module) => ({ path: `${module}/overview`, element: guarded(navGate(`/${module}/overview`), <ModuleOverviewPage module={module} />) })),
           ...OVERVIEWS.map((module) => ({ path: `${module}/settings`, element: guarded(navGate(`/${module}/settings`), <SetupPage module={module} />) })),
-          { path: "overview/settings", element: guarded({}, <SetupPage module="overview" />) },
+          { path: "overview/settings", element: guarded({ anyPerm: MODULES.map(manageOf) }, <SetupPage module="overview" />) },
 
           { path: "crm/contracts", element: guarded(navGate("/crm/contracts"), <ContractsPage />) },
           { path: "crm/contracts/new", element: guarded(navGate("/crm/contracts"), <ContractFormPage />) },
@@ -245,6 +253,13 @@ export const router = createBrowserRouter([
           // Every planned place of the menu: one page that says it is not built yet and what it will do.
           ...allItems.filter((item) => item.planned).map((item) => ({ path: item.to.slice(1), element: guarded(navGate(item.to), <PlannedPage />) })),
           { path: "identity/security", element: <Navigate to="/settings/security" replace /> },
+          { path: "identity", element: <Navigate to="/identity/users" replace /> },
+          { path: "identity/users", element: guarded(navGate("/identity/users"), <UsersPage />) },
+          { path: "identity/users/:userId", element: guarded(navGate("/identity/users"), <UserDetailPage />) },
+          { path: "identity/groups", element: guarded(navGate("/identity/groups"), <GroupsPage />) },
+          { path: "identity/groups/:groupId", element: guarded(navGate("/identity/groups"), <GroupDetailPage />) },
+          { path: "identity/roles", element: guarded(navGate("/identity/roles"), <RolesPage />) },
+          { path: "identity/roles/:roleId", element: guarded(navGate("/identity/roles"), <RoleDetailPage />) },
           {
             path: "settings",
             element: withSuspense(<SettingsLayout />),

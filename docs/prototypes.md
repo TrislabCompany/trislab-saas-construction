@@ -37,7 +37,7 @@ Files (`mocks/files.ts`, `FilesPanel`) hang on seven levels: person, project, si
 
 ### Module links: a module keeps what it needs, not everything
 
-Each module has its own mock file and one day its own service. The only things modules share are `src/mocks/contracts.ts` (the small snapshot types and the events), `src/mocks/bus.ts` (`publish` / `on`, standing for the Outbox), the helpers `util.ts` and `settings.ts`, and, for the example data only, `scenario.ts` (below; it reads the public holidays of `calendar.ts` to date its seed on working days). A module's own helper files (such as `review.ts` of Quotes) are its own. A module that needs data of another stores **the id and a snapshot of only the fields it needs**, and follows the other module by its events; it never reads the other's store. A page may compose several modules, because a page is the app, not a module. The `module-link` skill says how to add a link.
+Each module has its own mock file and one day its own service. The only things modules share are `src/mocks/contracts.ts` (the small snapshot types and the events), `src/mocks/bus.ts` (`publish` / `on`, standing for the Outbox), the helpers `util.ts` (dates, ids, and the signed-in worker) and `settings.ts`, and, for the example data only, `scenario.ts` (below; it reads the public holidays of `calendar.ts` to date its seed on working days). A module's own helper files (such as `review.ts` of Quotes) are its own. A module that needs data of another stores **the id and a snapshot of only the fields it needs**, and follows the other module by its events; it never reads the other's store. A page may compose several modules, because a page is the app, not a module. The `module-link` skill says how to add a link.
 
 | Provider | Consumer | What the consumer keeps | Event |
 | --- | --- | --- | --- |
@@ -66,6 +66,15 @@ The prototype is shown to customers, so its example data has to tell one story t
 - a task, a defect, an expiring date or a message always belongs to a person, a site or a vehicle of the story, and says something the other modules agree with (the missing pallets of a delivery note, the scaffolding inspection that is due, the registration that runs out).
 
 The example text is Slovenian in both languages, because it is the data of a Slovenian firm; the screens around it are translated. Dates are relative to today, so the story always reads as "now". The real modules hold their own data, so `scenario.ts` is a prototype file and goes away with the prototype (step 1.1.6 moves the screens, not the seed).
+
+### People, groups and permissions: sign in as anyone
+
+The prototype has real sign-in, with the people of the story. The sign-in page lists them ("Sign in with a demo account"); every account has the same public demo password (`DEMO_PASSWORD` in `src/prototype/access.ts`), so a person can also type an e-mail and the password. What a person sees follows their permissions:
+
+- A module has two permissions, `View` (its pages) and `Manage` (its setup page), named in `src/lib/permissions.ts`. The menu, the route guards and the command palette read the same gates (`nav-data.ts`), so a typed address never opens a page the menu hides, and a person without a module does not see it.
+- The tenant administrator has an **Access** section in the menu: **Users**, **Groups** and **Roles and permissions**. They are the pages of the framework's Identity module (`@trislabcompany/module-identity`), not new ones; `src/prototype/mock-identity.ts` answers the calls they make. A person's permissions are those of their roles plus those of their groups' roles, on top of what every member has.
+- **A new user can sign in.** *Invite user* adds the person at once (the real product e-mails a link), puts them in the default group, which gives no module, and adds them to the sign-in list. Giving them a role or a group in the administrator's pages changes what their menu shows the next time they sign in.
+- The people, roles, groups and the signed-in person are kept in the browser (`localStorage`), so a presentation can invite someone, sign out and come back as them; the example data of the modules is not kept. Signing in as someone else starts the app again on the overview, because "mine" (my hours, my tasks) is read once at start, from the person's HRM worker (`signedInWorker` in `util.ts`). A person with no HRM worker (the accountant, an invited user) sees the site lead's as "mine".
 
 ## Setup of each module
 

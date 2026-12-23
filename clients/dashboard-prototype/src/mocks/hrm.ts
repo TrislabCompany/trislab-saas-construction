@@ -6,7 +6,7 @@ import { publish } from "@/mocks/bus";
 import type { SiteRef, WorkerKind, WorkerRef } from "@/mocks/contracts";
 import type { Expiry } from "@/lib/expiry";
 import { SITE, WORKER, hoursSeed, type WorkerKey } from "@/mocks/scenario";
-import { addDays, createStore, newId, today, weekStart } from "@/mocks/util";
+import { addDays, createStore, newId, signedInWorker, today, weekStart } from "@/mocks/util";
 
 /** What can run out on a person: a work visa, a residence permit, the medical check, the safety training. */
 export type PersonExpiry = "workVisa" | "residencePermit" | "medical" | "safetyTraining";
@@ -29,8 +29,8 @@ export type Worker = WorkerRef & {
 export type HourSource = "diary" | "manual" | "schedule";
 export type HourEntry = { id: string; workerId: string; site: SiteRef; date: string; hours: number; source: HourSource; sourceId: string | null };
 
-/** The person who is signed in to the prototype: the hours page shows their week. */
-export const ME = "w-luka";
+/** The person who is signed in to the prototype: the hours page shows their week. A sign-in as someone else reloads. */
+export const ME = signedInWorker();
 
 const dated = (kind: PersonExpiry, inDays: number, remindDays: number[]): Expiry => ({ id: newId("x"), kind, on: addDays(today(), inDays), remindDays });
 // Who has a date that runs out: a work visa of an employee from abroad, a safety training, a medical check.

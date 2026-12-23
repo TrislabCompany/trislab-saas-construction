@@ -26,6 +26,7 @@ import {
   Ruler,
   Scale,
   ShieldAlert,
+  ShieldCheck,
   SlidersHorizontal,
   Timer,
   TrendingUp,
@@ -39,6 +40,7 @@ import {
 import type { ParseKeys } from "i18next";
 import { isGranted, type RouteGate } from "@/auth/route-gate";
 import { featureOffNow } from "@/mocks/settings";
+import { permissionOf } from "@/lib/permissions";
 
 // The menu of Construction, in the shape of the dashboard's own nav-data.ts (the sidebar, the phone menu, the command
 // palette and the route guards read the same exports). It is the whole product on one page, grouped by the business
@@ -74,7 +76,7 @@ export const topNavTop: NavSpec[] = [{ to: "/overview", labelKey: "nav.overview"
 
 export const topNavBottom: NavSpec[] = [];
 
-export const sections: NavSection[] = [
+const moduleSections: NavSection[] = [
   {
     id: "crm",
     captionKey: "nav.section.crm",
@@ -166,6 +168,25 @@ export const sections: NavSection[] = [
       { to: "/finance/settings", labelKey: "nav.setup", icon: SlidersHorizontal },
     ],
   },
+];
+
+/** The tenant administrator's place: who is in the company, in which groups, and what each role may do. These are the
+ *  pages of the Identity module (module-identity); the permissions are the ones its endpoints enforce. */
+const accessSection: NavSection = {
+  id: "access",
+  captionKey: "nav.section.access",
+  icon: ShieldCheck,
+  items: [
+    { to: "/identity/users", labelKey: "nav.users", icon: Users, perm: "Permissions.Users.Update" },
+    { to: "/identity/groups", labelKey: "nav.groups", icon: UsersRound, perm: "Permissions.Groups.Update" },
+    { to: "/identity/roles", labelKey: "nav.roles", icon: ShieldCheck, perm: "Permissions.Roles.Update" },
+  ],
+};
+
+/** Every page of a module needs the module's `View`, its setup page the module's `Manage` (src/lib/permissions.ts). */
+export const sections: NavSection[] = [
+  ...moduleSections.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, perm: i.perm ?? permissionOf(i.to) })) })),
+  accessSection,
 ];
 
 /** Every place of the menu, in order. */

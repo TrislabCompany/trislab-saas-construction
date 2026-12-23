@@ -270,10 +270,66 @@ test("signing out leads to the sign-in page, and signing in comes back", async (
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
-  await page.getByLabel("Email").fill("marko@example.com");
-  await page.getByLabel("Password", { exact: true }).fill("anything");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Email").fill("luka@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Gradnja2026!");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+
+  // A wrong password does not sign anybody in.
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
+  await page.getByLabel("Email").fill("luka@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("wrong");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/login/);
+});
+
+async function signOut(page: Page) {
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+}
+
+test("access: a new user is invited, given a role, and signs in with exactly that role's menu", async ({ page }) => {
+  // The tenant administrator sees the access pages and invites a person.
+  await page.goto("/identity/users");
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Groups" })).toBeVisible();
+  await page.getByRole("button", { name: "Invite user" }).first().click();
+  await page.getByRole("dialog").getByRole("textbox").first().fill("janez.novak@example.com");
+  await page.getByRole("button", { name: "Send invitation" }).click();
+  await toast(page, "janez.novak@example.com");
+
+  // The person is in the list at once; open them and give the role Worker.
+  await page.getByRole("link", { name: /Janez Novak/ }).click();
+  await page.getByRole("switch", { name: /Delavec/ }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await toast(page, "Roles updated");
+  await signOut(page);
+
+  // The new person signs in from the list of demo accounts: the site and the hours, but no finance and no access pages.
+  await page.getByRole("button", { name: "Sign in with a demo account" }).click();
+  await page.getByRole("dialog").getByText("Janez Novak").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  const nav = page.getByRole("navigation");
+  await expect(nav.getByRole("button", { name: "Construction" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Finance" })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Access" })).toHaveCount(0);
+  await page.goto("/finance/invoices");
+  await expect(page.getByText("You can't open this page")).toBeVisible();
+});
+
+test("access: the accountant sees finance and customers but not the site setup", async ({ page }) => {
+  await page.goto("/overview");
+  await signOut(page);
+  await page.getByRole("button", { name: "Sign in with a demo account" }).click();
+  await page.getByRole("dialog").getByText("Tina Zupančič").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  const nav = page.getByRole("navigation");
+  await expect(nav.getByRole("button", { name: "Finance" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Customers" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Access" })).toHaveCount(0);
 });
 
 // A 1 x 1 PNG: a picture the upload accepts.

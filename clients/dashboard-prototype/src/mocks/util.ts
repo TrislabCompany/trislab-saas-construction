@@ -21,6 +21,17 @@ export const weekStart = (date: string) => {
 /** Whole days from `from` to `to` (negative when `to` is earlier). */
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00`) - Date.parse(`${from}T12:00:00`)) / 86_400_000);
 
+/** The key under which the prototype's sign-in keeps the worker who is signed in (src/prototype/access.ts writes it). */
+export const WORKER_KEY = "tl.prototype.worker";
+/** The worker whose hours, tasks and messages the pages show as "mine": the signed-in person's, else the site lead's. */
+export function signedInWorker(): string {
+  try {
+    return localStorage.getItem(WORKER_KEY) ?? "w-luka";
+  } catch {
+    return "w-luka";
+  }
+}
+
 let counter = 100;
 export const newId = (prefix: string) => `${prefix}${++counter}`;
 

@@ -3,39 +3,26 @@
 // code that moves into the real dashboard is the same code. Nothing here is a contract: where the real API answers
 // differently, the real API wins and this follows (docs/prototypes.md).
 import { prototypeUser, seedNotifications, type MockNotification } from "@/prototype/mock-data";
-
-type Handler = (request: { url: URL; body: unknown; headers: Headers }) => Response | Promise<Response>;
-type Route = { method: string; pattern: RegExp; handle: Handler };
+import { checkCredentials, currentAccount, effectiveRoles, effectivePermissions, signInAs, updateAccount, type Account } from "@/prototype/access";
+import { identityRoutes } from "@/prototype/mock-identity";
+import { json, noContent, problem, sl, type Route } from "@/prototype/mock-http";
 
 const SIGNED_IN_KEY = "tl.prototype.signed-in";
 
-const json = (body: unknown, init: ResponseInit = {}) =>
-  new Response(JSON.stringify(body), {
-    status: 200,
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
-  });
-const noContent = () => new Response(null, { status: 204 });
-const problem = (status: number, detail: string) =>
-  new Response(JSON.stringify({ type: `https://httpstatuses.io/${status}`, title: "Not in the prototype", status, detail }), {
-    status,
-    headers: { "Content-Type": "application/problem+json" },
-  });
-
-/** The language on screen, so the notifications a server would send arrive in it. */
-const sl = () => document.documentElement.lang.toLowerCase().startsWith("sl");
-
-const permissions = [
-  "Permissions.Notifications.Inbox.View",
-  "Permissions.Chat.Channels.View",
-  "Permissions.Billing.View",
-  "Permissions.Impersonation.Respond",
-  "Permissions.Files.Upload",
-  "Permissions.Users.View",
-  "Permissions.Sessions.View",
-  "Permissions.Tenants.ViewTheme",
-  "Permissions.Tenants.UpdateTheme",
-];
+/** The profile of an account, in the shape the profile page reads. */
+const profileOf = (a: Account) => ({
+  id: a.id,
+  userName: a.userName,
+  email: a.email,
+  firstName: a.firstName,
+  lastName: a.lastName,
+  phoneNumber: a.phoneNumber,
+  isActive: a.isActive,
+  emailConfirmed: a.emailConfirmed,
+  twoFactorEnabled: a.twoFactorEnabled,
+  imageUrl: a.imageUrl,
+  locale: a.locale,
+});
 
 const UPLOAD_PATH = "/storage/mock-upload/";
 const STATE_KEY = "tl.prototype.kept";
@@ -113,14 +100,21 @@ function fileDto(id: string | undefined) {
 }
 
 let signedIn = sessionStorage.getItem(SIGNED_IN_KEY) !== "false";
-let profile = { ...prototypeUser.profile, imageUrl: kept?.imageUrl ?? prototypeUser.profile.imageUrl };
+let profile = profileOf(currentAccount());
+/** Changes the signed-in person's profile, in the page's copy and in the tenant's list of people. */
+function changeProfile(patch: Partial<typeof profile>) {
+  profile = { ...profile, ...patch };
+  updateAccount(profile.id, patch as Partial<Account>);
+  profileVersion += 1;
+}
 let theme = kept?.theme ?? defaultTheme();
 let profileVersion = 1;
 let notifications: MockNotification[] = seedNotifications();
-let sessions = [
+const sessionsOf = (a: Account) => [
   { id: "s-1", device: "Chrome on Linux", browser: "Chrome", browserVersion: "126", operatingSystem: "Linux", deviceType: "Desktop", ipAddress: "192.0.2.10", createdAt: ago(0, 2), lastActivityAt: ago(0, 0), expiresAt: ago(-30), isActive: true, isCurrentSession: true },
   { id: "s-2", device: "Safari on iPhone", browser: "Safari", browserVersion: "17", operatingSystem: "iOS", deviceType: "Mobile", ipAddress: "192.0.2.44", createdAt: ago(2), lastActivityAt: ago(0, 6), expiresAt: ago(-28), isActive: true, isCurrentSession: false },
-].map((s) => ({ ...s, userId: prototypeUser.profile.id, userName: `${prototypeUser.profile.firstName} ${prototypeUser.profile.lastName}`, userEmail: prototypeUser.profile.email, osVersion: null }));
+].map((s) => ({ ...s, userId: a.id, userName: `${a.firstName} ${a.lastName}`, userEmail: a.email, osVersion: null }));
+let sessions = sessionsOf(currentAccount());
 let preferences = { ...prototypeUser.notificationPreferences };
 
 const routes: Route[] = [
@@ -137,7 +131,23 @@ const routes: Route[] = [
   {
     method: "POST",
     pattern: /^\/api\/v1\/identity\/token\/(issue|select|switch)$/,
-    handle: () => {
+    handle: ({ url, body }) => {
+      // The sign-in checks the account: the tenant's people, active, with the demo password. `select` and `switch`
+      // only move a person who is signed in already.
+      if (url.pathname.endsWith("/issue")) {
+        const { email = "", password = "" } = (body ?? {}) as { email?: string; password?: string };
+        const checked = checkCredentials(email, password);
+        if (!checked.ok) {
+          return problem(401, checked.reason === "inactive" ? "This account is switched off. Ask the tenant administrator." : "The e-mail or the password is wrong.");
+        }
+        const { personChanged } = signInAs(checked.account.id);
+        profile = profileOf(checked.account);
+        profileVersion += 1;
+        sessions = sessionsOf(checked.account);
+        // What "mine" means in the module pages is read once at start, so a different person starts the app again,
+        // on the overview (the page they were on may not be theirs to open). The people and their access are kept.
+        if (personChanged) window.setTimeout(() => window.location.replace("/overview"), 250);
+      }
       signedIn = true;
       sessionStorage.setItem(SIGNED_IN_KEY, "true");
       return json({ tenant: prototypeUser.tenant, tenantSelectionRequired: false });
@@ -156,11 +166,11 @@ const routes: Route[] = [
         displayName: `${profile.firstName} ${profile.lastName}`.trim(),
         imageUrl: profile.imageUrl,
         locale: profile.locale,
-        roles: ["Owner"],
+        roles: effectiveRoles(profile.id).map((r) => r.name),
         impersonation: null,
       }),
   },
-  { method: "GET", pattern: /^\/api\/v1\/identity\/permissions$/, handle: () => json(permissions) },
+  { method: "GET", pattern: /^\/api\/v1\/identity\/permissions$/, handle: () => json(effectivePermissions(profile.id)) },
   {
     method: "GET",
     pattern: /^\/api\/v1\/identity\/profile$/,
@@ -171,14 +181,12 @@ const routes: Route[] = [
     pattern: /^\/api\/v1\/identity\/profile$/,
     handle: ({ body }) => {
       const next = body as Partial<typeof profile>;
-      profile = {
-        ...profile,
+      changeProfile({
         firstName: next.firstName ?? profile.firstName,
         lastName: next.lastName ?? profile.lastName,
         phoneNumber: next.phoneNumber ?? profile.phoneNumber,
         locale: next.locale ?? profile.locale,
-      };
-      profileVersion += 1;
+      });
       return noContent();
     },
   },
@@ -188,8 +196,7 @@ const routes: Route[] = [
     method: "PUT",
     pattern: /^\/api\/v1\/identity\/profile\/image$/,
     handle: ({ body }) => {
-      profile = { ...profile, imageUrl: (body as { imageUrl?: string | null } | null)?.imageUrl ?? null };
-      profileVersion += 1;
+      changeProfile({ imageUrl: (body as { imageUrl?: string | null } | null)?.imageUrl ?? null });
       remember();
       return noContent();
     },
@@ -367,6 +374,9 @@ const routes: Route[] = [
       return json(preferences);
     },
   },
+
+  // The tenant administrator's pages: users, roles, groups and what each may do.
+  ...identityRoutes,
 
   // The company's brand colours are the product's, not the tenant's, in this product: nothing to read.
   { method: "GET", pattern: /^\/api\/v1\/translations\/overrides/, handle: () => json({}) },
