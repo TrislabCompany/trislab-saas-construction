@@ -48,16 +48,17 @@ export function HoursGrid({ hours, weeks = 4, sourceLabel }: { hours: HourEntry[
                     role="gridcell"
                     disabled={future}
                     aria-selected={picked === day}
-                    aria-label={`${date(day)}: ${value > 0 ? t("grid.hours", { hours: number(value) }) : t("grid.none")}`}
                     onClick={() => setPicked(picked === day ? null : day)}
                     className={cn(
-                      "flex min-h-11 flex-col items-center justify-center rounded-md border text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:opacity-40",
+                      "relative flex min-h-11 flex-col items-center justify-center rounded-md border text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:opacity-40",
                       shade(value),
                       picked === day ? "border-foreground ring-2 ring-foreground" : day === today() ? "border-destructive" : "border-border",
                     )}
                   >
-                    <span className="text-[10px] leading-none opacity-70">{new Date(`${day}T12:00:00`).getDate()}</span>
-                    <span className="font-semibold">{value > 0 ? number(value) : "–"}</span>
+                    {/* The name is text, not an aria-label: axe reads the two stacked numbers as one ("308"), which no label contains. */}
+                    <span className="sr-only">{`${date(day)}: ${value > 0 ? t("grid.hours", { hours: number(value) }) : t("grid.none")}`}</span>
+                    <span aria-hidden="true" className="text-[10px] leading-none opacity-70">{new Date(`${day}T12:00:00`).getDate()}</span>
+                    <span aria-hidden="true" className="font-semibold">{value > 0 ? number(value) : "–"}</span>
                   </button>
                 );
               })}
