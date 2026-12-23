@@ -10,6 +10,8 @@ import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
 import { NumberInput } from "@/components/number-input";
 import { useFormat } from "@/hooks/use-format";
+import { Crumbs } from "@/components/form-kit";
+import { useSiteTrail } from "@/components/site-trail";
 import { driveMinutes, kmToAddress } from "@/lib/geo";
 import { listAssetRefs, useAssets } from "@/mocks/assets";
 import { useConstruction } from "@/mocks/construction";
@@ -36,6 +38,7 @@ export function TripsPage() {
   const { trips } = useTrips();
   const { sites } = useConstruction();
   const site = params.get("site") ?? "all";
+  const { trail, query: siteQuery } = useSiteTrail("trips");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | TripStatus>("all");
 
@@ -58,6 +61,7 @@ export function TripsPage() {
 
   return (
     <div className="space-y-6">
+      {trail && <Crumbs items={trail} />}
       <EntityPageHeader icon={Route} title={t("trips.title")} description={t("trips.description")}>
         {add}
       </EntityPageHeader>
@@ -83,7 +87,7 @@ export function TripsPage() {
           {visible.map((x) => (
             <DataRow
               key={x.id}
-              to={`/construction/trips/${x.id}`}
+              to={`/construction/trips/${x.id}${siteQuery}`}
               title={`${x.number} · ${x.purpose}`}
               badge={<TripStatusBadge status={x.status} />}
               meta={[date(x.date), x.site.name, x.stop?.merchantName].filter(Boolean).join(" · ")}
@@ -130,6 +134,7 @@ export function TripFormPage() {
     status: existing?.status ?? ("planned" as TripStatus),
     note: existing?.note ?? "",
   });
+  const { trail, list } = useSiteTrail("trips", existing ? t("trips.form.titleEdit", { number: existing.number }) : t("trips.form.titleNew"));
   if (tripId && !existing) return <NotFoundPage />;
 
   const site = sites.find((s) => s.id === form.siteId);
@@ -156,8 +161,9 @@ export function TripFormPage() {
     <FormPage
       title={existing ? t("trips.form.titleEdit", { number: existing.number }) : t("trips.form.titleNew")}
       description={t("trips.form.hint")}
-      backTo="/construction/trips"
+      backTo={list}
       backLabel={t("trips.title")}
+      trail={trail}
       submitLabel={t("trips.form.save")}
       extra={
         existing && (
@@ -168,7 +174,7 @@ export function TripFormPage() {
             onClick={() => {
               deleteTrip(existing.id);
               toast(t("trips.form.deleted"));
-              void navigate("/construction/trips");
+              void navigate(list);
             }}
           >
             <Trash2 aria-hidden="true" />

@@ -12,6 +12,8 @@ import { EntityPageHeader } from "@/components/list";
 import { ChoiceBar, DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { useFormat } from "@/hooks/use-format";
+import { Crumbs } from "@/components/form-kit";
+import { useSiteTrail } from "@/components/site-trail";
 import { useConstruction } from "@/mocks/construction";
 import { useFiles, filesAt } from "@/mocks/files";
 import { listMerchantRefs, useMerchants } from "@/mocks/merchants";
@@ -33,6 +35,7 @@ export function OrdersPage() {
   const { sites } = useConstruction();
   const files = useFiles();
   const site = params.get("site") ?? "all";
+  const { trail, query: siteQuery } = useSiteTrail("orders");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -55,6 +58,7 @@ export function OrdersPage() {
 
   return (
     <div className="space-y-6">
+      {trail && <Crumbs items={trail} />}
       <EntityPageHeader icon={ClipboardList} title={t("orders.title")} description={t("orders.description")}>
         {add}
       </EntityPageHeader>
@@ -82,7 +86,7 @@ export function OrdersPage() {
             return (
               <DataRow
                 key={o.id}
-                to={`/construction/orders/${o.id}`}
+                to={`/construction/orders/${o.id}${siteQuery}`}
                 title={`${o.number} · ${o.title}`}
                 badge={<OrderStatusBadge status={o.status} />}
                 meta={[o.site.name, o.merchant?.name, o.neededOn ? t("orders.neededOn", { date: date(o.neededOn) }) : null].filter(Boolean).join(" · ")}
@@ -127,6 +131,7 @@ export function OrderFormPage() {
     note: existing?.note ?? "",
     lines: existing?.lines ?? [blankLine()],
   });
+  const { trail, list } = useSiteTrail("orders", existing ? t("orders.form.titleEdit", { number: existing.number }) : t("orders.form.titleNew"));
   if (orderId && !existing) return <NotFoundPage />;
   const missing = { title: form.title.trim() === "", lines: form.lines.every((l) => l.description.trim() === "") };
 
@@ -135,8 +140,9 @@ export function OrderFormPage() {
       <FormPage
         title={existing ? t("orders.form.titleEdit", { number: existing.number }) : t("orders.form.titleNew")}
         description={t("orders.form.hint")}
-        backTo="/construction/orders"
+        backTo={list}
         backLabel={t("orders.title")}
+        trail={trail}
         submitLabel={t("orders.form.save")}
         extra={
           existing && (
@@ -147,7 +153,7 @@ export function OrderFormPage() {
               onClick={() => {
                 deleteOrder(existing.id);
                 toast(t("orders.form.deleted"));
-                void navigate("/construction/orders");
+                void navigate(list);
               }}
             >
               <Trash2 aria-hidden="true" />

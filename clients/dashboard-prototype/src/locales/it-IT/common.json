@@ -102,6 +102,7 @@
   "expiry.today": "oggi",
   "expiry.next": "Prossimo promemoria: {{date}}",
   "pager.label": "Pagine",
+  "crumbs.label": "Ti trovi qui",
   "pager.range": "{{from}}–{{to}} di {{total}}",
   "pager.back": "Indietro",
   "pager.forward": "Avanti",

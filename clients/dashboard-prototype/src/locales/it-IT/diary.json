@@ -53,6 +53,7 @@
   "intro.title": "Frontespizio del giornale",
   "intro.hint": "La prima pagina del giornale dei lavori per {{name}}, come nel modulo ufficiale.",
   "intro.open": "Frontespizio del giornale",
+  "intro.choose": "Per il frontespizio del giornale, scegli un cantiere.",
   "intro.print": "Stampa",
   "intro.save": "Salva il frontespizio",
   "intro.saved": "Il frontespizio è salvato.",

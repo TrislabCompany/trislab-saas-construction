@@ -54,6 +54,7 @@
   "intro.title": "Naslovni list dnevnika",
   "intro.hint": "Prva stranica građevinskog dnevnika za {{name}}, prema zvaničnom obrascu.",
   "intro.open": "Naslovni list dnevnika",
+  "intro.choose": "Za naslovni list dnevnika izaberite gradilište.",
   "intro.print": "Odštampaj",
   "intro.save": "Sačuvaj naslovni list",
   "intro.saved": "Naslovni list je sačuvan.",

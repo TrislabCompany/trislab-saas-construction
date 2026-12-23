@@ -7,6 +7,8 @@ import { NativeSelect } from "@/components/controls";
 import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
 import { useFormat } from "@/hooks/use-format";
+import { Crumbs } from "@/components/form-kit";
+import { useSiteTrail } from "@/components/site-trail";
 import { useConstruction } from "@/mocks/construction";
 
 // The delivery notes (dobavnice) of the sites: what a supplier brought, when, and who took it over.
@@ -17,6 +19,7 @@ export function DeliveriesPage() {
   const [params, setParams] = useSearchParams();
   const { deliveries, sites } = useConstruction();
   const site = params.get("site") ?? "all";
+  const { trail, query: siteQuery } = useSiteTrail("deliveries");
   const [query, setQuery] = useState("");
 
   const visible = useMemo(() => {
@@ -38,6 +41,7 @@ export function DeliveriesPage() {
 
   return (
     <div className="space-y-6">
+      {trail && <Crumbs items={trail} />}
       <EntityPageHeader icon={PackageCheck} title={t("deliveries.title")} description={t("deliveries.description")}>
         {add}
       </EntityPageHeader>
@@ -58,7 +62,7 @@ export function DeliveriesPage() {
           {visible.map((d) => (
             <DataRow
               key={d.id}
-              to={`/construction/deliveries/${d.id}`}
+              to={`/construction/deliveries/${d.id}${siteQuery}`}
               title={`${d.number} · ${d.supplier}`}
               meta={`${date(d.date)} · ${sites.find((s) => s.id === d.siteId)?.name ?? ""}`}
               body={<span className="text-sm text-muted-foreground">{d.lines.map((l) => `${l.description}: ${number(l.quantity)} ${l.unit}`).join(" · ")}</span>}

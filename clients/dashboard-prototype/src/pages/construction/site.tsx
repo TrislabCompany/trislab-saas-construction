@@ -64,7 +64,6 @@ function Subject({ to, title, count, latest, sign, add }: { to: string; title: s
 // lists themselves. It composes: each figure comes from its own module's data, found by the site's id.
 export function SitePage() {
   const { t } = useTranslation("construction");
-  const { t: td } = useTranslation("diary");
   const { date, number, moneyOf, canSee } = useFormat();
   const money = moneyOf("construction.sites.finance");
   const { siteId } = useParams();
@@ -237,7 +236,6 @@ export function SitePage() {
           add={{ to: `/construction/trips/new${only}`, label: t("sites.block.addTrip") }}
         />
         <Subject to={`${here}/files`} title={t("sites.block.files")} count={t("sites.block.fileCount", { count: siteFiles.length })} />
-        <Subject to={`${here}/intro`} title={td("intro.open")} />
         <Subject to={`${here}?view=chat`} title={t("sites.block.chat")} />
       </ul>
 

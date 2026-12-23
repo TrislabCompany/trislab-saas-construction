@@ -53,6 +53,7 @@
   "intro.title": "Deckblatt des Tagebuchs",
   "intro.hint": "Die erste Seite des Bautagebuchs für {{name}}, wie im amtlichen Formular.",
   "intro.open": "Deckblatt des Tagebuchs",
+  "intro.choose": "Für das Deckblatt des Tagebuchs eine Baustelle wählen.",
   "intro.print": "Drucken",
   "intro.save": "Deckblatt speichern",
   "intro.saved": "Das Deckblatt ist gespeichert.",

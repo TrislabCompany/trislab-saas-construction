@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useSiteTrail } from "@/components/site-trail";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ImagePlus, Trash2 } from "lucide-react";
@@ -23,6 +24,7 @@ export function DeliveryFormPage() {
   useHrm();
   const people = listWorkerRefs();
   const existing = deliveries.find((d) => d.id === deliveryId);
+  const { trail, list } = useSiteTrail("deliveries", existing ? t("deliveries.form.titleEdit", { number: existing.number }) : t("deliveries.form.titleNew"));
   const { tried, attempt } = useTried();
   const [form, setForm] = useState({
     siteId: existing?.siteId ?? params.get("site") ?? sites.find((s) => s.status === "inProgress")?.id ?? sites[0]?.id ?? "",
@@ -42,8 +44,9 @@ export function DeliveryFormPage() {
     <FormPage
       title={existing ? t("deliveries.form.titleEdit", { number: existing.number }) : t("deliveries.form.titleNew")}
       description={t("deliveries.form.hint")}
-      backTo="/construction/deliveries"
+      backTo={list}
       backLabel={t("deliveries.title")}
+      trail={trail}
       submitLabel={t("deliveries.form.save")}
       extra={
         existing && (
@@ -54,7 +57,7 @@ export function DeliveryFormPage() {
             onClick={() => {
               deleteDelivery(existing.id);
               toast(t("deliveries.form.deleted"));
-              void navigate("/construction/deliveries");
+              void navigate(list);
             }}
           >
             <Trash2 aria-hidden="true" />

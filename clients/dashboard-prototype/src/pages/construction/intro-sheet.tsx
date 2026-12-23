@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSiteTrail } from "@/components/site-trail";
 import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -20,7 +21,9 @@ export function IntroSheetPage() {
   const { t: tp } = useTranslation("procurement");
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
-  const { siteId } = useParams();
+  const [params] = useSearchParams();
+  const siteId = params.get("site") ?? undefined;
+  const { trail, list } = useSiteTrail("diary", t("intro.title"));
   const state = useConstruction();
   const site = siteById(state, siteId);
   const { tried, attempt } = useTried();
@@ -35,8 +38,9 @@ export function IntroSheetPage() {
     <FormPage
       title={t("intro.title")}
       description={t("intro.hint", { name: site.name })}
-      backTo={`/construction/sites/${site.id}`}
+      backTo={list}
       backLabel={site.name}
+      trail={trail}
       submitLabel={t("intro.save")}
       extra={
         <Button type="button" variant="outline" className="min-h-[var(--control-h)] flex-1 sm:flex-none" onClick={() => window.print()}>
@@ -49,7 +53,7 @@ export function IntroSheetPage() {
         if (missing) return false;
         saveIntro(site.id, form);
         toast.success(t("intro.saved"));
-        void navigate(`/construction/sites/${site.id}`);
+        void navigate(list);
       }}
     >
       <FormSection title={t("intro.s1")}>

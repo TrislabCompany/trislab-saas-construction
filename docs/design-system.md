@@ -68,6 +68,8 @@ A page is put together from these and styles nothing itself:
 
 On a phone and a tablet a bar at the bottom holds the three places a person needs most, Add and Menu: a worker sees Overview, Sites and Hours, an accountant the invoices and customers, by what they may open. **Add** opens the things a person makes most. On a desk the menu is at the side. A form hides the bar, so its save button takes that place.
 
+A page reached through a site keeps the site in its address (`?site=`) and shows the way there as a trail, "Sites, the site, Site diary, New entry", in place of the one "back" link (`components/site-trail.tsx`, `Crumbs`). Back, cancel and save stay with that site.
+
 ## Accessibility
 
 The target is WCAG 2.1 AA, and more where a site asks for it:

@@ -39,13 +39,15 @@ export function StepFormPage() {
   });
   const missing = form.title.trim() === "";
   const badDates = form.endOn < form.startOn;
+  const fromSite = sites.find((s) => s.id === params.get("site"));
 
   return (
     <FormPage
       title={existing ? existing.title : t("form.titleNew")}
       description={t("form.hint")}
-      backTo="/schedule/planner"
-      backLabel={t("title")}
+      // Opened from a site's page: back and cancel lead to that site again.
+      backTo={fromSite ? `/construction/sites/${fromSite.id}` : "/schedule/planner"}
+      backLabel={fromSite?.name ?? t("title")}
       submitLabel={t("form.save")}
       extra={
         existing && (
@@ -79,7 +81,7 @@ export function StepFormPage() {
           id: existing?.id,
         });
         toast.success(t("form.saved"));
-        void navigate("/schedule/planner");
+        void navigate(fromSite ? `/construction/sites/${fromSite.id}` : "/schedule/planner");
       }}
     >
       <TextField label={t("form.name")} required value={form.title} onChange={(title) => setForm({ ...form, title })} error={tried && missing && tc("form.required")} autoFocus />

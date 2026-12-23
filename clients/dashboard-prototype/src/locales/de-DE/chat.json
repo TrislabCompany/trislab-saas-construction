@@ -17,7 +17,6 @@
   "messages": "Nachrichten von {{name}}",
   "empty": "Noch keine Nachrichten. Schreiben Sie die erste.",
   "you": "Sie",
-  "writeAs": "Schreiben als",
   "write": "Ihre Nachricht",
   "placeholder": "Nachricht schreiben",
   "send": "Senden",

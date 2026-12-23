@@ -279,7 +279,7 @@ export function ProjectPage() {
       {!site && (
         <section aria-labelledby="project-chat" className="space-y-2">
           <h2 id="project-chat" className="font-display text-xl font-semibold">
-            {tChat("investor.title", { site: project.name })}
+            {tChat("title")}
           </h2>
           <ChatTabs scope={project.id} />
         </section>

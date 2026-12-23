@@ -9,10 +9,12 @@ import { Chip, FieldError } from "@/components/form-kit";
 import { ENGINEERS } from "@/mocks/engineers";
 import { closeConversation, createConversation, updateConversation, useChat, type Conversation, type Participant, type ParticipantKind } from "@/mocks/chat";
 import { listCustomerRefs, useCrm } from "@/mocks/crm";
-import { ME, useHrm } from "@/mocks/hrm";
+import { useHrm } from "@/mocks/hrm";
 import { useMerchants } from "@/mocks/merchants";
+import { useConstruction } from "@/mocks/construction";
+import { useDb } from "@/mocks/store";
 import { isIn } from "@/lib/chat-access";
-import { currentAccount, fullName, groupById } from "@/prototype/access";
+import { accounts, currentAccount, fullName, groupById } from "@/prototype/access";
 
 // Chat in tabs: each conversation has a tab of its own, and the "+" tab opens a new one, in which the person puts whom
 // they like: employees, subcontractors, students, the investor, an architect or an engineer, a dealer's contact. The
@@ -37,12 +39,29 @@ function useDirectory(): Participant[] {
 
 const KINDS: ParticipantKind[] = ["employee", "subcontractor", "student", "customer", "architect", "engineer", "merchant"];
 
+const FROM_OUTSIDE: ParticipantKind[] = ["customer", "architect", "engineer"];
+
+/**
+ * The people from outside the firm a conversation may have: the investor of its site or project, and the partners the
+ * owner gave that site to. A conversation of the firm, or of a dealer, has none of them.
+ */
+function useOutsiders(scope: string | null): Set<string> {
+  const { sites } = useConstruction();
+  const { projects } = useDb();
+  const site = scope ? sites.find((s) => (s.projectId ?? s.id) === scope) : undefined;
+  const investor = site?.customer?.id ?? projects.find((p) => p.id === scope)?.customerId;
+  const partners = site ? accounts().filter((a) => a.isActive && a.kind !== "staff" && a.siteIds.includes(site.id)) : [];
+  return new Set([investor, ...partners.map((a) => a.partyId)].filter((id): id is string => Boolean(id)));
+}
+
 /** The picker of people: a search box and the people of each kind as chips to switch on and off. */
-function PeoplePicker({ value, onChange, label, allow }: { value: Participant[]; onChange: (people: Participant[]) => void; label: string; allow?: (p: Participant) => boolean }) {
+function PeoplePicker({ scope, value, onChange, label, allow }: { scope: string | null; value: Participant[]; onChange: (people: Participant[]) => void; label: string; allow?: (p: Participant) => boolean }) {
   const { t } = useTranslation("chat");
   const everyone = useDirectory();
-  // A chat of a site is open only to the people tied to that site (and to the ones already in it).
-  const directory = allow ? everyone.filter((p) => allow(p) || value.some((v) => v.id === p.id)) : everyone;
+  const outsiders = useOutsiders(scope);
+  // Someone from outside only where the conversation is about their site; the firm's own people as the page says. Who is
+  // already in stays listed, so they can be taken out.
+  const directory = everyone.filter((p) => value.some((v) => v.id === p.id) || (FROM_OUTSIDE.includes(p.kind) ? outsiders.has(p.id) : (allow?.(p) ?? true)));
   const [query, setQuery] = useState("");
   const id = useId();
   const needle = query.trim().toLowerCase();
@@ -77,6 +96,8 @@ function PeoplePicker({ value, onChange, label, allow }: { value: Participant[];
   );
 }
 
+const TAB = "inline-flex min-h-[var(--control-h)] max-w-full items-center rounded-[var(--radius)] border px-4 text-base font-semibold [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
 /**
  * The conversations of a page as tabs. `scope` limits them to one site, project or dealer (a new tab opened there
  * belongs to it); without it the tabs are all the conversations the person is in.
@@ -85,7 +106,9 @@ export function ChatTabs({ scope = null, all = false, allow }: { scope?: string 
   const { t } = useTranslation("chat");
   const chat = useChat();
   const [params, setParams] = useSearchParams();
-  const me = { id: ME, name: fullName(currentAccount()) };
+  // The signed-in person, by the id the rest of the app knows them by: every message is theirs alone.
+  const account = currentAccount();
+  const me = { id: account.workerId ?? account.partyId ?? account.id, name: fullName(account) };
   const mine = chat.conversations.filter((c) => (all || c.scope === scope) && isIn(c));
   const wanted = params.get("chat");
   const active = wanted === "new" ? null : (mine.find((c) => c.id === wanted) ?? mine[0] ?? null);
@@ -94,7 +117,8 @@ export function ChatTabs({ scope = null, all = false, allow }: { scope?: string 
 
   return (
     <div data-chat className="space-y-3">
-      <div role="tablist" aria-label={t("tabs")} className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 lg:mx-0 lg:px-0">
+      {/* The tabs wrap: a row that scrolls sideways hides conversations on a phone. */}
+      <div role="tablist" aria-label={t("tabs")} className="flex flex-wrap gap-2">
         {mine.map((c) => {
           const selected = !creating && active?.id === c.id;
           return (
@@ -107,12 +131,10 @@ export function ChatTabs({ scope = null, all = false, allow }: { scope?: string 
               aria-controls="chat-panel"
               tabIndex={selected ? 0 : -1}
               onClick={() => select(c.id)}
-              className={cn(
-                "min-h-[var(--control-h)] shrink-0 border-b-2 px-4 text-base font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                selected ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
+              className={cn(TAB, selected ? "border-foreground bg-foreground text-background" : "border-input hover:bg-accent")}
             >
-              {c.title}
+              {/* Inside one site the default tabs need no site name: "Crew", "Investor". */}
+              {!all && (c.kind === "crew" || c.kind === "investor") ? c.title.split(":")[0] : c.title}
             </button>
           );
         })}
@@ -123,10 +145,7 @@ export function ChatTabs({ scope = null, all = false, allow }: { scope?: string 
           aria-controls="chat-panel"
           tabIndex={creating ? 0 : -1}
           onClick={() => select("new")}
-          className={cn(
-            "inline-flex min-h-[var(--control-h)] shrink-0 items-center gap-1.5 border-b-2 px-4 text-base font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-            creating ? "border-primary text-foreground" : "border-transparent text-primary-text hover:text-foreground",
-          )}
+          className={cn(TAB, "gap-1.5", creating ? "border-foreground bg-foreground text-background" : "border-dashed border-input text-primary-text hover:bg-accent")}
         >
           <Plus className="size-5" aria-hidden="true" />
           {t("new")}
@@ -167,7 +186,7 @@ function NewChat({ scope, allow, onCreated, first }: { scope: string | null; all
         {t("new.name")}
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("new.namePlaceholder")} className="h-[var(--control-h)] max-w-md text-base" />
       </label>
-      <PeoplePicker value={people} onChange={setPeople} label={t("new.people")} allow={allow} />
+      <PeoplePicker scope={scope} value={people} onChange={setPeople} label={t("new.people")} allow={allow} />
       {tried && missing && <FieldError>{t("new.peopleRequired")}</FieldError>}
       <Button type="submit" className="min-h-[var(--control-h)]">
         {t("new.create")}
@@ -180,12 +199,12 @@ function OneChat({ conversation, me, allow, onClosed }: { conversation: Conversa
   const { t } = useTranslation("chat");
   const [editing, setEditing] = useState(false);
   const groupNames = conversation.groupIds.map((g) => groupById(g)?.name).filter((n): n is string => Boolean(n));
-  const others = conversation.members.filter((m) => m.id !== me.id);
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1.5">
-          <h3 className="font-display text-2xl font-semibold">{conversation.title}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-[1_1_12rem]">
+          {/* The chosen tab already shows the name; the heading is for a screen reader. */}
+          <h3 className="sr-only">{conversation.title}</h3>
           {/* People are not a state: words, with no sign. */}
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={t("members")}>
             {groupNames.map((n) => (
@@ -224,13 +243,13 @@ function OneChat({ conversation, me, allow, onClosed }: { conversation: Conversa
       </div>
       {editing && (
         <div className="space-y-3 border-y border-border py-4">
-          <PeoplePicker value={conversation.members} onChange={(members) => updateConversation(conversation.id, { members })} label={t("new.people")} allow={allow} />
+          <PeoplePicker scope={conversation.scope} value={conversation.members} onChange={(members) => updateConversation(conversation.id, { members })} label={t("new.people")} allow={allow} />
           <Button type="button" className="min-h-[var(--control-h)]" onClick={() => setEditing(false)}>
             {t("done")}
           </Button>
         </div>
       )}
-      <ChatPanel channel={conversation.id} me={me} others={others} title={conversation.title} />
+      <ChatPanel channel={conversation.id} me={me} title={conversation.title} />
     </div>
   );
 }

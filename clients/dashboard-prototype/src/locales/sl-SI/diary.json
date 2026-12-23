@@ -55,6 +55,7 @@
   "intro.title": "Uvodni list dnevnika",
   "intro.hint": "Prva stran gradbenega dnevnika za {{name}}, kot jo ima uradni obrazec.",
   "intro.open": "Uvodni list dnevnika",
+  "intro.choose": "Za uvodni list dnevnika izberite gradbišče.",
   "intro.print": "Natisni",
   "intro.save": "Shrani uvodni list",
   "intro.saved": "Uvodni list je shranjen.",

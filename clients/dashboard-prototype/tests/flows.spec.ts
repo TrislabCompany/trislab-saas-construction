@@ -572,10 +572,37 @@ test("chat of a site: a new tab opens, and only people tied to the site can be p
   await expect(picker.getByRole("button").first()).toBeVisible();
   // The directory of the firm is longer than the people of one site: an engineer of another trade is not offered.
   await expect(picker.getByRole("button", { name: /Gradbena/ })).toHaveCount(0);
+  // Of the investors only this site's is offered.
+  await expect(picker.getByRole("button", { name: /Mlinska/ })).toHaveCount(1);
+  await expect(picker.getByRole("button", { name: /Družina Zupan|Marko Kovač|Peter Novak|Anja Horvat|Jure Oblak/ })).toHaveCount(0);
   await picker.getByRole("button").first().click();
   await page.getByLabel("Name of the tab").fill("Scaffolding");
   await page.getByRole("button", { name: "Open the tab" }).click();
   await expect(page.getByRole("tab", { name: "Scaffolding" })).toBeVisible();
+});
+
+test("chat: a person writes in their own name only, and a chat of the firm has no investor", async ({ page }) => {
+  await page.goto("/hrm/chat");
+  await expect(page.getByPlaceholder("Write a message")).toBeVisible();
+  await expect(page.getByText("Write as")).toHaveCount(0);
+  await page.getByRole("tab", { name: "New chat" }).click();
+  const picker = page.getByRole("group", { name: "Who is in it" });
+  await expect(picker.getByRole("button", { name: "Luka Kranjc" })).toBeVisible();
+  await expect(picker.getByText("Investors and customers")).toHaveCount(0);
+});
+
+test("from a site through its diary to a new entry and back, the site stays", async ({ page }) => {
+  await page.goto("/construction/sites/mlinska-fasada");
+  await page.getByRole("link", { name: "Write today" }).click();
+  const trail = page.getByRole("navigation", { name: "You are here" });
+  await expect(trail.getByRole("link", { name: "Site diary" })).toBeVisible();
+  // Cancel leads to the diary of this site, whose trail leads back to the site.
+  await page.getByRole("link", { name: "Cancel" }).click();
+  await expect(page).toHaveURL(/\/construction\/diary\?site=mlinska-fasada$/);
+  await page.getByRole("link", { name: "Cover sheet of the diary" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Cover sheet of the diary" })).toBeVisible();
+  await trail.getByRole("link", { name: /Mlinska/ }).click();
+  await expect(page).toHaveURL(/\/construction\/sites\/mlinska-fasada$/);
 });
 
 test("announcements: the list opens and a new announcement can be started", async ({ page }) => {
@@ -690,7 +717,7 @@ test("pay: the month is listed per person and can be exported", async ({ page })
 });
 
 test("the cover sheet of the diary is saved and the documents of a vehicle can be added", async ({ page }) => {
-  await page.goto("/construction/sites/mlinska-fasada/intro");
+  await page.goto("/construction/diary/intro?site=mlinska-fasada");
   await page.getByLabel(/^Kind of building by its purpose/).fill("Residential building with 14 flats");
   await page.getByRole("button", { name: "Save the cover sheet" }).click();
   await toast(page, "The cover sheet is saved.");

@@ -8,6 +8,8 @@ import { NativeSelect } from "@/components/controls";
 import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow, EmptyState, ListToolbar, RowAction } from "@/components/list-kit";
 import { useFormat } from "@/hooks/use-format";
+import { Crumbs } from "@/components/form-kit";
+import { useSiteTrail } from "@/components/site-trail";
 import { DEFECT_STATUSES, setDefectStatus, useConstruction, type DefectStatus } from "@/mocks/construction";
 
 type Filter = "all" | DefectStatus;
@@ -19,6 +21,7 @@ export function DefectsPage() {
   const [params, setParams] = useSearchParams();
   const { defects, sites } = useConstruction();
   const site = params.get("site") ?? "all";
+  const { trail, query: siteQuery } = useSiteTrail("defects");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -41,6 +44,7 @@ export function DefectsPage() {
 
   return (
     <div className="space-y-6">
+      {trail && <Crumbs items={trail} />}
       <EntityPageHeader icon={ShieldAlert} title={t("defects.title")} description={t("defects.description")}>
         {add}
       </EntityPageHeader>
@@ -64,7 +68,7 @@ export function DefectsPage() {
           {visible.map((d) => (
             <DataRow
               key={d.id}
-              to={`/construction/defects/${d.id}`}
+              to={`/construction/defects/${d.id}${siteQuery}`}
               title={d.title}
               badge={
                 <>

@@ -189,7 +189,7 @@ export const router = createBrowserRouter([
           { path: "construction/tasks", element: guarded(navGate("/construction/tasks"), <TasksPage />) },
           { path: "construction/tasks/new", element: guarded(navGate("/construction/tasks"), <TaskFormPage />) },
           { path: "construction/tasks/:taskId", element: guarded(navGate("/construction/tasks"), <TaskFormPage />) },
-          { path: "construction/sites/:siteId/intro", element: guarded(navGate("/construction/sites"), <IntroSheetPage />) },
+          { path: "construction/diary/intro", element: guarded(navGate("/construction/diary"), <IntroSheetPage />) },
           { path: "schedule/calendar", element: guarded(navGate("/schedule/calendar"), <CalendarPage />) },
           { path: "schedule/calendar/new", element: guarded(navGate("/schedule/calendar"), <ClosureFormPage />) },
           { path: "hrm/leave", element: guarded(navGate("/hrm/leave"), <LeavePage />) },

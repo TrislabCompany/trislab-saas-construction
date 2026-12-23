@@ -2,11 +2,13 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Camera, NotebookPen, Pencil, Plus, Trash2, TriangleAlert, Users, Wrench } from "lucide-react";
+import { Camera, ChevronRight, NotebookPen, Pencil, Plus, Trash2, TriangleAlert, Users, Wrench } from "lucide-react";
 import { Button } from "@trislabcompany/framework-ui";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { NativeSelect } from "@/components/controls";
 import { EntityPageHeader } from "@/components/list";
+import { Crumbs } from "@/components/form-kit";
+import { useSiteTrail } from "@/components/site-trail";
 import { DataList, DataRow, EmptyState, ListToolbar, RowAction } from "@/components/list-kit";
 import { useFormat } from "@/hooks/use-format";
 import { WEATHER } from "@/components/weather";
@@ -21,6 +23,7 @@ export function DiaryPage() {
   const [params, setParams] = useSearchParams();
   const { diary, sites } = useConstruction();
   const site = params.get("site") ?? "all";
+  const { trail, query: siteQuery } = useSiteTrail("diary");
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState<DiaryEntry | null>(null);
   const nameOf = (id: string) => sites.find((s) => s.id === id)?.name ?? "";
@@ -46,6 +49,7 @@ export function DiaryPage() {
 
   return (
     <div className="space-y-6">
+      {trail && <Crumbs items={trail} />}
       <EntityPageHeader icon={NotebookPen} title={t("title")} description={t("description")}>
         {add}
       </EntityPageHeader>
@@ -61,6 +65,16 @@ export function DiaryPage() {
         </NativeSelect>
       </ListToolbar>
 
+      {/* The cover sheet is the first page of a site's diary, so it opens from here, once the site is chosen. */}
+      {site === "all" ? (
+        <p className="text-base text-muted-foreground">{t("intro.choose")}</p>
+      ) : (
+        <Link to={`/construction/diary/intro?site=${site}`} className="flex min-h-[var(--control-h)] items-center gap-3 border-y border-border py-[var(--list-row-py)] text-[length:var(--type-row)] font-bold hover:bg-accent sm:px-2">
+          <span className="min-w-0 flex-1">{t("intro.open")}</span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
+      )}
+
       {visible.length === 0 ? (
         <EmptyState title={t("empty.title")} hint={t("empty.hint")} action={add} />
       ) : (
@@ -74,7 +88,7 @@ export function DiaryPage() {
                 meta={nameOf(entry.siteId)}
                 actions={
                   <>
-                    <RowAction label={t("edit", { date: date(entry.date) })} onClick={() => void navigate(`/construction/diary/${entry.id}/edit`)}>
+                    <RowAction label={t("edit", { date: date(entry.date) })} onClick={() => void navigate(`/construction/diary/${entry.id}/edit${siteQuery}`)}>
                       <Pencil aria-hidden="true" />
                     </RowAction>
                     <RowAction label={t("delete.action", { date: date(entry.date) })} onClick={() => setDeleting(entry)}>
@@ -90,7 +104,7 @@ export function DiaryPage() {
                         {t(`weather.${entry.weather}`)}, {t("temperature", { value: entry.temperature })}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <Users className="size-5" aria-hidden="true" />
+                        <Users className="size-5 shrink-0" aria-hidden="true" />
                         {entry.workers.length === 0 ? t("noWorkers") : entry.workers.map((w) => w.name).join(", ")}
                       </span>
                       {entry.photos > 0 && (

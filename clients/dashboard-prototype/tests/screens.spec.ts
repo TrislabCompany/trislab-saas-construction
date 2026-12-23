@@ -92,7 +92,7 @@ const RECORD_PAGES: [string, string][] = [
   ["a signed form", "/hrm/forms/fm1"],
   ["new contract", "/crm/contracts/new"],
   ["a contract with its documents", "/crm/contracts/ct1"],
-  ["cover sheet of the diary", "/construction/sites/mlinska-fasada/intro"],
+  ["cover sheet of the diary", "/construction/diary/intro?site=mlinska-fasada"],
   ["vehicle with its documents", "/assets/fleet/a-van"],
 ];
 

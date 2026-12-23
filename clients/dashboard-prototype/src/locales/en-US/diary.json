@@ -53,6 +53,7 @@
   "intro.title": "Cover sheet of the diary",
   "intro.hint": "The first page of the construction diary for {{name}}, as the official form has it.",
   "intro.open": "Cover sheet of the diary",
+  "intro.choose": "To open the cover sheet of a diary, choose a site.",
   "intro.print": "Print",
   "intro.save": "Save the cover sheet",
   "intro.saved": "The cover sheet is saved.",

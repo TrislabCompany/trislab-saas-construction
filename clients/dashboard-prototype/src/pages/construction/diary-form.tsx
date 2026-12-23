@@ -11,6 +11,7 @@ import { saveDiaryEntry, useConstruction, type Weather } from "@/mocks/construct
 import { filesAt, useFiles } from "@/mocks/files";
 import { ME, listWorkerRefs, useHrm } from "@/mocks/hrm";
 import { FilesPanel } from "@/components/files-panel";
+import { useSiteTrail } from "@/components/site-trail";
 import { newId, today } from "@/mocks/util";
 import { WEATHER } from "@/components/weather";
 
@@ -28,6 +29,7 @@ export function DiaryFormPage() {
   const people = listWorkerRefs();
   const tools = listAssetRefs();
   const existing = diary.find((d) => d.id === entryId);
+  const { trail, list } = useSiteTrail("diary", existing ? t("form.titleEdit") : t("form.titleNew"));
   const open = sites.filter((s) => s.status !== "closed" || s.id === existing?.siteId);
   const { tried, attempt } = useTried();
   const [form, setForm] = useState({
@@ -51,8 +53,9 @@ export function DiaryFormPage() {
     <FormPage
       title={existing ? t("form.titleEdit") : t("form.titleNew")}
       description={t("form.hint")}
-      backTo="/construction/diary"
+      backTo={list}
       backLabel={t("title")}
+      trail={trail}
       submitLabel={t("form.save")}
       onSubmit={() => {
         attempt();

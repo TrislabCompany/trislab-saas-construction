@@ -108,6 +108,7 @@
   "expiry.today": "danes",
   "expiry.next": "Naslednji opomnik: {{date}}",
   "pager.label": "Strani",
+  "crumbs.label": "Nahajate se tukaj",
   "pager.range": "{{from}}–{{to}} od {{total}}",
   "pager.back": "Nazaj",
   "pager.forward": "Naprej",

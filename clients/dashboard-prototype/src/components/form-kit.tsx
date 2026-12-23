@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight } from "lucide-react";
 import { Button, Input, cn } from "@trislabcompany/framework-ui";
 import { NativeSelect, Textarea } from "@/components/controls";
 import { Sign } from "@/components/sign";
@@ -20,12 +20,41 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
   );
 }
 
+/** One step of a trail; the last one, without `to`, is the page the person is on. */
+export type Crumb = { label: string; to?: string };
+
+/** Where the page is, each step above it a link (components/site-trail.tsx builds the one of a site). */
+export function Crumbs({ items }: { items: Crumb[] }) {
+  const { t } = useTranslation("common");
+  return (
+    <nav aria-label={t("crumbs.label")}>
+      <ol className="flex flex-wrap items-center gap-x-1 text-base font-semibold text-muted-foreground">
+        {items.map((crumb, index) => (
+          <li key={`${index}-${crumb.label}`} className="flex min-w-0 items-center gap-1">
+            {index > 0 && <ChevronRight className="size-4 shrink-0" aria-hidden="true" />}
+            {crumb.to ? (
+              <Link to={crumb.to} className="inline-flex min-h-[var(--control-h)] min-w-11 items-center justify-center px-1 underline underline-offset-4 [overflow-wrap:anywhere] hover:text-foreground">
+                {crumb.label}
+              </Link>
+            ) : (
+              <span aria-current="page" className="px-1 py-2 text-foreground [overflow-wrap:anywhere]">
+                {crumb.label}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
 /** The page of a form: the way back, the title, the fields, and a bar with Cancel and Save at the foot. */
 export function FormPage({
   title,
   description,
   backTo,
   backLabel,
+  trail,
   submitLabel,
   onSubmit,
   children,
@@ -35,6 +64,8 @@ export function FormPage({
   description?: string;
   backTo: string;
   backLabel: string;
+  /** The steps above this page, shown in place of the one "back" link. */
+  trail?: Crumb[];
   submitLabel: string;
   /** Returns false when a field is missing: the form stays and shows what is needed. */
   onSubmit: () => boolean | void;
@@ -65,7 +96,7 @@ export function FormPage({
       className="w-full max-w-2xl space-y-6 pb-20 lg:pb-0"
     >
       <div className="space-y-1">
-        <BackLink to={backTo}>{backLabel}</BackLink>
+        {trail ? <Crumbs items={trail} /> : <BackLink to={backTo}>{backLabel}</BackLink>}
         <h1 className="font-display text-3xl font-bold">{title}</h1>
         {description && <p className="max-w-prose text-base text-muted-foreground">{description}</p>}
       </div>

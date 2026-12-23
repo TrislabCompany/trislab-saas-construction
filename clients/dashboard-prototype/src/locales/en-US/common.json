@@ -102,6 +102,7 @@
   "expiry.today": "today",
   "expiry.next": "Next reminder: {{date}}",
   "pager.label": "Pages",
+  "crumbs.label": "You are here",
   "pager.range": "{{from}}–{{to}} of {{total}}",
   "pager.back": "Back",
   "pager.forward": "Next",

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useSiteTrail } from "@/components/site-trail";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ImagePlus } from "lucide-react";
@@ -26,6 +27,7 @@ export function DefectFormPage() {
   const reporter: Reporter | null = external && account.kind !== "staff" ? { id: account.id, name: fullName(account), kind: account.kind } : null;
   const people = external ? [] : listWorkerRefs();
   const existing = defects.find((d) => d.id === defectId);
+  const { from, trail, list } = useSiteTrail("defects", existing ? existing.title : t("defects.form.titleNew"));
   const { tried, attempt } = useTried();
   const [form, setForm] = useState({
     siteId: existing?.siteId ?? params.get("site") ?? sites[0]?.id ?? "",
@@ -43,8 +45,9 @@ export function DefectFormPage() {
     <FormPage
       title={existing ? existing.title : t("defects.form.titleNew")}
       description={existing ? t("defects.form.reported", { name: existing.reportedBy?.name ?? "–" }) : t("defects.form.hint")}
-      backTo={existing ? `/construction/defects?site=${existing.siteId}` : "/construction/defects"}
+      backTo={!from && existing ? `/construction/defects?site=${existing.siteId}` : list}
       backLabel={t("defects.title")}
+      trail={trail}
       submitLabel={t("defects.form.save")}
       onSubmit={() => {
         attempt();

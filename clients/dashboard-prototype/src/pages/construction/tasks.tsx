@@ -7,6 +7,8 @@ import { Button } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
 import { FormPage, SelectField, TextAreaField, TextField, useTried } from "@/components/form-kit";
 import { EntityPageHeader } from "@/components/list";
+import { Crumbs } from "@/components/form-kit";
+import { useSiteTrail } from "@/components/site-trail";
 import { DataList, EmptyState, ListToolbar } from "@/components/list-kit";
 import { TaskRow } from "@/components/tasks-panel";
 import { listSiteRefs, useConstruction } from "@/mocks/construction";
@@ -23,11 +25,14 @@ export function TasksPage() {
   const { tasks } = useTasks();
   const { workers } = useHrm();
   const { sites } = useConstruction();
-  const [initial] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const { trail, query: siteQuery } = useSiteTrail("tasks");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | TaskStatus>("all");
   const [who, setWho] = useState("all");
-  const [site, setSite] = useState(initial.get("site") ?? "all");
+  // The chosen site is in the address, as on the other lists, so the trail and the way back follow it.
+  const site = params.get("site") ?? "all";
+  const setSite = (id: string) => setParams(id === "all" ? {} : { site: id }, { replace: true });
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -38,7 +43,7 @@ export function TasksPage() {
 
   const add = (
     <Button asChild className="min-h-[var(--control-h)] w-full sm:w-auto">
-      <Link to="/construction/tasks/new">
+      <Link to={`/construction/tasks/new${siteQuery}`}>
         <Plus aria-hidden="true" />
         {t("tasks.new")}
       </Link>
@@ -47,6 +52,7 @@ export function TasksPage() {
 
   return (
     <div className="space-y-6">
+      {trail && <Crumbs items={trail} />}
       <EntityPageHeader icon={ListChecks} title={t("tasks.title")} description={<span aria-live="polite">{t("tasks.count", { count: visible.length })}</span>}>
         {add}
       </EntityPageHeader>
@@ -104,6 +110,7 @@ export function TaskFormPage() {
   const [params] = useSearchParams();
   const state = useTasks();
   const existing = taskById(state, taskId);
+  const { trail, list } = useSiteTrail("tasks", existing ? t("tasks.form.titleEdit") : t("tasks.form.titleNew"));
   const sites = listSiteRefs();
   const people = listWorkerRefs(["employee", "student"]);
   const { tried, attempt } = useTried();
@@ -122,8 +129,9 @@ export function TaskFormPage() {
     <FormPage
       title={existing ? t("tasks.form.titleEdit") : t("tasks.form.titleNew")}
       description={t("tasks.form.hint")}
-      backTo="/construction/tasks"
+      backTo={list}
       backLabel={t("tasks.title")}
+      trail={trail}
       submitLabel={t("tasks.form.save")}
       extra={
         existing && (
@@ -134,7 +142,7 @@ export function TaskFormPage() {
             onClick={() => {
               deleteTask(existing.id);
               toast(t("tasks.removed", { name: existing.title }));
-              void navigate("/construction/tasks");
+              void navigate(list);
             }}
           >
             <Trash2 aria-hidden="true" />
@@ -156,7 +164,7 @@ export function TaskFormPage() {
           priority: form.priority,
         });
         toast.success(t("tasks.form.saved"));
-        void navigate("/construction/tasks");
+        void navigate(list);
       }}
     >
       <TextField label={t("tasks.form.name")} required value={form.title} onChange={(title) => setForm({ ...form, title })} error={tried && missing && tc("form.required")} autoFocus />
