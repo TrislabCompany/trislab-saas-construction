@@ -1,4 +1,6 @@
 {
+  "signOut.title": "Se želite odjaviti iz aplikacije Construction?",
+  "signOut.description": "Za dostop do podatkov podjetja se boste morali znova prijaviti. Vse, česar niste shranili, bo izgubljeno.",
   "nav.overview": "Pregled",
   "nav.projects": "Projekti",
   "nav.priceList": "Cenik",

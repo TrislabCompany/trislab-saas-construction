@@ -332,6 +332,21 @@ test("access: the accountant sees finance and customers but not the site setup",
   await expect(nav.getByRole("button", { name: "Access" })).toHaveCount(0);
 });
 
+test("sign-in: every screen of signing out and in names the product, Construction, never the platform", async ({ page }) => {
+  await page.goto("/overview");
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  const confirm = page.getByRole("dialog");
+  await expect(confirm).toContainText("Sign out of Construction?");
+  await expect(confirm).not.toContainText("Trislab");
+  await confirm.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText("Sign in to Construction")).toBeVisible();
+  await page.getByRole("button", { name: "Sign in with a demo account" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Try Construction as anyone in the demo firm");
+  await expect(page.locator("body")).not.toContainText("Trislab");
+});
+
 // A 1 x 1 PNG: a picture the upload accepts.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 const picture = { name: "picture.png", mimeType: "image/png", buffer: PNG };

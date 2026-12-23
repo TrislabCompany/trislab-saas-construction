@@ -1,4 +1,6 @@
 {
+  "signOut.title": "Sign out of Construction?",
+  "signOut.description": "You'll need to sign in again to open your firm's data. Anything you haven't saved will be lost.",
   "nav.overview": "Overview",
   "nav.projects": "Projects",
   "nav.priceList": "Price list",

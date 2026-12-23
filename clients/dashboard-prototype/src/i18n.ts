@@ -5,6 +5,7 @@ import dashboardCommon from "../../dashboard/src/locales/en-US/common.json";
 import enAuth from "../../dashboard/src/locales/en-US/auth.json";
 import enNotifications from "../../dashboard/src/locales/en-US/notifications.json";
 import enCommon from "@/locales/en-US/common.json";
+import ownAuth from "@/locales/en-US/auth.json";
 
 // The same set-up as clients/dashboard, whose catalogs it reads in place: its texts are the dashboard's own, and what
 // the prototype draws adds its own keys on top. A key both have takes the prototype's text, so a changed word of the
@@ -13,7 +14,7 @@ export const SUPPORTED = SUPPORTED_LANGUAGES;
 
 const eagerCatalogs = {
   common: { ...dashboardCommon, ...enCommon },
-  auth: enAuth,
+  auth: { ...enAuth, ...ownAuth },
   notifications: enNotifications,
 } satisfies Record<string, Catalog>;
 
