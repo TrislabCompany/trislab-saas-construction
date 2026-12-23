@@ -3,6 +3,7 @@
 import { on, publish } from "@/mocks/bus";
 import type { AssetRef, SiteRef, WorkerRef } from "@/mocks/contracts";
 import { ASSET, SITE, STEP_SEED, WORKER, stepDates } from "@/mocks/scenario";
+import { bySite } from "@/mocks/row-access";
 import { addDays, createStore, newId } from "@/mocks/util";
 
 /** The wave a step is in: the preparation, the building, the finishing. It colours the step and groups it in a lane. */
@@ -21,7 +22,7 @@ const steps: Step[] = STEP_SEED.map((s) => ({
   assets: (s.assets ?? []).map((key) => ASSET[key]),
 }));
 
-const store = createStore({ steps });
+const store = createStore({ steps }, (s) => ({ steps: bySite(s.steps, (x) => x.site.id) }));
 export const useSchedule = store.use;
 export const stepById = (state: { steps: Step[] }, id: string | undefined) => state.steps.find((s) => s.id === id);
 

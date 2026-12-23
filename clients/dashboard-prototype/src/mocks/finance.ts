@@ -4,6 +4,7 @@
 import { on, publish } from "@/mocks/bus";
 import type { CustomerRef, QuoteRef, SiteRef } from "@/mocks/contracts";
 import { CUSTOMER, DELIVERY_SEED, INVOICE_SEED, NEXT_INVOICE_NUMBER, SITE, invoiceDueOn, invoiceIssuedOn, invoicePaidOn, paidDate, quoteRefOf, type JobKey } from "@/mocks/scenario";
+import { bySite, staffOnly } from "@/mocks/row-access";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export const VAT = 0.22;
@@ -66,7 +67,13 @@ const expenses: Expense[] = DELIVERY_SEED.flatMap((d) => {
   return paidOn ? [{ id: d.id, site: SITE[d.site], supplier: d.supplier, number: d.number, net: d.amount, paidOn }] : [];
 });
 
-const store = createStore({ invoices, billable: [mlinska, krusnik] as Billable[], balance, expenses });
+// An outside party sees the invoices and expenses of their sites; the firm's balance sheet is the firm's own.
+const store = createStore({ invoices, billable: [mlinska, krusnik] as Billable[], balance, expenses }, (s) => ({
+  invoices: bySite(s.invoices, (x) => x.quote.projectId),
+  billable: bySite(s.billable, (x) => x.quote.projectId),
+  balance: staffOnly(s.balance),
+  expenses: bySite(s.expenses, (x) => x.site.id),
+}));
 export const useFinance = store.use;
 type State = ReturnType<typeof store.get>;
 

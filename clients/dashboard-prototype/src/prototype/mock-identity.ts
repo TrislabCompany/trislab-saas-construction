@@ -86,7 +86,7 @@ const userDto = (a: Account) => ({
 
 const roleDto = (id: string) => {
   const r = roleById(id);
-  return r ? { id: r.id, name: r.name, description: r.description, permissions: r.permissions, isSystem: r.isSystem } : null;
+  return r ? { id: r.id, name: r.name, description: r.description, permissions: r.permissions, isSystem: r.isSystem, rowScope: r.rowScope } : null;
 };
 
 const groupDto = (g: Group) => ({
@@ -230,7 +230,7 @@ export const identityRoutes: Route[] = [
       if (name === "") return problem(400, "A role needs a name.");
       const id = text(body, "id");
       if (roles().some((r) => r.name.toLowerCase() === name.toLowerCase() && r.id !== id)) return problem(409, "A role with this name exists already.");
-      const saved = saveRole({ id: id || undefined, name, description: text(body, "description") });
+      const saved = saveRole({ id: id || undefined, name, description: text(body, "description"), rowScope: text(body, "rowScope") === "all" ? "all" : text(body, "rowScope") === "assigned" ? "assigned" : undefined });
       return json(roleDto(saved.id));
     },
   },

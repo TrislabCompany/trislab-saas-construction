@@ -4,6 +4,7 @@
 // engineers, the landscape architect), a day of the diary (what was done, photographed by whoever did it), or the firm.
 // A file holds the id and the label of what it is attached to, nothing else of that module's data.
 import { ASSET, SITE, WORKER } from "@/mocks/scenario";
+import { bySite } from "@/mocks/row-access";
 import { createStore, newId, today, addDays } from "@/mocks/util";
 
 export type FileLevel = "person" | "project" | "site" | "diary" | "company" | "asset" | "contract" | "order" | "merchant";
@@ -68,7 +69,8 @@ const files: Attachment[] = [
   seed("company", "", "", "Hišni red in varnostna navodila.pdf", "other", 310, 300, WORKER.luka.name),
 ];
 
-const store = createStore({ files });
+// A file hangs on a level; only the project's and the site's files belong to a site (the rest is the firm's own).
+const store = createStore({ files }, (s) => ({ files: bySite(s.files, (f) => (f.level === "site" || f.level === "project" ? f.ref : null)) }));
 export const useFiles = store.use;
 
 export const filesAt = (state: { files: Attachment[] }, level: FileLevel, ref: string) => state.files.filter((f) => f.level === level && f.ref === ref);

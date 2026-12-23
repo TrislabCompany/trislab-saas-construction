@@ -8,6 +8,6 @@ export function isIn(conversation: Conversation): boolean {
   return (
     conversation.createdBy === account.id ||
     conversation.groupIds.some((g) => groupById(g)?.memberIds.includes(account.id)) ||
-    conversation.members.some((m) => m.id === ME || m.id === account.id)
+    conversation.members.some((m) => m.id === ME || m.id === account.id || (account.partyId !== null && m.id === account.partyId))
   );
 }

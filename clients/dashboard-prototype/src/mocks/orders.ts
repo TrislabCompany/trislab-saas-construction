@@ -5,6 +5,7 @@
 import { on } from "@/mocks/bus";
 import type { SiteRef } from "@/mocks/contracts";
 import { SITE } from "@/mocks/scenario";
+import { bySite } from "@/mocks/row-access";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type OrderStatus = "open" | "inProgress" | "done";
@@ -35,7 +36,7 @@ const orders: Order[] = [
   { id: "or-novak-okno", number: "N-2026-009", site: ref("novak"), title: "Tesnila za okna", lines: [line("Tesnilni trak", 6, "rol")], merchant: null, status: "done", createdOn: addDays(day, -20), neededOn: addDays(day, -15), note: "", createdBy: "Maja Rupnik" },
 ];
 
-const store = createStore({ orders });
+const store = createStore({ orders }, (s) => ({ orders: bySite(s.orders, (x) => x.site.id) }));
 export const useOrders = store.use;
 type State = ReturnType<typeof store.get>;
 export const orderById = (state: State, id: string | undefined) => state.orders.find((o) => o.id === id);

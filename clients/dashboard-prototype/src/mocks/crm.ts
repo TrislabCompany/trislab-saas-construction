@@ -3,6 +3,7 @@
 import { publish } from "@/mocks/bus";
 import type { CustomerRef } from "@/mocks/contracts";
 import { CUSTOMER_SEED } from "@/mocks/scenario";
+import { byCustomer, staffOnly } from "@/mocks/row-access";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type CustomerKind = "private" | "company" | "public";
@@ -52,7 +53,8 @@ const enquiries: Enquiry[] = [
   { id: "e11", title: "Ureditev podstrešja", ...of("horvat"), source: "phone", stage: "won", receivedOn: ago(190), note: "Zaključeno in plačano.", },
 ];
 
-const store = createStore({ customers, enquiries });
+// An investor sees their own customer record; enquiries (people who are not customers yet) are the firm's own.
+const store = createStore({ customers, enquiries }, (s) => ({ customers: byCustomer(s.customers, (c) => c.id), enquiries: staffOnly(s.enquiries) }));
 export const useCrm = store.use;
 
 /** The public query other modules and pickers use: a snapshot, not the record. */

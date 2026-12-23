@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Lock, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Badge, Button } from "@trislabcompany/framework-ui";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { FormPage, FormSection, TextAreaField, TextField, useTried } from "@/components/form-kit";
+import { FormPage, FormSection, SelectField, TextAreaField, TextField, useTried } from "@/components/form-kit";
 import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow, EmptyState } from "@/components/list-kit";
 import { useAuth } from "@/auth/use-auth";
@@ -19,7 +19,7 @@ import { LEAVES } from "@/lib/permissions";
 // or write); nobody makes a permission, a person makes any number of roles. A role is given to a group, and everybody
 // in the group holds it. The owner's role is part of the product: it always holds everything and cannot be deleted.
 
-type RoleDto = { id: string; name: string; description: string; permissions: string[]; isSystem: boolean };
+type RoleDto = { id: string; name: string; description: string; permissions: string[]; isSystem: boolean; rowScope: "all" | "assigned" };
 type GroupDto = { id: string; name: string; memberCount: number; roleIds: string[] };
 
 const ROLES = ["identity", "roles"] as const;
@@ -68,6 +68,8 @@ export function RolesPage() {
                       <Lock aria-hidden="true" className="mr-1 size-3.5" />
                       {t("roles.builtin")}
                     </Badge>
+                  ) : r.rowScope === "assigned" ? (
+                    <Badge variant="outline">{t("roles.rowScope.assigned")}</Badge>
                   ) : undefined
                 }
                 meta={r.description || t("roles.noDescription")}
@@ -92,10 +94,11 @@ export function RoleFormPage() {
   const client = useQueryClient();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [rowScope, setRowScope] = useState<"all" | "assigned">("assigned");
   const [taken, setTaken] = useState(false);
   const { tried, attempt } = useTried();
   const create = useMutation({
-    mutationFn: (input: { name: string; description: string }) => apiFetch<RoleDto>("/api/v1/identity/roles", { method: "POST", body: JSON.stringify(input) }),
+    mutationFn: (input: { name: string; description: string; rowScope?: "all" | "assigned" }) => apiFetch<RoleDto>("/api/v1/identity/roles", { method: "POST", body: JSON.stringify(input) }),
     onSuccess: async (role) => {
       await client.invalidateQueries({ queryKey: ROLES });
       toast.success(t("role.created", { name: role.name }));
@@ -118,7 +121,7 @@ export function RoleFormPage() {
         attempt();
         if (name.trim() === "") return false;
         setTaken(false);
-        create.mutate({ name: name.trim(), description: description.trim() });
+        create.mutate({ name: name.trim(), description: description.trim(), rowScope });
       }}
     >
       <FormSection title={t("role.details")}>
@@ -135,6 +138,16 @@ export function RoleFormPage() {
           error={(tried && name.trim() === "" && t("role.nameRequired")) || (taken && t("role.nameTaken"))}
         />
         <TextAreaField label={t("role.descriptionLabel")} hint={t("role.descriptionHint")} value={description} onChange={setDescription} />
+        <SelectField
+          label={t("role.rowScope")}
+          hint={t("role.rowScopeHint")}
+          value={rowScope}
+          onChange={(v) => setRowScope(v === "all" ? "all" : "assigned")}
+          options={[
+            { id: "assigned", label: t("role.rowScope.assigned") },
+            { id: "all", label: t("role.rowScope.all") },
+          ]}
+        />
       </FormSection>
     </FormPage>
   );
@@ -182,6 +195,7 @@ function RoleEditor({ role, usedBy, onSaved, onDeleted }: { role: RoleDto; usedB
   const builtin = role.isSystem;
   const [name, setName] = useState(role.name);
   const [description, setDescription] = useState(role.description);
+  const [rowScope, setRowScope] = useState<"all" | "assigned">(role.rowScope);
   const [selected, setSelected] = useState<Set<string>>(() => new Set(role.permissions));
   const [taken, setTaken] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -189,7 +203,7 @@ function RoleEditor({ role, usedBy, onSaved, onDeleted }: { role: RoleDto; usedB
   const dirty = [...selected].sort().join("|") !== [...role.permissions].sort().join("|");
 
   const saveDetails = useMutation({
-    mutationFn: (input: { name: string; description: string }) => apiFetch<RoleDto>("/api/v1/identity/roles", { method: "POST", body: JSON.stringify({ id: role.id, ...input }) }),
+    mutationFn: (input: { name: string; description: string; rowScope?: "all" | "assigned" }) => apiFetch<RoleDto>("/api/v1/identity/roles", { method: "POST", body: JSON.stringify({ id: role.id, ...input }) }),
     onSuccess: async () => {
       await onSaved();
       toast.success(t("role.detailsSaved"));
@@ -238,13 +252,23 @@ function RoleEditor({ role, usedBy, onSaved, onDeleted }: { role: RoleDto; usedB
               error={(tried && name.trim() === "" && t("role.nameRequired")) || (taken && t("role.nameTaken"))}
             />
             <TextAreaField label={t("role.descriptionLabel")} value={description} onChange={setDescription} />
+            <SelectField
+              label={t("role.rowScope")}
+              hint={t("role.rowScopeHint")}
+              value={rowScope}
+              onChange={(v) => setRowScope(v === "all" ? "all" : "assigned")}
+              options={[
+                { id: "assigned", label: t("role.rowScope.assigned") },
+                { id: "all", label: t("role.rowScope.all") },
+              ]}
+            />
             <Button
               className="min-h-[var(--control-h)]"
               disabled={saveDetails.isPending}
               onClick={() => {
                 attempt();
                 if (name.trim() === "") return;
-                saveDetails.mutate({ name: name.trim(), description: description.trim() });
+                saveDetails.mutate({ name: name.trim(), description: description.trim(), rowScope });
               }}
             >
               {t("role.saveDetails")}

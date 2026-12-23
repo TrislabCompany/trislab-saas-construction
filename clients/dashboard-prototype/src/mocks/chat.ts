@@ -6,6 +6,7 @@
 // may read a conversation is decided where it is shown (components/chat-tabs.tsx). The framework has no chat module yet,
 // so this is the candidate to build there.
 import { CUSTOMER, WORKER } from "@/mocks/scenario";
+import { canSeeSite } from "@/mocks/row-access";
 import { createStore, newId } from "@/mocks/util";
 
 export type ParticipantKind = "employee" | "subcontractor" | "student" | "customer" | "architect" | "engineer" | "merchant";
@@ -63,7 +64,12 @@ const messages: Message[] = [
   msg("c-mlinska-architect", luka, 1900, "Razumem, barvo naročimo še danes."),
 ];
 
-const store = createStore({ conversations, messages });
+// A restricted person sees the conversations about their sites, and the firm's own ones they are a member of (isIn).
+const store = createStore({ conversations, messages }, (s) => {
+  const kept = s.conversations.filter((c) => c.scope === null || canSeeSite(c.scope));
+  const ids = new Set(kept.map((c) => c.id));
+  return { conversations: kept, messages: s.messages.filter((m) => ids.has(m.channel)) };
+});
 export const useChat = store.use;
 type State = ReturnType<typeof store.get>;
 

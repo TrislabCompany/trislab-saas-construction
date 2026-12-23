@@ -4,6 +4,7 @@
 import { on } from "@/mocks/bus";
 import type { CustomerRef } from "@/mocks/contracts";
 import { CUSTOMER, SITE, exclVatOf } from "@/mocks/scenario";
+import { byCustomer } from "@/mocks/row-access";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type ContractKind = "works" | "supply" | "subcontract" | "framework";
@@ -37,7 +38,7 @@ const contracts: Contract[] = [
   { id: "ct5", title: "Ureditev podstrešja", kind: "works", customer: CUSTOMER.horvat, projectName: SITE.horvat.name, amount: exclVatOf("horvat"), status: "signed", signedOn: addDays(day, -165), validTo: addDays(day, -90 + 730), note: "" },
 ];
 
-const store = createStore({ contracts });
+const store = createStore({ contracts }, (s) => ({ contracts: byCustomer(s.contracts, (c) => c.customer?.id) }));
 export const useAgreements = store.use;
 export const contractById = (state: { contracts: Contract[] }, id: string | undefined) => state.contracts.find((c) => c.id === id);
 

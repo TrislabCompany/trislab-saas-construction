@@ -4,6 +4,7 @@
 import { on } from "@/mocks/bus";
 import type { SiteRef, WorkerRef } from "@/mocks/contracts";
 import { SITE, WORKER } from "@/mocks/scenario";
+import { bySite, canWriteSite } from "@/mocks/row-access";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type TaskStatus = "open" | "doing" | "done";
@@ -56,7 +57,7 @@ const tasks: Task[] = [
   task("Preveriti dobavnico za lepilo", maja, mlinska, -1, "done", "normal"),
 ];
 
-const store = createStore({ tasks });
+const store = createStore({ tasks }, (s) => ({ tasks: bySite(s.tasks, (x) => x.site?.id) }));
 export const useTasks = store.use;
 
 export const taskById = (state: { tasks: Task[] }, id: string | undefined) => state.tasks.find((t) => t.id === id);
@@ -66,6 +67,7 @@ export function saveTask(input: Omit<Task, "id" | "createdOn" | "doneOn"> & { id
   const state = store.get();
   const id = input.id ?? newId("t");
   const previous = state.tasks.find((t) => t.id === id);
+  if (!canWriteSite(input.site?.id)) return id;
   const next: Task = { ...input, id, createdOn: previous?.createdOn ?? today(), doneOn: input.status === "done" ? (previous?.doneOn ?? today()) : null };
   store.set({ tasks: input.id ? state.tasks.map((t) => (t.id === id ? next : t)) : [next, ...state.tasks] });
   return id;

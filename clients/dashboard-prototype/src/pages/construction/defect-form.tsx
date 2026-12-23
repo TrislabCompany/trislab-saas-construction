@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { ImagePlus } from "lucide-react";
 import { Button } from "@trislabcompany/framework-ui";
 import { FormPage, SelectField, TextAreaField, TextField, useTried } from "@/components/form-kit";
-import { DEFECT_STATUSES, saveDefect, useConstruction, type DefectStatus, type Severity } from "@/mocks/construction";
+import { DEFECT_STATUSES, saveDefect, useConstruction, type DefectStatus, type Reporter, type Severity } from "@/mocks/construction";
+import { currentAccount, fullName, isExternal } from "@/prototype/access";
 import { listWorkerRefs, ME, useHrm } from "@/mocks/hrm";
 import { addDays, today } from "@/mocks/util";
 
@@ -19,7 +20,11 @@ export function DefectFormPage() {
   const navigate = useNavigate();
   const { defects, sites } = useConstruction();
   useHrm();
-  const people = listWorkerRefs();
+  // An investor, architect or supervisor registers a defect under their own name; the firm assigns who fixes it.
+  const account = currentAccount();
+  const external = isExternal(account);
+  const reporter: Reporter | null = external && account.kind !== "staff" ? { id: account.id, name: fullName(account), kind: account.kind } : null;
+  const people = external ? [] : listWorkerRefs();
   const existing = defects.find((d) => d.id === defectId);
   const { tried, attempt } = useTried();
   const [form, setForm] = useState({
@@ -51,7 +56,7 @@ export function DefectFormPage() {
           severity: form.severity,
           status: form.status,
           photos: form.photos,
-          reportedBy: existing?.reportedBy ?? people.find((p) => p.id === ME) ?? null,
+          reportedBy: existing?.reportedBy ?? reporter ?? people.find((p) => p.id === ME) ?? null,
           assignee: people.find((p) => p.id === form.assigneeId) ?? (form.assigneeId === existing?.assignee?.id ? existing?.assignee ?? null : null),
           reportedOn: existing?.reportedOn ?? today(),
           dueOn: form.dueOn || null,

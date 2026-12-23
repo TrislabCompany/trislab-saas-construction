@@ -1,5 +1,6 @@
 // Dates and ids every mock module uses. Not a module of the product: it knows no data.
 import { useSyncExternalStore } from "react";
+import { rowScope, scopeKey, type RowScope } from "@/mocks/row-access";
 
 const iso = (date: Date) => {
   const y = date.getFullYear();
@@ -42,13 +43,24 @@ export const onDataChange = (listener: () => void) => {
 };
 export const dataChanged = () => changeListener?.();
 
-/** The small store each mock module owns: its state, a hook for a page, and a setter for its actions. */
-export function createStore<S>(initial: S) {
+/** The small store each mock module owns: its state, a hook for a page, and a setter for its actions.
+ * `policy` is the module's row-level security: it returns the part of the state the signed-in person may see. `use` (what a
+ * page reads) is always filtered; `get` is the module's own full view, for its actions and events (the server's own code). */
+export function createStore<S>(initial: S, policy?: (state: S, scope: RowScope) => S) {
   let state = initial;
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
+  };
+  // The filtered copy is kept while neither the state nor the person changed, so the hook's snapshot stays stable.
+  let cache: { state: S; key: string; view: S } | null = null;
+  const view = (): S => {
+    if (!policy) return state;
+    const scope = rowScope();
+    const key = scopeKey(scope);
+    if (!cache || cache.state !== state || cache.key !== key) cache = { state, key, view: scope.unrestricted ? state : policy(state, scope) };
+    return cache.view;
   };
   return {
     get: () => state,
@@ -57,6 +69,8 @@ export function createStore<S>(initial: S) {
       for (const listener of listeners) listener();
       dataChanged();
     },
-    use: (): S => useSyncExternalStore(subscribe, () => state),
+    use: (): S => useSyncExternalStore(subscribe, view),
+    /** What the signed-in person may see, outside a component. */
+    visible: view,
   };
 }

@@ -145,6 +145,8 @@ const GroupDetailPage = identityPage("group");
 const RolesPage = lazyNamed(() => import("@/pages/access/roles"), "RolesPage", ["access"]);
 const RoleFormPage = lazyNamed(() => import("@/pages/access/roles"), "RoleFormPage", ["access"]);
 const RoleDetailPage = lazyNamed(() => import("@/pages/access/roles"), "RoleDetailPage", ["access"]);
+const ExternalPage = lazyNamed(() => import("@/pages/business/external"), "ExternalPage", ["access"]);
+const ExternalFormPage = lazyNamed(() => import("@/pages/business/external"), "ExternalFormPage", ["access"]);
 const AuditPage = lazyNamed(() => import("@/pages/business/audit"), "AuditPage", ["access"]);
 const GdprPage = lazyNamed(() => import("@/pages/business/gdpr"), "GdprPage", ["access"]);
 const AppearanceSettings = lazyNamed(() => import("@/pages/settings/appearance"), "AppearanceSettings", ["settings"]);
@@ -282,6 +284,9 @@ export const router = createBrowserRouter([
           { path: "identity/roles/new", element: guarded(navGate("/identity/roles"), <RoleFormPage />) },
           { path: "identity/roles/:roleId", element: guarded(navGate("/identity/roles"), <RoleDetailPage />) },
           { path: "business", element: <Navigate to="/business/audit" replace /> },
+          { path: "business/external", element: guarded(navGate("/business/external"), <ExternalPage />) },
+          { path: "business/external/new", element: guarded(navGate("/business/external"), <ExternalFormPage />) },
+          { path: "business/external/:personId", element: guarded(navGate("/business/external"), <ExternalFormPage />) },
           { path: "business/audit", element: guarded(navGate("/business/audit"), <AuditPage />) },
           { path: "business/gdpr", element: guarded(navGate("/business/gdpr"), <GdprPage />) },
           {

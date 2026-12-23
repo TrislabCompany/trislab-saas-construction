@@ -4,6 +4,7 @@
 import { on } from "@/mocks/bus";
 import type { AssetRef, SiteRef, WorkerRef } from "@/mocks/contracts";
 import { ASSET, SITE, WORKER } from "@/mocks/scenario";
+import { bySite } from "@/mocks/row-access";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type TripStatus = "planned" | "done";
@@ -38,7 +39,7 @@ const trips: Trip[] = [
   { id: "tr-mlinska-lepilo", number: "PN-2026-017", site: site("mlinska"), purpose: "Dvig lepila in mrežice iz glavnega skladišča", orderId: "or-mlinska-lepilo", orderNumber: "N-2026-012", stop: { merchantId: "mc-gc-vipava", merchantName: "Gradbeni center Vipava d.o.o.", warehouseId: "wh-glavno", warehouseName: "Glavno skladišče", address: "Tovarniška cesta 14, Ajdovščina", kmToSite: 7.9 }, workers: [WORKER.dejan], vehicle: ASSET.truck, date: addDays(day, -6), departAt: "06:30", returnAt: "09:10", km: 15.8, status: "done", note: "", createdBy: "Luka Kranjc" },
 ];
 
-const store = createStore({ trips });
+const store = createStore({ trips }, (s) => ({ trips: bySite(s.trips, (x) => x.site.id) }));
 export const useTrips = store.use;
 type State = ReturnType<typeof store.get>;
 export const tripById = (state: State, id: string | undefined) => state.trips.find((x) => x.id === id);

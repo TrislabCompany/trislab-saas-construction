@@ -98,6 +98,7 @@ export const TREE: PermModule[] = [
   {
     id: "business", resource: "Business", en: "Running the firm", sl: "Poslovanje",
     features: [
+      { id: "external", en: "Outside partners (investors, architects, supervisors)", sl: "Zunanji sodelavci (investitorji, arhitekti, nadzorniki)", personal: true },
       { id: "users", en: "People", sl: "Uporabniki", write: "Permissions.Users.Update", noRead: true, personal: true },
       { id: "groups", en: "Groups", sl: "Skupine", write: "Permissions.Groups.Update", noRead: true },
       { id: "roles", en: "Roles and permissions", sl: "Vloge in pravice", write: "Permissions.Roles.Update", noRead: true },

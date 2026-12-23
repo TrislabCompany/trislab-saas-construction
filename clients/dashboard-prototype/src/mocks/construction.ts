@@ -4,6 +4,7 @@
 import { on, publish } from "@/mocks/bus";
 import type { AssetRef, CustomerRef, SiteRef, WorkerRef } from "@/mocks/contracts";
 import { ASSET, CUSTOMER, DELIVERY_SEED, DIARY_SEED, FIRM, INVOICE_SEED, QUOTE, SITE, WORKER, clientPrice, deliveryDate, diaryDate, invoiceNetOf, invoicePaidOn, paidDate, spanOfSite, type JobKey, type SiteKey } from "@/mocks/scenario";
+import { bySite, canWriteSite, recordBySite } from "@/mocks/row-access";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
 export type SiteStatus = "todo" | "inProgress" | "handover" | "closed";
@@ -57,6 +58,7 @@ export type Income = { invoiceId: string; projectId: string; number: string; net
 export type DefectStatus = "open" | "fixing" | "fixed" | "confirmed";
 export const DEFECT_STATUSES: DefectStatus[] = ["open", "fixing", "fixed", "confirmed"];
 export type Severity = "minor" | "major" | "critical";
+export type Reporter = { id: string; name: string; kind: WorkerRef["kind"] | "investor" | "architect" | "supervisor" };
 export type Defect = {
   id: string;
   siteId: string;
@@ -65,7 +67,8 @@ export type Defect = {
   severity: Severity;
   status: DefectStatus;
   photos: number;
-  reportedBy: WorkerRef | null;
+  /** Who registered it: a person of the firm, or an outside party of the site (investor, architect, supervisor). */
+  reportedBy: Reporter | null;
   assignee: WorkerRef | null;
   reportedOn: string;
   dueOn: string | null;
@@ -116,6 +119,11 @@ const defects: Defect[] = [
   { id: "df2", siteId: SITE.novak.id, title: "Okno se ne zapira tesno", description: "Okno v prvem nadstropju ima na vrhu režo.", severity: "major", status: "fixing", photos: 1, reportedBy: luka, assignee: dejan, reportedOn: addDays(day, -6), dueOn: addDays(day, 2) },
   { id: "df3", siteId: SITE.mlinska.id, title: "Neenakomerno lepilo na severni steni", description: "", severity: "minor", status: "fixed", photos: 3, reportedBy: maja, assignee: dejan, reportedOn: addDays(day, -9), dueOn: null },
   { id: "df4", siteId: SITE.mlinska.id, title: "Na odru manjka ograja v 3. nadstropju", description: "Dva elementa zaščitne ograje sta bila odstranjena zaradi montaže in nista vrnjena. Do popravila se na tem delu ne dela.", severity: "critical", status: "open", photos: 1, reportedBy: maja, assignee: dejan, reportedOn: addDays(day, -1), dueOn: addDays(day, 1) },
+  // Registered by the outside parties of a site (the investor, the architect, the supervisor): each sees and writes its own sites only.
+  { id: "df5", siteId: SITE.mlinska.id, title: "Barva sokla se ne ujema z načrtom", description: "Sokel je v odtenku, ki ni v reviziji C načrta.", severity: "minor", status: "open", photos: 1, reportedBy: { id: "u-marija", name: "Marija Rejec", kind: "investor" }, assignee: maja, reportedOn: addDays(day, -2), dueOn: addDays(day, 6) },
+  { id: "df6", siteId: SITE.horvat.id, title: "Višina strešnega okna ne ustreza", description: "Okno je 12 cm nižje, kot določa načrt podstrešja.", severity: "major", status: "fixing", photos: 2, reportedBy: { id: "u-zala", name: "Zala Kocjan", kind: "architect" }, assignee: luka, reportedOn: addDays(day, -9), dueOn: addDays(day, 3) },
+  { id: "df7", siteId: SITE.krusnik.id, title: "Manjka potrdilo o ognjevarnosti izolacije", description: "Pred zaprtjem stene je treba priložiti potrdilo proizvajalca.", severity: "major", status: "open", photos: 0, reportedBy: { id: "u-katja", name: "Katja Zorn", kind: "supervisor" }, assignee: maja, reportedOn: addDays(day, -1), dueOn: addDays(day, 4) },
+  { id: "df8", siteId: SITE.novak.id, title: "Neravna tla v novi dnevni sobi", description: "Odstopanje do 8 mm na dveh metrih, pred polaganjem parketa.", severity: "minor", status: "open", photos: 1, reportedBy: { id: "u-peter", name: "Peter Novak", kind: "investor" }, assignee: dejan, reportedOn: addDays(day, -3), dueOn: addDays(day, 5) },
 ];
 
 // The book of measured quantities follows the accepted quote line by line, at the price the client pays. What is built
@@ -183,7 +191,16 @@ const intros: Record<string, Intro> = {
   },
 };
 
-const store = createStore({ sites, diary, deliveries, defects, income, measures, intros });
+// Row-level security: a person given sites (an investor, an architect, a supervisor) reads only the rows of those sites.
+const store = createStore({ sites, diary, deliveries, defects, income, measures, intros }, (s) => ({
+  sites: bySite(s.sites, (x) => x.id),
+  diary: bySite(s.diary, (x) => x.siteId),
+  deliveries: bySite(s.deliveries, (x) => x.siteId),
+  defects: bySite(s.defects, (x) => x.siteId),
+  income: bySite(s.income, (x) => x.projectId),
+  measures: bySite(s.measures, (x) => x.siteId),
+  intros: recordBySite(s.intros),
+}));
 export const useConstruction = store.use;
 type State = ReturnType<typeof store.get>;
 
@@ -197,7 +214,7 @@ export function saveIntro(siteId: string, intro: Intro) {
 export const siteById = (state: State, id: string | null | undefined) => state.sites.find((s) => s.id === id);
 export const siteRefOf = ({ id, name, address }: Site): SiteRef => ({ id, name, address });
 /** The public query of the module: the sites a person can still work on, as snapshots. */
-export const listSiteRefs = (): SiteRef[] => store.get().sites.filter((s) => s.status !== "closed").map(siteRefOf);
+export const listSiteRefs = (): SiteRef[] => store.visible().sites.filter((s) => s.status !== "closed").map(siteRefOf);
 
 // ── sites ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -223,6 +240,7 @@ export function setSiteStatus(id: string, status: SiteStatus) {
 export function saveDiaryEntry(input: Omit<DiaryEntry, "id"> & { id?: string }): string {
   const state = store.get();
   const id = input.id ?? newId("d");
+  if (!canWriteSite(input.siteId)) return "";
   const entry: DiaryEntry = { ...input, id };
   store.set({ ...state, diary: state.diary.some((d) => d.id === id) ? state.diary.map((d) => (d.id === id ? entry : d)) : [entry, ...state.diary] });
   const site = siteById(store.get(), entry.siteId);
@@ -311,8 +329,11 @@ export function siteBalance(state: State, site: Site) {
 }
 
 export function saveDefect(input: Omit<Defect, "id"> & { id?: string }): string {
+  // Row-level security on a write: a row of a site the person was not given is refused, whatever the page did.
   const state = store.get();
   const id = input.id ?? newId("df");
+  const previous = state.defects.find((d) => d.id === id);
+  if (!canWriteSite(input.siteId) || (previous && !canWriteSite(previous.siteId))) return "";
   const defect: Defect = { ...input, id };
   store.set({ ...state, defects: input.id ? state.defects.map((d) => (d.id === id ? defect : d)) : [defect, ...state.defects] });
   return id;
@@ -320,7 +341,7 @@ export function saveDefect(input: Omit<Defect, "id"> & { id?: string }): string 
 
 export function setDefectStatus(id: string, status: DefectStatus) {
   const state = store.get();
-  store.set({ ...state, defects: state.defects.map((d) => (d.id === id ? { ...d, status } : d)) });
+  store.set({ ...state, defects: state.defects.map((d) => (d.id === id && canWriteSite(d.siteId) ? { ...d, status } : d)) });
 }
 
 // ── what Construction follows ───────────────────────────────────────────────────────────────────────────────────
@@ -338,7 +359,7 @@ on("worker.changed", ({ worker }) => {
     ...state,
     diary: state.diary.map((d) => ({ ...d, workers: swapWorker(d.workers, worker) })),
     deliveries: state.deliveries.map((d) => ({ ...d, receivedBy: swap(d.receivedBy) })),
-    defects: state.defects.map((d) => ({ ...d, reportedBy: swap(d.reportedBy), assignee: swap(d.assignee) })),
+    defects: state.defects.map((d) => ({ ...d, reportedBy: swap(d.reportedBy as WorkerRef | null), assignee: swap(d.assignee) })),
   });
 });
 

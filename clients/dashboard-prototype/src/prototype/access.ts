@@ -3,6 +3,7 @@
 // Users, roles and groups are the shapes of the Identity module (module-identity's pages read them through mock-api.ts).
 // Example data: invented names, the one demo password is public by design.
 import { ALL_PERMISSIONS, LEAVES, QUOTE_PRICE_READ, amountPermission, permissionName, withDerived, type ComponentScope } from "@/lib/permissions";
+import { setRowScopeResolver, type RowScope } from "@/mocks/row-access";
 import { WORKER_KEY } from "@/mocks/util";
 import { record, setAuditActor } from "@/prototype/audit";
 
@@ -27,9 +28,23 @@ export type Account = {
   twoFactorEnabled: boolean;
   /** One line about the person's job, for the demo account picker. */
   job: string;
+  /** Who the person is to the firm: staff, or an outside party the owner invited to some of the sites. */
+  kind: AccountKind;
+  /** The company of an outside party ("Arhitekturni biro Kocjan"); empty for staff. */
+  company: string;
+  /** The customer (investor) or engineer record the person is, so a chat or a customer row knows them; null for staff. */
+  partyId: string | null;
+  /** Row-level grants: the sites an outside party may see. Ignored for a role whose row scope is "all". */
+  siteIds: string[];
 };
 
-export type Role = { id: string; name: string; description: string; permissions: string[]; isSystem: boolean };
+export type AccountKind = "staff" | "investor" | "architect" | "supervisor";
+export const EXTERNAL_KINDS: AccountKind[] = ["investor", "architect", "supervisor"];
+export const isExternal = (a: Pick<Account, "kind">) => a.kind !== "staff";
+
+/** The rows a role reaches: "all" (the firm's own staff) or "assigned" (only the sites given to the person). */
+export type RowScopeMode = "all" | "assigned";
+export type Role = { id: string; name: string; description: string; permissions: string[]; isSystem: boolean; rowScope: RowScopeMode };
 
 export type Group = {
   id: string;
@@ -44,7 +59,7 @@ export type Group = {
 
 type State = { accounts: Account[]; roles: Role[]; groups: Group[]; currentId: string };
 
-const KEY = "tl.prototype.access.v3";
+const KEY = "tl.prototype.access.v4";
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 const account = (id: string, firstName: string, lastName: string, workerId: string | null, phone: string, job: string, roleIds: string[] = []): Account => {
@@ -64,8 +79,31 @@ const account = (id: string, firstName: string, lastName: string, workerId: stri
     locale: null,
     twoFactorEnabled: false,
     job,
+    kind: "staff",
+    company: "",
+    partyId: null,
+    siteIds: [],
   };
 };
+
+const ascii = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/** An outside party: invited by the owner, given a role and the sites they may see (their row-level grants). */
+const outsider = (id: string, kind: Exclude<AccountKind, "staff">, firstName: string, lastName: string, company: string, partyId: string, siteIds: string[], phone: string, job: string): Account => ({
+  ...account(id, firstName, lastName, null, phone, job),
+  userName: ascii(firstName),
+  email: `${ascii(firstName)}.${ascii(lastName)}@example.com`,
+  kind,
+  company,
+  partyId,
+  siteIds,
+});
 
 const R_OWNER = "r-lastnik";
 const R_LEAD = "r-vodja";
@@ -83,7 +121,60 @@ const write = (module: string, ...which: string[]) =>
 /** The parts of pages that show money, given by name: read of the component. */
 const amounts = (...scopes: ComponentScope[]) => scopes.map(amountPermission);
 
-const seedRoles = (): Role[] => [
+const R_INVESTOR = "r-investitor";
+const R_ARCHITECT = "r-arhitekt";
+const R_SUPERVISOR = "r-nadzornik";
+
+/** The roles of the three kinds of outside party. Each reaches only the sites given to the person (row scope "assigned"):
+ * the permission says WHAT they may do, the grants say on WHICH sites. All three register defects. */
+const partnerRoles = (): Role[] => [
+  {
+    id: R_INVESTOR,
+    name: "Investitor",
+    description: "Samo svoja gradbišča: pregled gradbišča, dnevnik, terminski plan, obračun količin, ponudba in računi z zneski, svoja pogodba; lahko prijavi napake.",
+    permissions: [
+      ...read("construction", "sites", "diary", "measurements"),
+      ...write("construction", "defects"),
+      ...read("schedule", "planner", "calendar"),
+      ...read("quotes", "projects"),
+      ...read("crm", "customers", "contracts"),
+      ...read("finance", "invoices"),
+      ...amounts("quotes.projects.price", "crm.contracts.amounts", "construction.measurements.amounts", "finance.invoices.amounts"),
+    ],
+    isSystem: false,
+    rowScope: "assigned",
+  },
+  {
+    id: R_ARCHITECT,
+    name: "Arhitekt",
+    description: "Samo dodeljena gradbišča: gradbišče z načrti, dnevnik, obračun količin brez zneskov, terminski plan, imenik inženirjev; lahko prijavi napake.",
+    permissions: [
+      ...read("construction", "sites", "diary", "measurements", "tasks", "engineers"),
+      ...write("construction", "defects"),
+      ...read("schedule", "planner", "calendar"),
+      ...read("quotes", "projects"),
+    ],
+    isSystem: false,
+    rowScope: "assigned",
+  },
+  {
+    id: R_SUPERVISOR,
+    name: "Nadzornik",
+    description: "Samo dodeljena gradbišča: gradbišče, vpis v gradbeni dnevnik, dobavnice brez zneskov, obračun količin z zneski, naloge in terminski plan; lahko prijavi napake.",
+    permissions: [
+      ...read("construction", "sites", "deliveries", "measurements", "orders", "engineers"),
+      ...write("construction", "diary", "defects", "tasks"),
+      ...read("schedule", "planner", "calendar"),
+      ...amounts("construction.measurements.amounts"),
+    ],
+    isSystem: false,
+    rowScope: "assigned",
+  },
+];
+
+const seedRoles = (): Role[] => [...staffRoles().map((r) => ({ ...r, rowScope: "all" as const })), ...partnerRoles()];
+
+const staffRoles = (): Omit<Role, "rowScope">[] => [
   {
     id: R_OWNER,
     name: "Lastnik",
@@ -151,6 +242,15 @@ const seedAccounts = (): Account[] => [
   account("u-nika", "Nika", "Šinkovec", "w-nika", "+386 41 000 205", "Študentka"),
   account("u-tim", "Tim", "Ažman", "w-tim", "+386 41 000 206", "Študent"),
   account("u-tina", "Tina", "Zupančič", null, "+386 41 000 207", "Računovodkinja"),
+  // Outside parties the owner invited. Their grants (siteIds) are the row-level security: each sees only these sites.
+  outsider("u-marija", "investor", "Marija", "Rejec", "Stanovanjska skupnost Mlinska 12", "c-mlinska", ["mlinska-fasada"], "+386 31 000 103", "Investitor, upravnica skupnosti"),
+  outsider("u-anja", "investor", "Anja", "Horvat", "", "c-horvat", ["horvat-podstresje"], "+386 31 000 105", "Investitor, ureditev podstrešja"),
+  outsider("u-peter", "investor", "Peter", "Novak", "", "c-novak", ["novak-dozidava"], "+386 31 000 107", "Investitor, dozidava hiše"),
+  outsider("u-roman", "investor", "Roman", "Krušnik", "Pekarna Krušnik d.o.o.", "c-krusnik", ["krusnik-pekarna"], "+386 31 000 104", "Investitor, preureditev peči"),
+  outsider("u-zala", "architect", "Zala", "Kocjan", "Arhitekturni biro Kocjan", "eng-1", ["mlinska-fasada", "horvat-podstresje"], "+386 41 000 301", "Arhitektka, Mlinska 12 in podstrešje"),
+  outsider("u-gregor", "architect", "Gregor", "Horvat", "Horvat arhitekti", "eng-10", ["novak-dozidava", "krusnik-pekarna"], "+386 41 000 302", "Arhitekt, dozidava in pekarna"),
+  outsider("u-katja", "supervisor", "Katja", "Zorn", "Nadzor Zorn s.p.", "eng-5", ["mlinska-fasada", "krusnik-pekarna"], "+386 41 000 303", "Nadzornica, Mlinska 12 in pekarna"),
+  outsider("u-primoz", "supervisor", "Primož", "Rupnik", "Gradbeni nadzor Rupnik", "eng-6", ["novak-dozidava", "horvat-podstresje"], "+386 41 000 304", "Nadzornik, dozidava in podstrešje"),
 ];
 
 const seedGroups = (): Group[] => [
@@ -159,6 +259,9 @@ const seedGroups = (): Group[] => [
   { id: "g-vodje", name: "Vodje gradbišč", description: "Vodijo gradbišča in ekipe.", isDefault: false, isSystemGroup: false, roleIds: [R_LEAD], memberIds: ["u-maja"], createdAt: ago(280) },
   { id: "g-pisarna", name: "Pisarna", description: "Stranke, ponudbe in računovodstvo.", isDefault: false, isSystemGroup: false, roleIds: [R_OFFICE], memberIds: ["u-tina"], createdAt: ago(280) },
   { id: "g-teren", name: "Ekipa na terenu", description: "Zidarji, pomočniki in študenti na gradbiščih.", isDefault: false, isSystemGroup: false, roleIds: [R_WORKER], memberIds: ["u-dejan", "u-bojan", "u-nika", "u-tim"], createdAt: ago(260) },
+  { id: "g-investitorji", name: "Investitorji", description: "Naročniki del. Vidijo samo svoja gradbišča.", isDefault: false, isSystemGroup: false, roleIds: [R_INVESTOR], memberIds: ["u-marija", "u-anja", "u-peter", "u-roman"], createdAt: ago(120) },
+  { id: "g-arhitekti", name: "Arhitekti", description: "Projektanti zunaj podjetja. Vidijo samo dodeljena gradbišča.", isDefault: false, isSystemGroup: false, roleIds: [R_ARCHITECT], memberIds: ["u-zala", "u-gregor"], createdAt: ago(120) },
+  { id: "g-nadzorniki", name: "Nadzorniki", description: "Gradbeni nadzor zunaj podjetja. Vidijo samo dodeljena gradbišča.", isDefault: false, isSystemGroup: false, roleIds: [R_SUPERVISOR], memberIds: ["u-katja", "u-primoz"], createdAt: ago(120) },
 ];
 
 function load(): State {
@@ -221,6 +324,17 @@ const permissionsIn = (st: State, id: string): string[] => {
 };
 
 export const effectiveRoles = (id: string): Role[] => rolesIn(state, id);
+
+/** Row-level security: WHICH rows a person reaches. The firm's staff (a role with row scope "all") reach every row; anyone
+ * else reaches only the rows of the sites they were given. No role at all means the grants only, default deny. */
+const scopeOf = (st: State, id: string): RowScope => {
+  const a = st.accounts.find((x) => x.id === id);
+  if (!a) return { unrestricted: false, siteIds: [], customerIds: [] };
+  if (rolesIn(st, id).some((r) => r.rowScope === "all")) return { unrestricted: true, siteIds: [], customerIds: [] };
+  return { unrestricted: false, siteIds: a.siteIds, customerIds: a.kind === "investor" && a.partyId ? [a.partyId] : [] };
+};
+export const rowScopeOf = (id: string): RowScope => scopeOf(state, id);
+setRowScopeResolver(() => scopeOf(state, state.currentId));
 
 /** What a person may do: what every member may, and what each of their roles gives. */
 export const effectivePermissions = (id: string): string[] => permissionsIn(state, id);
@@ -302,6 +416,10 @@ export function inviteAccount(input: { email: string; firstName?: string; lastNa
     locale: null,
     twoFactorEnabled: false,
     job: "Novi uporabnik",
+    kind: "staff",
+    company: "",
+    partyId: null,
+    siteIds: [],
   };
   change({
     accounts: [...state.accounts, created],
@@ -310,6 +428,30 @@ export function inviteAccount(input: { email: string; firstName?: string; lastNa
   });
   record({ action: "userInvited", module: BUSINESS, feature: "users", target: fullName(created) || email, personal: true });
   return created;
+}
+
+const GROUP_OF: Record<Exclude<AccountKind, "staff">, string> = { investor: "g-investitorji", architect: "g-arhitekti", supervisor: "g-nadzorniki" };
+
+/** The owner invites an outside party (investor, architect, supervisor) to some sites: the person joins the group of their
+ * kind, which gives the role, and the sites are their row-level grants. In the product they get an e-mail link. */
+export function inviteExternal(input: { email: string; firstName: string; lastName: string; company: string; kind: Exclude<AccountKind, "staff">; siteIds: string[] }): Account | "exists" {
+  const made = inviteAccount({ email: input.email, firstName: input.firstName, lastName: input.lastName });
+  if (made === "exists") return made;
+  const group = GROUP_OF[input.kind];
+  const created: Account = { ...made, kind: input.kind, company: input.company.trim(), job: input.company.trim() || made.job, siteIds: input.siteIds };
+  change({
+    accounts: state.accounts.map((a) => (a.id === created.id ? created : a)),
+    groups: state.groups.map((g) => (g.id === group ? { ...g, memberIds: [...g.memberIds, created.id] } : g)),
+  });
+  record({ action: "externalInvited", module: BUSINESS, feature: "external", target: `${fullName(created)}, ${input.kind}`, personal: true });
+  return created;
+}
+
+/** The owner changes which sites an outside party may see (their row-level grants). */
+export function setAccountSites(id: string, siteIds: string[]) {
+  const who = accountById(id);
+  updateAccount(id, { siteIds });
+  if (who) record({ action: "siteAccessChanged", module: BUSINESS, feature: "external", target: `${fullName(who)}, ${siteIds.length}`, personal: true });
 }
 
 export function removeAccount(id: string) {
@@ -327,15 +469,15 @@ export function setAccountRoles(id: string, roleIds: string[]) {
   if (who) record({ action: "userRolesChanged", module: BUSINESS, feature: "users", target: fullName(who), personal: true });
 }
 
-export function saveRole(input: { id?: string; name: string; description?: string }): Role {
+export function saveRole(input: { id?: string; name: string; description?: string; rowScope?: RowScopeMode }): Role {
   const existing = input.id ? roleById(input.id) : undefined;
   if (existing) {
-    const next = { ...existing, name: input.name, description: input.description ?? existing.description };
+    const next = { ...existing, name: input.name, description: input.description ?? existing.description, rowScope: existing.isSystem ? "all" as const : (input.rowScope ?? existing.rowScope) };
     change({ roles: state.roles.map((r) => (r.id === existing.id ? next : r)) });
     record({ action: "roleChanged", module: BUSINESS, feature: "roles", target: next.name });
     return next;
   }
-  const created: Role = { id: freshId("r", input.name), name: input.name, description: input.description ?? "", permissions: [], isSystem: false };
+  const created: Role = { id: freshId("r", input.name), name: input.name, description: input.description ?? "", permissions: [], isSystem: false, rowScope: input.rowScope ?? "assigned" };
   change({ roles: [...state.roles, created] });
   record({ action: "roleCreated", module: BUSINESS, feature: "roles", target: created.name });
   return created;

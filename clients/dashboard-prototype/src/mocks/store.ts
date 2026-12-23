@@ -9,6 +9,7 @@ import type { CustomerRef } from "@/mocks/contracts";
 import { REVIEW_LINES, VAT_RATE, type PriceMatch, type ReadLine } from "@/mocks/review";
 import { CUSTOMER, QUOTE, SITE } from "@/mocks/scenario";
 import { settingNow } from "@/mocks/settings";
+import { bySite, rowScope, scopeKey } from "@/mocks/row-access";
 import { addDays, dataChanged, newId, today } from "@/mocks/util";
 
 export { addDays, newId, today };
@@ -254,7 +255,16 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
-export const useDb = (): Db => useSyncExternalStore(subscribe, () => db);
+// Row-level security, as in createStore: a person given sites sees the projects (and quotes) of those sites; the price list is not a row of a site.
+let viewCache: { db: Db; key: string; view: Db } | null = null;
+const visibleDb = (): Db => {
+  const scope = rowScope();
+  if (scope.unrestricted) return db;
+  const key = scopeKey(scope);
+  if (!viewCache || viewCache.db !== db || viewCache.key !== key) viewCache = { db, key, view: { ...db, projects: bySite(db.projects, (p) => p.id) } };
+  return viewCache.view;
+};
+export const useDb = (): Db => useSyncExternalStore(subscribe, visibleDb);
 
 export const projectOf = (state: Db, id: string | undefined) => state.projects.find((p) => p.id === id);
 
