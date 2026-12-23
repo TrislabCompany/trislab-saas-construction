@@ -161,12 +161,14 @@ export function RoleDetailPage() {
       onSaved={async () => {
         await client.invalidateQueries({ queryKey: ROLES });
         await client.invalidateQueries({ queryKey: GROUPS });
-        // The signed-in person may hold this role: what they may open changes at once.
+        // The signed-in person may hold this role: what they may open, and the role named under their name, change at once.
+        await client.invalidateQueries({ queryKey: ["identity", "my-roles"] });
         await refreshPermissions();
       }}
       onDeleted={async () => {
         await client.invalidateQueries({ queryKey: ROLES });
         await client.invalidateQueries({ queryKey: GROUPS });
+        await client.invalidateQueries({ queryKey: ["identity", "my-roles"] });
         await refreshPermissions();
         toast.success(t("role.deleted", { name: role.name }));
         navigate("/identity/roles");

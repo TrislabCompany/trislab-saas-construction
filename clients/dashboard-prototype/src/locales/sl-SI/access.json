@@ -86,7 +86,7 @@
   "audit.count_two": "{{count, number}} vrstici",
   "audit.count_few": "{{count, number}} vrstice",
   "audit.count_other": "{{count, number}} vrstic",
-  "audit.more": "Pokaži več",
+  "audit.more": "Pokaži še {{count}}",
   "audit.empty.title": "Za to iskanje ni vrstic",
   "audit.empty.hint": "Razširite obdobje ali počistite filtre.",
   "audit.personalBadge": "Osebni podatki",

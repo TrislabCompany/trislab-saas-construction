@@ -71,7 +71,7 @@ function Crm() {
 function Quotes() {
   const { t } = useTranslation("overviews");
   const { t: tp } = useTranslation("projects");
-  const { money } = useFormat();
+  const { price: money } = useFormat();
   const { projects } = useDb();
   const statuses = ["quoting", "sent", "accepted", "building", "invoiced", "declined"] as const;
   const worth = (status: string) =>

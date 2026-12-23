@@ -32,7 +32,8 @@ export function startActivityLog() {
 /** A person opened a page: when it shows personal data, that is a line of the data-protection record (once per 10 minutes). */
 export function logPageOpened(path: string, personId: string) {
   if (!isPersonalPath(path)) return;
-  const where = featureOf(path);
+  // The people page of the Identity module is the business feature "users" of the permission tree.
+  const where = path.startsWith("/identity/users") ? { module: "business", feature: "users" } : featureOf(path);
   if (!where) return;
   const key = `${personId}|${where.module}/${where.feature}`;
   const now = Date.now();

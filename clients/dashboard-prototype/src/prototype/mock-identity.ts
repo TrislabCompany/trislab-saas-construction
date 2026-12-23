@@ -241,6 +241,8 @@ export const identityRoutes: Route[] = [
       const role = roleById(idAt(url, 0));
       if (!role) return notFound("The role");
       if (role.isSystem) return problem(400, "The owner role is part of the product and cannot be deleted.");
+      const gone = role.id;
+      if (wouldLockOut((s) => ({ ...s, roles: s.roles.filter((r) => r.id !== gone), accounts: s.accounts.map((a) => ({ ...a, roleIds: a.roleIds.filter((x) => x !== gone) })), groups: s.groups.map((g) => ({ ...g, roleIds: g.roleIds.filter((x) => x !== gone) })) }))) return lockOut();
       removeRole(role.id);
       return noContent();
     },

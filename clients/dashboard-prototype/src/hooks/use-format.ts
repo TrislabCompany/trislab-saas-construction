@@ -13,6 +13,7 @@ export function useFormat() {
   // quotes > Prices and amounts): a person without it sees dots where the amount would be.
   const seesPrices = user?.permissions.includes(QUOTE_PRICE_READ) ?? false;
   return {
+    seesPrices,
     money: (amount: number) => formatMoney(amount, "EUR", language),
     price: (amount: number) => (seesPrices ? formatMoney(amount, "EUR", language) : "•••"),
     number: (value: number, options?: Intl.NumberFormatOptions) => formatNumber(value, language, options),

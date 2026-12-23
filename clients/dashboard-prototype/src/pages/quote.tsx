@@ -34,7 +34,7 @@ const UNITS = ["m²", "m", "m³", "kos", "h", "pavšal"];
 
 export function QuotePage() {
   const { t } = useTranslation("quote");
-  const { price: money, number, date } = useFormat();
+  const { price: money, seesPrices, number, date } = useFormat();
   const { projectId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -121,9 +121,11 @@ export function QuotePage() {
                           <NumberInput value={line.quantity} label={t("lines.quantity", { number: line.number })} onCommit={(quantity) => setLine(line.id, { quantity })} />
                         </div>
                         <span className="pt-2.5 text-base text-muted-foreground">{line.unit} ×</span>
-                        <div className="w-32">
-                          <NumberInput value={line.unitPrice} label={t("lines.price", { number: line.number })} onCommit={(unitPrice) => setLine(line.id, { unitPrice })} />
-                        </div>
+                        {seesPrices && (
+                          <div className="w-32">
+                            <NumberInput value={line.unitPrice} label={t("lines.price", { number: line.number })} onCommit={(unitPrice) => setLine(line.id, { unitPrice })} />
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <p className="text-base text-muted-foreground tabular-nums">
@@ -312,7 +314,9 @@ function AddLineDialog({ open, onOpenChange, quote, onAdd }: { open: boolean; on
   const uid = useId();
   const [form, setForm] = useState({ description: "", unit: UNITS[0] as string, quantity: 1, unitPrice: 0 });
   const [tried, setTried] = useState(false);
-  const missing = form.description.trim() === "" || form.unitPrice <= 0;
+  const { seesPrices } = useFormat();
+  // A person who may not see prices adds the line without one; the person who prices the quote fills it in.
+  const missing = form.description.trim() === "" || (seesPrices && form.unitPrice <= 0);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -350,10 +354,12 @@ function AddLineDialog({ open, onOpenChange, quote, onAdd }: { open: boolean; on
               </NativeSelect>
             </Field>
           </div>
-          <Field id={`${uid}-p`} label={t("lines.dialog.price")} required>
-            <NumberInput value={form.unitPrice} label={t("lines.dialog.price")} min={0} onCommit={(unitPrice) => setForm((f) => ({ ...f, unitPrice }))} className="text-left" />
-            {tried && form.unitPrice <= 0 && <p className="text-sm font-medium text-destructive">{t("lines.dialog.priceRequired")}</p>}
-          </Field>
+          {seesPrices && (
+            <Field id={`${uid}-p`} label={t("lines.dialog.price")} required>
+              <NumberInput value={form.unitPrice} label={t("lines.dialog.price")} min={0} onCommit={(unitPrice) => setForm((f) => ({ ...f, unitPrice }))} className="text-left" />
+              {tried && form.unitPrice <= 0 && <p className="text-sm font-medium text-destructive">{t("lines.dialog.priceRequired")}</p>}
+            </Field>
+          )}
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" className="min-h-11" onClick={() => onOpenChange(false)}>

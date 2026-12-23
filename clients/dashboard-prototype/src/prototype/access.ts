@@ -155,7 +155,10 @@ const seedGroups = (): Group[] => [
 function load(): State {
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null;
-    if (stored && Array.isArray(stored.accounts) && Array.isArray(stored.roles) && Array.isArray(stored.groups) && stored.accounts.some((a) => a.id === stored.currentId)) return stored;
+    if (stored && Array.isArray(stored.accounts) && Array.isArray(stored.roles) && Array.isArray(stored.groups) && stored.accounts.some((a) => a.id === stored.currentId)) {
+      // The owner role always holds every permission of the tree, also those added after this browser saved its state.
+      return { ...stored, roles: stored.roles.map((r) => (r.isSystem ? { ...r, permissions: LEAVES.map((l) => l.name) } : r)) };
+    }
   } catch {
     // A blocked or damaged storage: the example people start again.
   }
@@ -216,8 +219,15 @@ export const effectivePermissions = (id: string): string[] => permissionsIn(stat
 /** True when an edit would leave the signed-in person unable to open the access pages again (they would be locked out). */
 export function wouldLockOut(edit: (s: State) => State): boolean {
   const next = edit(state);
-  return !permissionsIn(next, next.currentId).includes("Permissions.Users.Update");
+  const before = permissionsIn(state, state.currentId);
+  const after = permissionsIn(next, next.currentId);
+  // Every page of the "Running the firm" section: the person may not lose one they open now.
+  const gates = ["Permissions.Users.Update", "Permissions.Groups.Update", "Permissions.Roles.Update", permissionName("business", "audit", "read"), permissionName("business", "gdpr", "read")];
+  return gates.some((g) => g !== undefined && before.includes(g) && !after.includes(g));
 }
+
+/** A key no earlier role or group used, also after others were deleted. */
+const freshId = (prefix: string, name: string) => `${prefix}-${slug(name) || "nova"}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 export type { State as AccessState };
 
@@ -316,7 +326,7 @@ export function saveRole(input: { id?: string; name: string; description?: strin
     record({ action: "roleChanged", module: BUSINESS, feature: "roles", target: next.name });
     return next;
   }
-  const created: Role = { id: `r-${slug(input.name) || "nova"}-${state.roles.length + 1}`, name: input.name, description: input.description ?? "", permissions: [], isSystem: false };
+  const created: Role = { id: freshId("r", input.name), name: input.name, description: input.description ?? "", permissions: [], isSystem: false };
   change({ roles: [...state.roles, created] });
   record({ action: "roleCreated", module: BUSINESS, feature: "roles", target: created.name });
   return created;
@@ -348,7 +358,7 @@ export function saveGroup(id: string | null, input: { name: string; description?
     return next;
   }
   const created: Group = {
-    id: `g-${slug(input.name) || "nova"}-${state.groups.length + 1}`,
+    id: freshId("g", input.name),
     name: input.name,
     description: input.description ?? "",
     isDefault: input.isDefault ?? false,

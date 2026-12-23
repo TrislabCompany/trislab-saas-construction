@@ -19,7 +19,7 @@ import { NotFoundPage } from "@/pages/not-found";
 export function CustomerPage() {
   const { t } = useTranslation("crm");
   const { t: tn } = useTranslation();
-  const { money, date } = useFormat();
+  const { money, price, date } = useFormat();
   const { customerId } = useParams();
   const { customers } = useCrm();
   const { projects } = useDb();
@@ -87,7 +87,7 @@ export function CustomerPage() {
           <DataList>
             {theirProjects.map((p) => {
               const q = latestQuote(p);
-              return <DataRow key={p.id} to={`/quotes/projects/${p.id}`} title={p.name} badge={<StatusBadge status={p.status} />} aside={q ? money(quoteExclVat(q)) : undefined} />;
+              return <DataRow key={p.id} to={`/quotes/projects/${p.id}`} title={p.name} badge={<StatusBadge status={p.status} />} aside={q ? price(quoteExclVat(q)) : undefined} />;
             })}
           </DataList>
         )}

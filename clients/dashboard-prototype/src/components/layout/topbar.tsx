@@ -149,7 +149,7 @@ export function Topbar() {
   // The person's roles, as the server names them: given to them or by their groups. They follow a change of roles and a
   // change of person (the key holds the person), so the caption is never one person's under another's name.
   const rolesQuery = useQuery({
-    queryKey: ["identity", "my-roles", user?.id, user?.permissions.length],
+    queryKey: ["identity", "my-roles", user?.id],
     queryFn: async () => (await apiFetch<{ roles?: string[] }>("/api/v1/identity/me")).roles ?? [],
     enabled: !!user,
     staleTime: 60_000,
