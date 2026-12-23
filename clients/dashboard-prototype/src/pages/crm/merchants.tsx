@@ -202,8 +202,8 @@ export function MerchantFormPage() {
       </FormPage>
 
       {existing && (
-        <div className="mx-auto mt-8 w-full max-w-4xl space-y-8">
-          <section aria-labelledby="m-distance" className="space-y-2 rounded-md border border-border bg-card p-4">
+        <div className="mt-10 w-full max-w-4xl space-y-10">
+          <section aria-labelledby="m-distance" className="space-y-3">
             <h2 id="m-distance" className="font-display text-xl font-semibold">
               {t("merchants.distance.title")}
             </h2>

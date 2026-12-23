@@ -1,0 +1,18 @@
+{
+  "bell.aria": "Notifiche",
+  "bell.ariaUnread": "Notifiche, {{count, number}} da leggere",
+  "bell.title": "Notifiche",
+  "header.title": "Notifiche",
+  "header.allCaughtUp": "Tutto letto",
+  "header.summary": "{{unread}} da leggere, {{loaded}} caricate",
+  "markAllRead": "Segna tutto come letto",
+  "recent": "Recenti",
+  "loading": "Caricamento…",
+  "empty": "Ancora niente. Qui comparirà ciò che ti riguarda.",
+  "settings": "Impostazioni",
+  "rel.justNow": "proprio ora",
+  "rel.minutes": "{{n}} min",
+  "rel.hours": "{{n}} h",
+  "rel.days": "{{n}} g",
+  "rel.weeks": "{{n}} sett."
+}

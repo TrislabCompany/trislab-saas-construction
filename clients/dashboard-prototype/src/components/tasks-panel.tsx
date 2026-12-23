@@ -77,7 +77,7 @@ export function TasksPanel({ siteId, workerId }: { siteId?: string; workerId?: s
   const own = tasks.filter((x) => (siteId ? x.site?.id === siteId : x.assignee?.id === workerId)).filter((x) => x.status !== "done");
   const query = siteId ? `?site=${siteId}` : `?assignee=${workerId}`;
   return (
-    <section aria-labelledby="tasks-panel" className="space-y-3 rounded-md border border-border bg-card p-4">
+    <section aria-labelledby="tasks-panel" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="tasks-panel" className="font-display text-xl font-semibold">
           {t("tasks.panel")}

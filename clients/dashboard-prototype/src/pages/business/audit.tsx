@@ -88,9 +88,9 @@ export function AuditPage() {
         search={{ value: query, onChange: (v) => { setQuery(v); }, label: t("audit.search"), placeholder: t("audit.searchPlaceholder") }}
         filter={{ value: filter, onChange: (v) => { setFilter(v as FilterId); }, label: t("audit.filter"), options: FILTERS.map((f) => ({ id: f, label: t(`audit.filters.${f}`) })) }}
       >
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        <label className="grid w-full gap-1 text-sm text-muted-foreground sm:flex sm:w-auto sm:items-center sm:gap-2">
           <span>{t("audit.person")}</span>
-          <NativeSelect value={person} onChange={(e) => { setPerson(e.target.value); }} className="min-w-44">
+          <NativeSelect value={person} onChange={(e) => { setPerson(e.target.value); }} className="sm:min-w-44">
             <option value="">{t("audit.everyone")}</option>
             {people.map(([id, name]) => (
               <option key={id} value={id}>
@@ -99,9 +99,9 @@ export function AuditPage() {
             ))}
           </NativeSelect>
         </label>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        <label className="grid w-full gap-1 text-sm text-muted-foreground sm:flex sm:w-auto sm:items-center sm:gap-2">
           <span>{t("audit.period")}</span>
-          <NativeSelect value={period} onChange={(e) => { setPeriod(e.target.value as typeof period); }} className="min-w-36">
+          <NativeSelect value={period} onChange={(e) => { setPeriod(e.target.value as typeof period); }} className="sm:min-w-36">
             {PERIODS.map((p) => (
               <option key={p.id} value={p.id}>
                 {t(`audit.periods.${p.id}`)}

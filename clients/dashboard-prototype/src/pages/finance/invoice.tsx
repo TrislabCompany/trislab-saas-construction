@@ -20,7 +20,7 @@ export function InvoicePage() {
   const vat = invoiceTotal(invoice) - invoiceNet(invoice);
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
+    <div className="w-full max-w-2xl space-y-6">
       <div className="space-y-3">
         <Link to="/finance/invoices" className="inline-flex min-h-[var(--control-h)] items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-5" aria-hidden="true" />

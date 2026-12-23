@@ -19,6 +19,7 @@ async function signInAs(page: Page, name: string) {
   await page.goto("/overview");
   await signOut(page);
   await page.getByRole("button", { name: "Sign in with a demo account" }).click();
+  await page.getByRole("dialog").getByRole("searchbox").fill(name);
   await page.getByRole("dialog").getByText(name, { exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
 }
@@ -98,6 +99,7 @@ test("the owner invites an outside partner to chosen sites and the partner sees 
 
   await signOut(page);
   await page.getByRole("button", { name: "Sign in with a demo account" }).click();
+  await page.getByRole("dialog").getByRole("searchbox").fill("Marko Vidmar");
   await page.getByRole("dialog").getByText("Marko Vidmar", { exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   await page.goto("/construction/sites");

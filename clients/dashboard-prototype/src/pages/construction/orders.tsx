@@ -3,13 +3,13 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ClipboardList, Plus, Trash2 } from "lucide-react";
-import { Button, Input } from "@trislabcompany/framework-ui";
+import { Button } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
 import { FilesPanel } from "@/components/files-panel";
-import { FormPage, FormSection, SelectField, TextAreaField, TextField, useTried } from "@/components/form-kit";
+import { FormPage, SelectField, TextAreaField, TextField, useTried } from "@/components/form-kit";
+import { LineRows } from "@/components/line-rows";
 import { EntityPageHeader } from "@/components/list";
-import { DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
-import { NumberInput } from "@/components/number-input";
+import { ChoiceBar, DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { useFormat } from "@/hooks/use-format";
 import { useConstruction } from "@/mocks/construction";
@@ -88,8 +88,8 @@ export function OrdersPage() {
                 meta={[o.site.name, o.merchant?.name, o.neededOn ? t("orders.neededOn", { date: date(o.neededOn) }) : null].filter(Boolean).join(" · ")}
                 body={
                   <span className="text-sm text-muted-foreground">
-                    {o.lines.map((l) => `${l.description}: ${number(l.quantity)} ${l.unit}`).join(" · ")}
-                    {docs > 0 && ` · ${t("orders.documents", { count: docs })}`}
+                    {o.lines.map((l) => `${l.description}: ${number(l.quantity)} ${l.unit}`).join(", ")}
+                    {docs > 0 && `, ${t("orders.documents", { count: docs })}`}
                   </span>
                 }
                 marked={o.status === "open" && o.neededOn !== null && o.neededOn <= new Date().toISOString().slice(0, 10)}
@@ -128,7 +128,6 @@ export function OrderFormPage() {
     lines: existing?.lines ?? [blankLine()],
   });
   if (orderId && !existing) return <NotFoundPage />;
-  const setLine = (id: string, change: Partial<OrderLine>) => setForm({ ...form, lines: form.lines.map((l) => (l.id === id ? { ...l, ...change } : l)) });
   const missing = { title: form.title.trim() === "", lines: form.lines.every((l) => l.description.trim() === "") };
 
   return (
@@ -179,60 +178,34 @@ export function OrderFormPage() {
         <SelectField label={tk("filter.site")} required value={form.siteId} onChange={(siteId) => setForm({ ...form, siteId })} options={sites.map((s) => ({ id: s.id, label: s.name }))} />
         <TextField label={t("orders.form.name")} required value={form.title} onChange={(title) => setForm({ ...form, title })} error={tried && missing.title && tc("form.required")} autoFocus />
 
-        <FormSection title={t("orders.form.lines")}>
-          <ul className="space-y-3">
-            {form.lines.map((line, index) => (
-              <li key={line.id} className="grid grid-cols-[1fr_5.5rem_5rem_auto] items-end gap-2">
-                <label className="space-y-1 text-sm font-medium">
-                  <span className="sr-only">{tk("deliveries.form.lineDescription", { n: index + 1 })}</span>
-                  <Input value={line.description} placeholder={tk("deliveries.form.lineDescription", { n: index + 1 })} onChange={(e) => setLine(line.id, { description: e.target.value })} className="h-[var(--control-h)] text-base" />
-                </label>
-                <NumberInput value={line.quantity} label={tk("deliveries.form.lineQuantity", { n: index + 1 })} onCommit={(quantity) => setLine(line.id, { quantity })} />
-                <Input value={line.unit} aria-label={tk("deliveries.form.lineUnit", { n: index + 1 })} onChange={(e) => setLine(line.id, { unit: e.target.value })} className="h-[var(--control-h)] text-base" />
-                <Button type="button" variant="ghost" size="icon" className="size-[var(--control-h)]" aria-label={tk("deliveries.form.removeLine", { n: index + 1 })} disabled={form.lines.length === 1} onClick={() => setForm({ ...form, lines: form.lines.filter((l) => l.id !== line.id) })}>
-                  <Trash2 aria-hidden="true" />
-                </Button>
-              </li>
-            ))}
-          </ul>
-          {tried && missing.lines && <p className="text-sm font-medium text-destructive">{tk("deliveries.form.linesRequired")}</p>}
-          <Button type="button" variant="outline" className="min-h-[var(--control-h)]" onClick={() => setForm({ ...form, lines: [...form.lines, blankLine()] })}>
-            <Plus aria-hidden="true" />
-            {tk("deliveries.form.addLine")}
-          </Button>
-        </FormSection>
+        <LineRows title={t("orders.form.lines")} lines={form.lines} onChange={(lines) => setForm((f) => ({ ...f, lines }))} error={tried && missing.lines && tk("deliveries.form.linesRequired")} />
 
         <SelectField label={t("orders.form.merchant")} value={form.merchantId} onChange={(merchantId) => setForm({ ...form, merchantId })} options={merchants.map((m) => ({ id: m.id, label: m.name }))} placeholder={t("orders.form.noMerchant")} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label={t("orders.form.neededOn")} type="date" value={form.neededOn} onChange={(neededOn) => setForm({ ...form, neededOn })} />
-          <SelectField label={t("orders.form.status")} value={form.status} onChange={(status) => setForm({ ...form, status: status as OrderStatus })} options={ORDER_STATUSES.map((s) => ({ id: s, label: t(`orders.status.${s}`) }))} />
+          {/* An order that exists changes its state with the buttons below, at once; asking for it twice would confuse. */}
+          {!existing && <SelectField label={t("orders.form.status")} value={form.status} onChange={(status) => setForm({ ...form, status: status as OrderStatus })} options={ORDER_STATUSES.map((s) => ({ id: s, label: t(`orders.status.${s}`) }))} />}
         </div>
         <TextAreaField label={t("orders.form.note")} value={form.note} onChange={(note) => setForm({ ...form, note })} />
       </FormPage>
 
       {existing ? (
-        <div className="mx-auto mt-8 w-full max-w-2xl space-y-4">
-          <div role="group" aria-label={t("orders.form.status")} className="grid grid-cols-3 gap-2">
-            {ORDER_STATUSES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={existing.status === s}
-                onClick={() => {
-                  setOrderStatus(existing.id, s);
-                  setForm({ ...form, status: s });
-                  toast(t("orders.statusChanged", { status: t(`orders.status.${s}`) }));
-                }}
-                className={`min-h-[var(--control-h)] rounded-md border px-3 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${existing.status === s ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-card hover:bg-accent"}`}
-              >
-                {t(`orders.status.${s}`)}
-              </button>
-            ))}
-          </div>
+        <div className="mt-8 w-full max-w-2xl space-y-6">
+          <ChoiceBar
+            label={t("orders.form.status")}
+            value={existing.status}
+            onChange={(id) => {
+              const status = id as OrderStatus;
+              setOrderStatus(existing.id, status);
+              setForm({ ...form, status });
+              toast(t("orders.statusChanged", { status: t(`orders.status.${status}`) }));
+            }}
+            options={ORDER_STATUSES.map((s) => ({ id: s, label: t(`orders.status.${s}`) }))}
+          />
           <FilesPanel level="order" refId={existing.id} refLabel={existing.number} kinds={["deliveryNote", "photo", "other"]} who={who} photo />
         </div>
       ) : (
-        <p className="mx-auto mt-6 w-full max-w-2xl text-base text-muted-foreground">{t("orders.form.saveFirst")}</p>
+        <p className="mt-6 w-full max-w-2xl text-base text-muted-foreground">{t("orders.form.saveFirst")}</p>
       )}
     </>
   );

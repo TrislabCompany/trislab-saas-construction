@@ -2,12 +2,13 @@ import { useId, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, Copy, Lock, LockOpen, Plus, Send, Timer } from "lucide-react";
-import { Badge, Button } from "@trislabcompany/framework-ui";
+import { ChevronLeft, ChevronRight, Copy, Lock, LockOpen, Plus, Send } from "lucide-react";
+import { Badge, Button, cn } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
 import { useFormat } from "@/hooks/use-format";
 import { NumberInput } from "@/components/number-input";
-import { EntityPageHeader } from "@/components/list";
+import { EmptyState } from "@/components/list-kit";
+import { EntityPageHeader } from "@/components/list/entity-shell";
 import type { SiteRef } from "@/mocks/contracts";
 import { listSiteRefs, useConstruction } from "@/mocks/construction";
 import { addHoursSite, copyWeek, ME, reopenWeek, setHours, submitWeek, useHrm, weekKey } from "@/mocks/hrm";
@@ -15,7 +16,7 @@ import { addDays, today, weekStart } from "@/mocks/util";
 
 // The hours of one person, a week at a time: a row for each site, a cell for each day. An hour comes from the site diary
 // (the people ticked on a day), from a step of the schedule, or is typed here; typing a cell replaces what was there.
-// The same markup is a table on a desktop and a stack on a phone, because a cell is a labelled field with a 44 px target.
+// On a phone each day is a line of its own (the day, then a field as wide as a thumb); from `sm` up the week is one row.
 export function HoursPage() {
   const { t, i18n } = useTranslation("hours");
   const uid = useId();
@@ -58,7 +59,7 @@ export function HoursPage() {
 
   return (
     <div className="space-y-6">
-      <EntityPageHeader icon={Timer} title={t("title")} description={t("description")} />
+      <EntityPageHeader title={t("title")} description={t("description")} />
 
       {everyone && (
       <div className="max-w-sm">
@@ -75,11 +76,11 @@ export function HoursPage() {
       </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" size="icon" className="size-[var(--control-h)]" aria-label={t("week.previous")} onClick={() => setWeek(addDays(week, -7))}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-4">
+        <Button variant="outline" size="icon" aria-label={t("week.previous")} onClick={() => setWeek(addDays(week, -7))}>
           <ChevronLeft aria-hidden="true" />
         </Button>
-        <h2 className="min-w-48 text-center font-display text-2xl font-semibold" aria-live="polite">
+        <h2 className="flex-1 text-center font-display text-xl font-bold sm:min-w-56 sm:flex-none" aria-live="polite">
           {range.format(at(week))} – {range.format(at(addDays(week, 6)))} {at(week).getFullYear()}
         </h2>
         <Button variant="outline" size="icon" className="size-[var(--control-h)]" aria-label={t("week.next")} onClick={() => setWeek(addDays(week, 7))}>
@@ -90,70 +91,73 @@ export function HoursPage() {
             {t("week.current")}
           </Button>
         )}
-        <div className="ml-auto flex items-center gap-3">
+        <div className="flex items-center gap-4 max-sm:w-full max-sm:justify-between sm:ml-auto">
           <Badge variant={submitted ? "success" : "outline"} className="gap-1.5 text-sm">
             {submitted ? <Lock className="size-4" aria-hidden="true" /> : <LockOpen className="size-4" aria-hidden="true" />}
             {submitted ? t("status.submitted") : t("status.open")}
           </Badge>
-          <p className="font-display text-2xl font-semibold tabular-nums" aria-live="polite">
+          <p className="font-display text-xl font-bold tabular-nums" aria-live="polite">
             {t("total", { hours: numberFormat.format(total) })}
           </p>
         </div>
       </div>
 
       {rows.size === 0 ? (
-        <div className="rounded-md border border-dashed border-border-strong px-6 py-12 text-center">
-          <h2 className="font-display text-2xl font-semibold">{t("empty.title")}</h2>
-          <p className="mt-1 text-muted-foreground">{t("empty.hint")}</p>
-        </div>
+        <EmptyState title={t("empty.title")} hint={t("empty.hint")} />
       ) : (
-        <ul className="space-y-4">
+        <ul className="divide-y divide-border border-y border-border">
           {[...rows.values()].map((site) => {
             const rowTotal = days.reduce((sum, d) => sum + hoursOf(site.id, d), 0);
             const fromDiary = inWeek.some((h) => h.site.id === site.id && h.source === "diary");
             return (
-              <li key={site.id} className="space-y-2 rounded-md border border-border-strong bg-card p-3 lg:p-4">
+              <li key={site.id} className="space-y-2 py-4">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="min-w-0 font-display text-xl font-semibold leading-tight">{site.name}</p>
-                  <p className="shrink-0 text-base font-medium tabular-nums">{t("rowTotal", { hours: numberFormat.format(rowTotal) })}</p>
+                  <h3 className="min-w-0 font-display text-lg font-bold leading-snug">{site.name}</h3>
+                  <p className="shrink-0 text-base font-semibold tabular-nums">{t("rowTotal", { hours: numberFormat.format(rowTotal) })}</p>
                 </div>
                 {fromDiary && <p className="text-sm text-muted-foreground">{t("fromDiary")}</p>}
-                <div className="grid grid-cols-7 gap-1 lg:gap-3">
+                <div className="space-y-2 pt-1 sm:grid sm:grid-cols-7 sm:gap-3 sm:space-y-0">
                   {days.map((date) => (
-                    <div key={date} className="min-w-0 space-y-1">
-                      <p className="truncate text-center text-xs font-medium text-muted-foreground lg:text-sm" aria-hidden="true">
-                        {dayLabel.format(at(date))}
+                    <div key={date} className="min-w-0 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-4 sm:space-y-1">
+                      <p className={cn("text-base first-letter:uppercase sm:truncate sm:text-center sm:text-sm sm:text-muted-foreground", date === today() && "font-bold sm:text-foreground")} aria-hidden="true">
+                        <span className="sm:hidden">{dayLong.format(at(date))}</span>
+                        <span className="max-sm:hidden">{dayLabel.format(at(date))}</span>
                       </p>
-                      <NumberInput
-                        value={hoursOf(site.id, date)}
-                        disabled={submitted}
-                        blankZero
-                        label={t("cell", { project: site.name, day: dayLong.format(at(date)) })}
-                        onCommit={(value) => setHours(worker.id, site, date, Math.min(value, 24))}
-                        className="px-1 text-center lg:px-3"
-                      />
+                      <div className="max-sm:w-28 max-sm:shrink-0">
+                        <NumberInput
+                          value={hoursOf(site.id, date)}
+                          disabled={submitted}
+                          blankZero
+                          label={t("cell", { project: site.name, day: dayLong.format(at(date)) })}
+                          onCommit={(value) => setHours(worker.id, site, date, Math.min(value, 24))}
+                          className="text-center"
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>
               </li>
             );
           })}
-          <li className="rounded-md border-2 border-foreground p-3 lg:p-4">
-            <div className="grid grid-cols-7 gap-1 lg:gap-3">
-              {days.map((date) => (
-                <div key={date} className="min-w-0 text-center">
-                  <p className="truncate text-xs font-medium text-muted-foreground lg:text-sm">{dayLabel.format(at(date))}</p>
-                  <p className="font-display text-lg font-semibold tabular-nums lg:text-xl">{numberFormat.format(dayTotal(date))}</p>
-                </div>
-              ))}
-            </div>
-          </li>
+          {/* What each day comes to matters when a day was spent on two sites; on a phone the total above says enough. */}
+          {rows.size > 1 && (
+            <li className="py-4 max-sm:hidden">
+              <div className="grid grid-cols-7 gap-3">
+                {days.map((date) => (
+                  <div key={date} className="min-w-0 text-center">
+                    <p className="truncate text-sm text-muted-foreground">{dayLabel.format(at(date))}</p>
+                    <p className="font-display text-xl font-bold tabular-nums">{numberFormat.format(dayTotal(date))}</p>
+                  </div>
+                ))}
+              </div>
+            </li>
+          )}
         </ul>
       )}
 
       <div className="flex flex-wrap items-end gap-3">
         {!submitted && candidates.length > 0 && (
-          <div className="flex w-full items-end gap-2 sm:w-auto">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
             <div className="min-w-0 flex-1">
               <label htmlFor={`${uid}-add`} className="mb-1 block text-sm font-medium text-muted-foreground">
                 {t("add.label")}
@@ -182,7 +186,7 @@ export function HoursPage() {
             </Button>
           </div>
         )}
-        <div className="flex w-full flex-wrap gap-3 sm:ml-auto sm:w-auto">
+        <div className="flex w-full flex-col gap-3 sm:ml-auto sm:w-auto sm:flex-row">
           {!submitted && previousHasHours && (
             <Button
               variant="outline"

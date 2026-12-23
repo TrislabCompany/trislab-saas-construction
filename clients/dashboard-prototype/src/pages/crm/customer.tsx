@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Mail, MapPin, Pencil, Phone } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 import { Badge, Button } from "@trislabcompany/framework-ui";
 import { Fact } from "@/components/form-kit";
 import { DataList, DataRow } from "@/components/list-kit";
@@ -37,7 +37,7 @@ export function CustomerPage() {
   const theirContracts = contracts.filter((c) => c.customer.id === customer.id);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-8">
+    <div className="w-full max-w-3xl space-y-8">
       <div className="space-y-3">
         <Link to="/crm/customers" className="inline-flex min-h-[var(--control-h)] items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-5" aria-hidden="true" />
@@ -46,7 +46,7 @@ export function CustomerPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <h1 className="font-display text-3xl font-semibold leading-tight">{customer.name}</h1>
-            <Badge variant="outline">{t(`kind.${customer.kind}`)}</Badge>
+            <p className="text-base text-muted-foreground">{t(`kind.${customer.kind}`)}</p>
           </div>
           <Button asChild variant="outline" className="min-h-[var(--control-h)]">
             <Link to={`/crm/customers/${customer.id}/edit`}>
@@ -58,26 +58,12 @@ export function CustomerPage() {
       </div>
 
       <dl className="grid gap-4 sm:grid-cols-3">
-        <Fact label={t("form.address")}>
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="size-4" aria-hidden="true" />
-            {customer.address || "–"}
-          </span>
-        </Fact>
-        <Fact label={t("form.email")}>
-          <span className="inline-flex items-center gap-1.5">
-            <Mail className="size-4" aria-hidden="true" />
-            {customer.email || "–"}
-          </span>
-        </Fact>
-        <Fact label={t("form.phone")}>
-          <span className="inline-flex items-center gap-1.5">
-            <Phone className="size-4" aria-hidden="true" />
-            {customer.phone || "–"}
-          </span>
-        </Fact>
+        <Fact label={t("form.address")}>{customer.address || "–"}</Fact>
+        {/* On a phone a tap calls or writes: the number is not copied by hand. */}
+        <Fact label={t("form.email")}>{customer.email ? <a href={`mailto:${customer.email}`} className="text-link">{customer.email}</a> : "–"}</Fact>
+        <Fact label={t("form.phone")}>{customer.phone ? <a href={`tel:${customer.phone.replace(/\s/g, "")}`} className="text-link">{customer.phone}</a> : "–"}</Fact>
       </dl>
-      {customer.note && <p className="rounded-md bg-surface-4/60 p-3 text-base">{customer.note}</p>}
+      {customer.note && <p className="max-w-prose text-base">{customer.note}</p>}
 
       <section aria-labelledby="c-projects" className="space-y-2">
         <h2 id="c-projects" className="font-display text-xl font-semibold">

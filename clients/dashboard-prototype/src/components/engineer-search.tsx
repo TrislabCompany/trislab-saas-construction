@@ -21,7 +21,7 @@ export function EngineerSearch({ label, onPick }: { label: string; onPick: (engi
         {t("engineers.find", { field: label })}
       </Button>
       {open && (
-        <div id={id} className="space-y-2 rounded-md border border-border bg-surface-4/40 p-3">
+        <div id={id} className="space-y-2 border-l-2 border-border-strong pl-4">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input type="search" value={text} onChange={(e) => setText(e.target.value)} aria-label={t("engineers.search.label")} placeholder={t("engineers.search.placeholder")} className="h-[var(--control-h)] pl-10 text-base" autoFocus />

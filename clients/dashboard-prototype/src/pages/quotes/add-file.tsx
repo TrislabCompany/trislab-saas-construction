@@ -39,7 +39,7 @@ export function AddFilePage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
+    <div className="w-full max-w-2xl space-y-6">
       <div className="space-y-2">
         <Link to={`/quotes/projects/${project.id}`} className="inline-flex min-h-[var(--control-h)] items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-5" aria-hidden="true" />
@@ -66,13 +66,13 @@ export function AddFilePage() {
       </Button>
       <div className="space-y-2">
         <p className="text-sm font-medium text-muted-foreground">{t("files.dialog.examples")}</p>
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border border-y border-border">
           {EXAMPLES.map(({ kind, name, sizeKb, icon: Icon }) => (
             <li key={name}>
               <button
                 type="button"
                 onClick={() => add({ name, sizeKb, kind })}
-                className="flex min-h-[var(--control-h)] w-full items-center gap-3 rounded-md border border-border-strong px-3 text-left text-base hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex w-full items-center gap-3 py-[var(--list-row-py)] text-left text-base font-semibold hover:bg-accent sm:px-2"
               >
                 <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{name}</span>

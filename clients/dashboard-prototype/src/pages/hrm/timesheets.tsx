@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Timer } from "lucide-react";
-import { Button, cn } from "@trislabcompany/framework-ui";
+import { Button } from "@trislabcompany/framework-ui";
 import { StatTile } from "@/components/charts";
 import { TextField } from "@/components/form-kit";
-import { EmptyState } from "@/components/list-kit";
+import { ChoiceBar, EmptyState } from "@/components/list-kit";
 import { EntityPageHeader } from "@/components/list";
 import { useFormat } from "@/hooks/use-format";
 import { rangeOf } from "@/lib/periods";
@@ -70,11 +70,6 @@ export function TimesheetsPage() {
         ? date(c.from)
         : new Intl.DateTimeFormat(i18n.language, { weekday: "short", day: "numeric" }).format(new Date(`${c.from}T12:00:00`));
 
-  const chip = (active: boolean) =>
-    cn(
-      "min-h-[var(--control-h)] rounded-md border px-3 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-      active ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-card hover:bg-accent",
-    );
   const week = rangeOf("week", today());
   const month = rangeOf("month", today());
   const quarter = rangeOf("quarter", today());
@@ -84,21 +79,8 @@ export function TimesheetsPage() {
       <EntityPageHeader icon={Timer} title={t("ts.title")} description={t("ts.description")} />
 
       <div className="space-y-4">
-        <div role="group" aria-label={t("ts.kind")} className="flex flex-wrap gap-1">
-          {KINDS.map((k) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={chip(kind === k)}>
-              {k === "all" ? t("ts.kind.all") : t(`${k}.title`)}
-            </button>
-          ))}
-        </div>
-        <div role="group" aria-label={t("ts.group")} className="flex flex-wrap items-center gap-1">
-          <span className="mr-2 text-sm font-medium">{t("ts.group")}</span>
-          {(["day", "week", "month"] as Group[]).map((g) => (
-            <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)} className={chip(group === g)}>
-              {t(`ts.group.${g}`)}
-            </button>
-          ))}
-        </div>
+        <ChoiceBar label={t("ts.kind")} value={kind} onChange={(k) => setKind(k as WorkerKind | "all")} options={KINDS.map((k) => ({ id: k, label: k === "all" ? t("ts.kind.all") : t(`${k}.title`) }))} />
+        <ChoiceBar label={t("ts.group")} value={group} onChange={(g) => setGroup(g as Group)} options={(["day", "week", "month"] as const).map((g) => ({ id: g, label: t(`ts.group.${g}`) }))} />
         <div className="grid max-w-xl gap-3 sm:grid-cols-2">
           <TextField label={t("ts.from")} type="date" value={from} onChange={setFrom} />
           <TextField label={t("ts.to")} type="date" value={to} onChange={setTo} error={invalid && t("ts.range")} />
@@ -130,7 +112,7 @@ export function TimesheetsPage() {
       ) : (
         // A scrolling table must be reachable by keyboard (axe: scrollable-region-focusable).
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        <div className="overflow-x-auto rounded-md border border-border" role="region" aria-label={t("ts.table", { group: t(`ts.group.${group}`).toLowerCase() })} tabIndex={0}>
+        <div className="data-grid overflow-x-auto" role="region" aria-label={t("ts.table", { group: t(`ts.group.${group}`).toLowerCase() })} tabIndex={0}>
           <table className="w-full text-left text-base tabular-nums">
             <thead>
               <tr className="border-b border-border-strong bg-surface-4/60 text-sm">

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Funnel, Plus } from "lucide-react";
-import { Badge, Button, cn } from "@trislabcompany/framework-ui";
+import { Badge, Button } from "@trislabcompany/framework-ui";
 import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
 import { useFormat } from "@/hooks/use-format";
@@ -36,28 +36,24 @@ export function EnquiriesPage() {
       </Link>
     </Button>
   );
-  const chip = (active: boolean) =>
-    cn(
-      "min-h-[var(--control-h)] rounded-md border px-3 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-      active ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-card hover:bg-accent",
-    );
 
   return (
     <div className="space-y-6">
       <EntityPageHeader icon={Funnel} title={t("enq.title")} description={t("enq.description")}>
         {add}
       </EntityPageHeader>
-      <div role="group" aria-label={t("enq.stage")} className="flex flex-wrap gap-1">
-        {(["open", ...ENQUIRY_STAGES, "all"] as Filter[]).map((f) => (
-          <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={chip(filter === f)}>
-            {t(`enq.filter.${f}`)}
-            <span className="ml-1.5 text-sm opacity-80">
-              {f === "all" ? enquiries.length : f === "open" ? enquiries.filter((e) => e.stage !== "won" && e.stage !== "lost").length : enquiries.filter((e) => e.stage === f).length}
-            </span>
-          </button>
-        ))}
-      </div>
-      <ListToolbar search={{ value: query, onChange: setQuery, label: t("enq.search.label"), placeholder: t("enq.search.placeholder") }} />
+      <ListToolbar
+        search={{ value: query, onChange: setQuery, label: t("enq.search.label"), placeholder: t("enq.search.placeholder") }}
+        filter={{
+          value: filter,
+          onChange: (f) => setFilter(f as Filter),
+          label: t("enq.stage"),
+          options: (["open", ...ENQUIRY_STAGES, "all"] as Filter[]).map((f) => ({
+            id: f,
+            label: `${t(`enq.filter.${f}`)} ${f === "all" ? enquiries.length : f === "open" ? enquiries.filter((e) => e.stage !== "won" && e.stage !== "lost").length : enquiries.filter((e) => e.stage === f).length}`,
+          })),
+        }}
+      />
       {enquiries.length === 0 ? (
         <EmptyState title={t("enq.empty.title")} hint={t("enq.empty.hint")} action={add} />
       ) : visible.length === 0 ? (

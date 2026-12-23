@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { FormPage, SelectField, TextField } from "@/components/form-kit";
+import { FieldError, FormPage, SelectField, TextField } from "@/components/form-kit";
 import { NumberInput } from "@/components/number-input";
 import { Field } from "@/components/list";
 import { useFormat } from "@/hooks/use-format";
@@ -41,11 +41,11 @@ export function InvoiceFormPage() {
         void navigate(`/finance/invoices/${id}`);
       }}
     >
-      <SelectField label={t("form.quote")} required value={form.projectId} onChange={(projectId) => setForm({ ...form, projectId })} options={finance.billable.map((b) => ({ id: b.quote.projectId, label: `${b.quote.projectName} · ${b.customer?.name ?? ""}` }))} />
+      <SelectField label={t("form.quote")} required value={form.projectId} onChange={(projectId) => setForm({ ...form, projectId })} options={finance.billable.map((b) => ({ id: b.quote.projectId, label: b.customer ? `${b.quote.projectName}, ${b.customer.name}` : b.quote.projectName }))} />
       {billable && <p className="text-base text-muted-foreground">{t("form.quoteTotal", { amount: money(billable.quote.total), left })}</p>}
       <Field id="percent" label={t("form.percent")} hint={t("form.percentHint")}>
         <NumberInput value={form.percent} label={t("form.percent")} onCommit={(percent) => setForm((f) => ({ ...f, percent }))} className="text-left" />
-        {tried && bad.percent && <p className="text-sm font-medium text-destructive">{t("form.percentBad", { left })}</p>}
+        {tried && bad.percent && <FieldError>{t("form.percentBad", { left })}</FieldError>}
       </Field>
       {billable && form.percent > 0 && <p className="text-lg font-medium">{t("form.amount", { amount: money((billable.quote.total * Math.min(form.percent, 100)) / 100) })}</p>}
       <div className="grid gap-4 sm:grid-cols-2">

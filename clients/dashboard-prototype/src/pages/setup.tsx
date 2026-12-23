@@ -3,13 +3,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { ParseKeys } from "i18next";
-import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { Button } from "@trislabcompany/framework-ui";
 import { Panel } from "@/components/charts";
 import { NativeSelect } from "@/components/controls";
 import { NumberInput } from "@/components/number-input";
 import { Switch } from "@/components/ui/switch";
-import { EntityPageHeader } from "@/components/list";
+import { EntityPageHeader } from "@/components/list/entity-shell";
 import {
   SCHEMA,
   changedIn,
@@ -91,12 +91,12 @@ export function SetupPage({ module }: { module: SettingsModule }) {
   const changed = changedIn(state, module);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <EntityPageHeader icon={SlidersHorizontal} title={t("title", { module: name })} description={t("description")} />
+    <div className="w-full max-w-3xl space-y-6">
+      <EntityPageHeader title={t("title", { module: name })} description={t("description")} />
 
       <Panel id="setup-behaviour" title={t("group.behaviour")}>
         <p className="-mt-2 text-sm text-muted-foreground">{t("group.behaviour.hint")}</p>
-        <ul className="zebra -mx-4 divide-y divide-border border-y border-border px-4">
+        <ul className="divide-y divide-border border-y border-border">
           {SCHEMA[module].map((field) => {
             const title = t(key(`field.${module}.${field.key}.title`));
             return (

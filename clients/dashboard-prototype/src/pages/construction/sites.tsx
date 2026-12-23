@@ -48,7 +48,8 @@ export function SitesPage() {
       ) : (
         <DataList>
           {visible.map((s) => {
-            const open = defects.filter((d) => d.siteId === s.id && d.status !== "confirmed").length;
+            const openDefects = defects.filter((d) => d.siteId === s.id && d.status !== "confirmed");
+            const open = openDefects.length;
             return (
               <DataRow
                 key={s.id}
@@ -61,7 +62,8 @@ export function SitesPage() {
                   </>
                 }
                 body={<span className="text-sm text-muted-foreground">{t("sites.dates", { from: date(s.startOn), to: date(s.endOn) })}</span>}
-                marked={open > 0}
+                // Almost every site has some open defect; only one with a critical defect is marked, or the mark says nothing.
+                sign={openDefects.some((d) => d.severity === "critical") ? "stop" : undefined}
                 aside={open > 0 ? <span className="text-sm font-medium">{t("sites.openDefects", { count: open })}</span> : undefined}
               />
             );

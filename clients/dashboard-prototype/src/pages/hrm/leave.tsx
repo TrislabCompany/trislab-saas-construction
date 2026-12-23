@@ -13,8 +13,7 @@ import { useCalendar, workDaysBetween } from "@/mocks/calendar";
 import { ME, useHrm } from "@/mocks/hrm";
 import { LEAVE_KINDS, cancelRequest, decideRequest, leftIn, saveRequest, takenIn, useLeave, type LeaveKind, type LeaveStatus } from "@/mocks/leave";
 import { addDays, today } from "@/mocks/util";
-import { Pager } from "@/components/pager";
-import { usePaged } from "@/lib/use-paged";
+import { DataTable } from "@/components/data-table";
 
 const STATUSES: ("all" | LeaveStatus)[] = ["all", "pending", "approved", "rejected"];
 
@@ -33,7 +32,6 @@ export function LeavePage() {
   const crew = workers.filter((w) => w.active && w.kind === "employee" && (everyone || w.id === ME));
   const visible = leave.requests.filter((r) => everyone || r.workerId === ME);
   const shown = visible.filter((r) => (status === "all" || r.status === status) && r.workerName.toLowerCase().includes(query.trim().toLowerCase()));
-  const balances = usePaged(crew);
   const pending = visible.filter((r) => r.status === "pending").length;
 
   const add = (
@@ -52,41 +50,17 @@ export function LeavePage() {
       </EntityPageHeader>
 
       <Panel id="leave-balance" title={t("leave.balance", { year })}>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[28rem] text-left text-base tabular-nums">
-            <thead>
-              <tr className="border-b border-border-strong text-sm text-muted-foreground">
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  {t("leave.person")}
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
-                  {t("leave.entitled")}
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
-                  {t("leave.taken")}
-                </th>
-                <th scope="col" className="py-2 pl-3 text-right font-medium">
-                  {t("leave.left")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="zebra">
-              {balances.rows.map((w) => (
-                <tr key={w.id}>
-                  <th scope="row" className="py-2 pr-3 font-medium">
-                    <Link to={`/hrm/employees/${w.id}`} className="hover:underline">
-                      {w.name}
-                    </Link>
-                  </th>
-                  <td className="px-3 py-2 text-right">{number(leave.entitlement[w.id] ?? 0)}</td>
-                  <td className="px-3 py-2 text-right">{number(takenIn(leave, w.id, year))}</td>
-                  <td className="py-2 pl-3 text-right font-semibold">{number(leftIn(leave, w.id, year))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <Pager {...balances.pager} />
-        </div>
+        <DataTable
+          caption={t("leave.balance", { year })}
+          rows={crew}
+          rowKey={(w) => w.id}
+          columns={[
+            { key: "person", header: t("leave.person"), sortBy: (w) => w.name, cell: (w) => <Link to={`/hrm/employees/${w.id}`} className="text-link">{w.name}</Link> },
+            { key: "entitled", header: t("leave.entitled"), numeric: true, sortBy: (w) => leave.entitlement[w.id] ?? 0, cell: (w) => number(leave.entitlement[w.id] ?? 0) },
+            { key: "taken", header: t("leave.taken"), numeric: true, sortBy: (w) => takenIn(leave, w.id, year), cell: (w) => number(takenIn(leave, w.id, year)) },
+            { key: "left", header: t("leave.left"), numeric: true, strong: true, sortBy: (w) => leftIn(leave, w.id, year), cell: (w) => number(leftIn(leave, w.id, year)) },
+          ]}
+        />
       </Panel>
 
       <ListToolbar

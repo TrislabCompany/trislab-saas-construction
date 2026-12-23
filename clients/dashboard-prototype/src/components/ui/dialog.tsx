@@ -2,6 +2,7 @@ import * as React from "react";
 import { useTranslation } from "react-i18next";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { Sign } from "@/components/sign";
 import { cn } from "@/lib/cn";
 
 /**
@@ -27,7 +28,7 @@ export const DialogOverlay = React.forwardRef<
     ref={ref}
     data-slot="dialog-overlay"
     className={cn(
-      "fixed inset-0 z-50 bg-[color-mix(in_oklab,var(--shadow-color)_55%,transparent)] backdrop-blur-[3px]",
+      "fixed inset-0 z-50 bg-[var(--overlay)]",
       "data-[state=open]:animate-tl-overlay-in data-[state=closed]:animate-tl-overlay-out",
       className,
     )}
@@ -86,17 +87,8 @@ export function DialogHeader({
 }: React.HTMLAttributes<HTMLDivElement> & { icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>; tone?: "brand" | "danger" }) {
   return (
     <div className={cn("flex items-start gap-4 px-6 pb-4 pt-6 pr-16 text-left", className)} {...props}>
-      {Icon && (
-        <span
-          className={cn(
-            "mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-xl",
-            tone === "danger" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary",
-          )}
-          aria-hidden="true"
-        >
-          <Icon className="size-5" aria-hidden={true} />
-        </span>
-      )}
+      {/* A question that can't be taken back starts with the yellow triangle; any other dialog needs no picture. */}
+      {Icon && tone === "danger" && <Sign kind="watch" className="mt-1 [--sign-size:1.75rem]" />}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">{children}</div>
     </div>
   );
@@ -107,7 +99,7 @@ export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLD
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-2 rounded-b-2xl border-t border-border bg-secondary px-6 py-4",
+        "flex flex-col-reverse gap-3 border-t border-border px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4",
         "sm:flex-row sm:justify-end sm:gap-3",
         className,
       )}
@@ -176,13 +168,13 @@ export const SheetContent = React.forwardRef<
           <DialogPrimitive.Close
             aria-label={t("close")}
             className={cn(
-              "absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-md",
+              "absolute right-2 top-2 grid size-[var(--control-h)] place-items-center rounded-[var(--radius)]",
               "text-[var(--color-muted-foreground)] transition-colors",
               "hover:bg-[var(--color-accent)] hover:text-[var(--color-foreground)]",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]",
             )}
           >
-            <X className="h-4 w-4" />
+            <X className="size-5" aria-hidden="true" />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>

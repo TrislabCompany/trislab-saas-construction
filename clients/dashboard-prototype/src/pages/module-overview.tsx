@@ -5,6 +5,7 @@ import { Boxes, CalendarRange, Contact, HardHat, Handshake, Landmark, UsersRound
 import { BarChart, Panel, ShareBar, StatTile } from "@/components/charts";
 import { ExpiryLine } from "@/components/expiry-line";
 import { EntityPageHeader } from "@/components/list";
+import { DataList, DataRow } from "@/components/list-kit";
 import { useFormat } from "@/hooks/use-format";
 import { stateOf, type Expiry } from "@/lib/expiry";
 import { inRange, rangeOf, stepsOf } from "@/lib/periods";
@@ -20,9 +21,10 @@ import { addDays, today, weekStart } from "@/mocks/util";
 export type OverviewModule = "crm" | "quotes" | "construction" | "schedule" | "hrm" | "assets" | "finance";
 const ICON: Record<OverviewModule, LucideIcon> = { crm: Contact, quotes: Handshake, construction: HardHat, schedule: CalendarRange, hrm: UsersRound, assets: Boxes, finance: Landmark };
 
-const Tiles = ({ children }: { children: ReactNode }) => <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{children}</div>;
-const Two = ({ children }: { children: ReactNode }) => <div className="grid gap-4 lg:grid-cols-2">{children}</div>;
-const linkClass = "text-primary-text hover:underline";
+const Tiles = ({ children }: { children: ReactNode }) => <div className="grid gap-3 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4">{children}</div>;
+const Two = ({ children }: { children: ReactNode }) => <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">{children}</div>;
+const Rows = ({ none, children }: { none: string; children: ReactNode[] }) => (children.length === 0 ? <p className="text-base text-muted-foreground">{none}</p> : <DataList>{children}</DataList>);
+const linkClass = "text-link";
 
 function Crm() {
   const { t } = useTranslation("overviews");
@@ -52,17 +54,11 @@ function Crm() {
         </Panel>
       </Two>
       <Panel id="crm-new" title={t("crm.latest")}>
-        <ul className="space-y-1 text-base">
-          {open.slice(0, 5).map((e) => (
-            <li key={e.id}>
-              <Link to={`/crm/enquiries/${e.id}`} className={`${linkClass} underline`}>
-                {e.title}
-              </Link>{" "}
-              <span className="text-muted-foreground">· {e.name}</span>
-            </li>
+        <Rows none={t("none")}>
+          {open.map((e) => (
+            <DataRow key={e.id} to={`/crm/enquiries/${e.id}`} title={e.title} meta={e.name} />
           ))}
-          {open.length === 0 && <li className="text-muted-foreground">{t("none")}</li>}
-        </ul>
+        </Rows>
       </Panel>
     </>
   );
@@ -99,17 +95,11 @@ function Quotes() {
           ))}
         </Panel>
         <Panel id="q-check" title={t("quotes.toCheck")}>
-          <ul className="space-y-1 text-base">
+          <Rows none={t("none")}>
             {toCheck.map((p) => (
-              <li key={p.id}>
-                <Link to={`/quotes/projects/${p.id}/review`} className={linkClass}>
-                  {p.name}
-                </Link>{" "}
-                <span className="text-muted-foreground">· {t("quotes.lines", { count: linesToCheck(p) })}</span>
-              </li>
+              <DataRow key={p.id} to={`/quotes/projects/${p.id}/review`} marked title={p.name} meta={t("quotes.lines", { count: linesToCheck(p) })} />
             ))}
-            {toCheck.length === 0 && <li className="text-muted-foreground">{t("none")}</li>}
-          </ul>
+          </Rows>
         </Panel>
       </Two>
     </>
@@ -138,7 +128,7 @@ function Construction() {
         {canSee("construction.deliveries.amounts") && <StatTile label={t("construction.unpaid")} value={money(unpaid.reduce((s, d) => s + d.amount, 0))} hint={t("construction.unpaidHint", { count: unpaid.length })} />}
       </Tiles>
       <Panel id="c-result" title={t("construction.result")}>
-        <BarChart title={t("construction.result")} rows={rows} format={money} series={[{ key: "in", label: tc("sites.money.income"), className: "bg-success" }, { key: "out", label: tc("sites.money.expense"), className: "bg-destructive" }]} />
+        <BarChart title={t("construction.result")} rows={rows} format={money} series={[{ key: "in", label: tc("sites.money.income"), className: "bg-chart-1" }, { key: "out", label: tc("sites.money.expense"), className: "bg-chart-2" }]} />
       </Panel>
       <Two>
         <Panel id="c-stage" title={t("construction.byStage")}>
@@ -181,17 +171,14 @@ function Schedule() {
         <StatTile label={t("schedule.clashes")} value={clashes.length} tone={clashes.length > 0 ? "warn" : "good"} />
       </Tiles>
       <Panel id="s-load" title={t("schedule.load")}>
-        <BarChart title={t("schedule.load")} rows={rows} format={(v) => String(v)} series={[{ key: "steps", label: t("schedule.steps"), className: "bg-primary" }, { key: "people", label: t("schedule.peopleBooked"), className: "bg-mark" }]} />
+        <BarChart title={t("schedule.load")} rows={rows} format={(v) => String(v)} series={[{ key: "steps", label: t("schedule.steps"), className: "bg-chart-1" }, { key: "people", label: t("schedule.peopleBooked"), className: "bg-chart-2" }]} />
       </Panel>
       <Panel id="s-clash" title={t("schedule.clashesTitle")}>
-        <ul className="space-y-1 text-base">
+        <Rows none={t("none")}>
           {clashes.map((c, i) => (
-            <li key={i}>
-              <span className="font-medium">{c.name}</span> <span className="text-muted-foreground">· {c.a} / {c.b}</span>
-            </li>
+            <DataRow key={i} marked title={c.name} meta={`${c.a} / ${c.b}`} />
           ))}
-          {clashes.length === 0 && <li className="text-muted-foreground">{t("none")}</li>}
-        </ul>
+        </Rows>
         <Link to="/schedule/planner" className={linkClass}>
           {t("schedule.open")}
         </Link>
@@ -223,20 +210,14 @@ function Hrm() {
         <StatTile label={t("hrm.thisWeek")} value={`${number(thisWeek)} h`} />
       </Tiles>
       <Panel id="h-weeks" title={t("hrm.weeks")}>
-        <BarChart title={t("hrm.weeks")} rows={rows} format={(v) => `${number(v)} h`} series={kinds.map((k, i) => ({ key: k, label: th(`${k}.title`), className: ["bg-primary", "bg-mark", "bg-chart-4"][i]! }))} />
+        <BarChart title={t("hrm.weeks")} rows={rows} format={(v) => `${number(v)} h`} series={kinds.map((k, i) => ({ key: k, label: th(`${k}.title`), className: ["bg-chart-1", "bg-chart-2", "bg-chart-3"][i]! }))} />
       </Panel>
       <Panel id="h-expiry" title={t("hrm.expiring")}>
-        <ul className="space-y-2">
+        <Rows none={t("none")}>
           {watch.map(({ w, e }) => (
-            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
-              <Link plain to={`/hrm/${w.kind === "employee" ? "employees" : w.kind === "subcontractor" ? "subcontractors" : "students"}/${w.id}`} className={`${linkClass} text-base font-medium`}>
-                {w.name}
-              </Link>
-              <ExpiryLine expiry={e} name={th(`expiry.${e.kind as "workVisa"}`)} />
-            </li>
+            <DataRow key={e.id} to={`/hrm/${w.kind === "employee" ? "employees" : w.kind === "subcontractor" ? "subcontractors" : "students"}/${w.id}`} title={w.name} body={<ExpiryLine expiry={e} name={th(`expiry.${e.kind as "workVisa"}`)} />} />
           ))}
-          {watch.length === 0 && <li className="text-muted-foreground">{t("none")}</li>}
-        </ul>
+        </Rows>
       </Panel>
     </>
   );
@@ -273,17 +254,11 @@ function Assets() {
         </Panel>
       </Two>
       <Panel id="a-watch" title={t("assets.watch")}>
-        <ul className="space-y-2">
+        <Rows none={t("none")}>
           {watch.map(({ a, e }) => (
-            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
-              <Link to={`/assets/${a.kind === "tool" ? "tools" : "fleet"}/${a.id}`} className={`${linkClass} text-base font-medium`}>
-                {a.name}
-              </Link>
-              <ExpiryLine expiry={e as Expiry} name={ta(`expires.${e.kind as "registration"}`)} />
-            </li>
+            <DataRow key={e.id} to={`/assets/${a.kind === "tool" ? "tools" : "fleet"}/${a.id}`} title={a.name} body={<ExpiryLine expiry={e as Expiry} name={ta(`expires.${e.kind as "registration"}`)} />} />
           ))}
-          {watch.length === 0 && <li className="text-muted-foreground">{t("none")}</li>}
-        </ul>
+        </Rows>
       </Panel>
     </>
   );
@@ -309,13 +284,13 @@ function Finance() {
       <Tiles>
         {canSee("finance.invoices.amounts") && <StatTile label={t("finance.owed")} value={money(receivables(finance))} tone={overdue.length > 0 ? "warn" : undefined} hint={t("finance.overdue", { count: overdue.length })} />}
         {canSee("finance.cashflow.amounts") && <>
-        <StatTile label={t("finance.income")} value={cashMoney(income)} tone="good" hint={t("finance.thisMonth")} />
-        <StatTile label={t("finance.expense")} value={cashMoney(expense)} tone="bad" hint={t("finance.thisMonth")} />
+        <StatTile label={t("finance.income")} value={cashMoney(income)} hint={t("finance.thisMonth")} />
+        <StatTile label={t("finance.expense")} value={cashMoney(expense)} hint={t("finance.thisMonth")} />
         <StatTile label={t("finance.result")} value={`${income - expense > 0 ? "+" : ""}${cashMoney(income - expense)}`} tone={income - expense >= 0 ? "good" : "warn"} hint={t("finance.thisMonth")} />
         </>}
       </Tiles>
       {canSee("finance.cashflow.amounts") && <Panel id="f-year" title={t("finance.year")} action={<Link to="/finance/cashflow" className={linkClass}>{t("finance.details")}</Link>}>
-        <BarChart title={t("finance.year")} rows={rows} format={money} series={[{ key: "in", label: tf("cash.income"), className: "bg-success" }, { key: "out", label: tf("cash.expense"), className: "bg-destructive" }]} />
+        <BarChart title={t("finance.year")} rows={rows} format={money} series={[{ key: "in", label: tf("cash.income"), className: "bg-chart-1" }, { key: "out", label: tf("cash.expense"), className: "bg-chart-2" }]} />
       </Panel>}
       <Panel id="f-invoices" title={t("finance.invoices")}>
         {(["draft", "sent", "paid"] as const).map((s) => (

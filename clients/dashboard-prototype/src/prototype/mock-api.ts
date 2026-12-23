@@ -25,7 +25,8 @@ const profileOf = (a: Account) => ({
 });
 
 const UPLOAD_PATH = "/storage/mock-upload/";
-const STATE_KEY = "tl.prototype.kept";
+// v2: a theme kept by the first prototype has the old colours.
+const STATE_KEY = "tl.prototype.kept.v2";
 
 type StoredFile = { id: string; name: string; contentType: string; sizeBytes: number; ownerType: string; dataUrl: string | null };
 const files = new Map<string, StoredFile>();
@@ -33,34 +34,35 @@ const files = new Map<string, StoredFile>();
 // The palettes are data the theme endpoint returns, not styling: the values are those of src/styles/theme.css, so the
 // Branding tab starts from the colours Construction really has.
 const CONSTRUCTION_LIGHT = {
-  primary: "#0E5560", // raw-color-allowed: the API's tenant palette, data and not styling
-  secondary: "#1B2124", // raw-color-allowed: the API's tenant palette, data and not styling
-  tertiary: "#E8C547", // raw-color-allowed: the API's tenant palette, data and not styling
-  background: "#FAFAF7", // raw-color-allowed: the API's tenant palette, data and not styling
+  primary: "#005387", // raw-color-allowed: the API's tenant palette, data and not styling
+  secondary: "#14212B", // raw-color-allowed: the API's tenant palette, data and not styling
+  tertiary: "#F9A800", // raw-color-allowed: the API's tenant palette, data and not styling
+  background: "#FFFFFF", // raw-color-allowed: the API's tenant palette, data and not styling
   surface: "#FFFFFF", // raw-color-allowed: the API's tenant palette, data and not styling
-  error: "#B3261E", // raw-color-allowed: the API's tenant palette, data and not styling
-  warning: "#8A5A00", // raw-color-allowed: the API's tenant palette, data and not styling
-  success: "#1E7B3C", // raw-color-allowed: the API's tenant palette, data and not styling
-  info: "#1E6E96", // raw-color-allowed: the API's tenant palette, data and not styling
+  error: "#B0221B", // raw-color-allowed: the API's tenant palette, data and not styling
+  warning: "#8F5B00", // raw-color-allowed: the API's tenant palette, data and not styling
+  success: "#1D7A45", // raw-color-allowed: the API's tenant palette, data and not styling
+  info: "#005387", // raw-color-allowed: the API's tenant palette, data and not styling
 };
 const CONSTRUCTION_DARK = {
-  primary: "#7CCBD5", // raw-color-allowed: the API's tenant palette, data and not styling
-  secondary: "#A3ADB0", // raw-color-allowed: the API's tenant palette, data and not styling
-  tertiary: "#E8C547", // raw-color-allowed: the API's tenant palette, data and not styling
-  background: "#0B0F11", // raw-color-allowed: the API's tenant palette, data and not styling
-  surface: "#12171A", // raw-color-allowed: the API's tenant palette, data and not styling
-  error: "#E0584E", // raw-color-allowed: the API's tenant palette, data and not styling
-  warning: "#E3A72F", // raw-color-allowed: the API's tenant palette, data and not styling
-  success: "#4CB36F", // raw-color-allowed: the API's tenant palette, data and not styling
-  info: "#5AA9D6", // raw-color-allowed: the API's tenant palette, data and not styling
+  primary: "#7CC0EE", // raw-color-allowed: the API's tenant palette, data and not styling
+  secondary: "#EEF3F6", // raw-color-allowed: the API's tenant palette, data and not styling
+  tertiary: "#F9B83A", // raw-color-allowed: the API's tenant palette, data and not styling
+  background: "#0F1820", // raw-color-allowed: the API's tenant palette, data and not styling
+  surface: "#0F1820", // raw-color-allowed: the API's tenant palette, data and not styling
+  error: "#FF8A7D", // raw-color-allowed: the API's tenant palette, data and not styling
+  warning: "#F5B63A", // raw-color-allowed: the API's tenant palette, data and not styling
+  success: "#5FC98B", // raw-color-allowed: the API's tenant palette, data and not styling
+  info: "#7CC0EE", // raw-color-allowed: the API's tenant palette, data and not styling
 };
 
 const defaultTheme = () => ({
   lightPalette: CONSTRUCTION_LIGHT,
   darkPalette: CONSTRUCTION_DARK,
   brandAssets: { displayName: null as string | null, logoUrl: null as string | null, logoDarkUrl: null as string | null, faviconUrl: null as string | null },
-  typography: { fontFamily: "Barlow", headingFontFamily: "Barlow Semi Condensed", fontSizeBase: 16, lineHeightBase: 1.5 },
-  layout: { borderRadius: "6px", defaultElevation: 1 },
+  // `fontUrl` is new: the API needs it for a firm's own font file (docs/design-system.md, "What the framework needs").
+  typography: { fontFamily: "Atkinson Hyperlegible Next", headingFontFamily: "Atkinson Hyperlegible Next", fontSizeBase: 16, lineHeightBase: 1.5, fontUrl: null as string | null },
+  layout: { borderRadius: "8px", defaultElevation: 0 },
   isDefault: true,
 });
 

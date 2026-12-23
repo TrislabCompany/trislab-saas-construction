@@ -1,14 +1,24 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { Button, Input, cn } from "@trislabcompany/framework-ui";
-import { Field } from "@/components/list";
 import { NativeSelect, Textarea } from "@/components/controls";
+import { Sign } from "@/components/sign";
 
 // The parts of every form of Construction. A form is a page of its own (a route such as /crm/customers/new), not a
 // dialog: on a phone it has the whole screen, the Back link and the Save bar stay where the thumb is, and the address
-// can be shared. Written phone first: one column, 44 px controls, 16 px text; the page widens to a readable column.
+// can be shared. Written phone first: one column, large controls, 16 px text; the page widens to a readable column.
+
+/** The way back at the top of a page. */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className="-ml-1 inline-flex min-h-[var(--control-h)] items-center gap-2 px-1 text-base font-semibold text-muted-foreground hover:text-foreground">
+      <ArrowLeft className="size-5 shrink-0" aria-hidden="true" />
+      {children}
+    </Link>
+  );
+}
 
 /** The page of a form: the way back, the title, the fields, and a bar with Cancel and Save at the foot. */
 export function FormPage({
@@ -33,6 +43,7 @@ export function FormPage({
   extra?: ReactNode;
 }) {
   const { t } = useTranslation("common");
+  const form = useRef<HTMLFormElement>(null);
   // A number field hands over its value when it loses focus or on Enter; the submit waits one tick so it sees that value.
   const latest = useRef(onSubmit);
   useEffect(() => {
@@ -40,31 +51,32 @@ export function FormPage({
   });
   return (
     <form
+      ref={form}
+      data-form-page
       noValidate
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
-        setTimeout(() => latest.current(), 0);
+        setTimeout(() => {
+          if (latest.current() !== false) return;
+          // The first field with a mistake may be far above the button: take the person to it, and a screen reader too.
+          setTimeout(() => form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(), 0);
+        }, 0);
       }}
-      className="mx-auto w-full max-w-2xl space-y-6 pb-24 sm:pb-6"
+      className="w-full max-w-2xl space-y-6 pb-20 lg:pb-0"
     >
-      <div className="space-y-2">
-        <Link
-          to={backTo}
-          className="inline-flex min-h-[var(--control-h)] items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <ArrowLeft className="size-5" aria-hidden="true" />
-          {backLabel}
-        </Link>
-        <h1 className="font-display text-3xl font-semibold leading-tight">{title}</h1>
-        {description && <p className="text-base text-muted-foreground">{description}</p>}
+      <div className="space-y-1">
+        <BackLink to={backTo}>{backLabel}</BackLink>
+        <h1 className="font-display text-3xl font-bold">{title}</h1>
+        {description && <p className="max-w-prose text-base text-muted-foreground">{description}</p>}
       </div>
-      <div className="space-y-5">{children}</div>
-      <div className="fixed inset-x-0 bottom-0 z-10 flex gap-3 border-t border-border bg-background p-4 sm:static sm:border-0 sm:bg-transparent sm:p-0">
-        <Button asChild variant="outline" className="min-h-[var(--control-h)] flex-1 sm:flex-none">
+      <div className="space-y-6">{children}</div>
+      {/* In the page Save comes after the fields for the keyboard too; on a phone the bar is fixed at the thumb. */}
+      <div className="fixed inset-x-0 bottom-0 z-10 flex gap-3 border-t border-border bg-background px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:static lg:flex-row-reverse lg:justify-end lg:border-0 lg:p-0">
+        <Button asChild variant="outline" className="flex-1 lg:order-last lg:flex-none">
           <Link to={backTo}>{t("action.cancel")}</Link>
         </Button>
         {extra}
-        <Button type="submit" className="min-h-[var(--control-h)] flex-[2] sm:flex-none">
+        <Button type="submit" className="flex-[2] lg:order-first lg:flex-none">
           {submitLabel}
         </Button>
       </div>
@@ -72,12 +84,13 @@ export function FormPage({
   );
 }
 
-/** The fields of one block of a form, under a heading. */
+/** The fields of one block of a form, under a heading and set apart by a line. */
 export function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="space-y-4 rounded-md border border-border p-4">
-      <legend className="px-1 font-display text-lg font-semibold">{title}</legend>
-      {children}
+    <fieldset className="space-y-5 border-t border-border pt-5 first:border-0 first:pt-0">
+      <legend className="float-left mb-1 w-full font-display text-xl font-bold">{title}</legend>
+      {/* `float` takes the legend out of the border; the first field clears it. */}
+      <div className="clear-both space-y-5 pt-3">{children}</div>
     </fieldset>
   );
 }
@@ -91,20 +104,48 @@ export function useTried() {
 
 type Common = { label: string; hint?: string; required?: boolean; error?: string | false };
 
-function Wrapped({ label, hint, required, error, children, id }: Common & { children: ReactNode; id: string }) {
+/** What is wrong with a field: the stop sign and the words, never the red alone. */
+export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <Field id={id} label={label} hint={hint} required={required}>
+    <p id={id} className="field-error">
+      <Sign kind="stop" className="mt-0.5" />
       {children}
-      {error && <p className="text-sm font-medium text-destructive">{error}</p>}
-    </Field>
+    </p>
   );
 }
 
+/**
+ * The label above, the help under it (read before the field is filled, and never covered by the phone's keyboard), the
+ * field and its mistake. An optional field says so in words: a star means nothing to many people.
+ */
+function Wrapped({ label, hint, required, error, children, id }: Common & { children: ReactNode; id: string }) {
+  const { t } = useTranslation("common");
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-base font-semibold">
+        {label}
+        {!required && <span className="font-normal text-muted-foreground"> ({t("form.optional")})</span>}
+      </label>
+      {hint && (
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
+      {children}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </div>
+  );
+}
+
+const describedBy = (id: string, hint?: string, error?: string | false) => [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+
 export function TextField({ label, hint, required, error, value, onChange, type = "text", inputMode, autoFocus }: Common & { value: string; onChange: (value: string) => void; type?: string; inputMode?: "numeric" | "decimal" | "tel" | "email"; autoFocus?: boolean }) {
   const id = useId();
+  // A date that comes filled in is not a question the person may skip, so it is not called optional.
+  const [given] = useState(() => (type === "date" || type === "time") && value !== "");
   return (
-    <Wrapped id={id} label={label} hint={hint} required={required} error={error}>
-      <Input id={id} type={type} inputMode={inputMode} value={value} autoFocus={autoFocus} aria-invalid={Boolean(error)} onChange={(e) => onChange(e.target.value)} className="h-[var(--control-h)] text-base" />
+    <Wrapped id={id} label={label} hint={hint} required={required || given} error={error}>
+      <Input id={id} type={type} inputMode={inputMode} value={value} autoFocus={autoFocus} aria-required={required} aria-invalid={Boolean(error)} aria-describedby={describedBy(id, hint, error)} onChange={(e) => onChange(e.target.value)} className={cn(type === "date" && "sm:max-w-60")} />
     </Wrapped>
   );
 }
@@ -113,7 +154,7 @@ export function TextAreaField({ label, hint, required, error, value, onChange }:
   const id = useId();
   return (
     <Wrapped id={id} label={label} hint={hint} required={required} error={error}>
-      <Textarea id={id} value={value} aria-invalid={Boolean(error)} onChange={(e) => onChange(e.target.value)} />
+      <Textarea id={id} value={value} aria-required={required} aria-invalid={Boolean(error)} aria-describedby={describedBy(id, hint, error)} onChange={(e) => onChange(e.target.value)} />
     </Wrapped>
   );
 }
@@ -121,8 +162,9 @@ export function TextAreaField({ label, hint, required, error, value, onChange }:
 export function SelectField({ label, hint, required, error, value, onChange, options, placeholder }: Common & { value: string; onChange: (value: string) => void; options: { id: string; label: string }[]; placeholder?: string }) {
   const id = useId();
   return (
-    <Wrapped id={id} label={label} hint={hint} required={required} error={error}>
-      <NativeSelect id={id} value={value} aria-invalid={Boolean(error)} onChange={(e) => onChange(e.target.value)}>
+    // A select without an empty choice always has an answer: to call it optional would be noise.
+    <Wrapped id={id} label={label} hint={hint} required={required || (placeholder === undefined && !options.some((o) => o.id === ""))} error={error}>
+      <NativeSelect id={id} value={value} aria-required={required} aria-invalid={Boolean(error)} aria-describedby={describedBy(id, hint, error)} onChange={(e) => onChange(e.target.value)}>
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((o) => (
           <option key={o.id} value={o.id}>
@@ -134,33 +176,39 @@ export function SelectField({ label, hint, required, error, value, onChange, opt
   );
 }
 
-/** Choose several of a short list (the workers of a day, the tools of a step): big toggles, not a drop-down. */
+/** One toggle of a group: a tick and the dark fill both say it is chosen. */
+export function Chip({ chosen, onClick, children }: { chosen: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={chosen}
+      onClick={onClick}
+      className={cn("inline-flex min-h-[var(--control-h)] items-center gap-2 rounded-[var(--radius)] border px-4 text-base font-semibold", chosen ? "border-foreground bg-foreground text-background" : "border-input text-foreground hover:bg-accent")}
+    >
+      {chosen && <Check className="size-5 shrink-0" aria-hidden="true" />}
+      {children}
+    </button>
+  );
+}
+
+/** Choose several of a short list (the workers of a day, the tools of a step): big toggles, not a drop-down. A tick and the fill both say it is chosen. */
 export function ChipPicker({ label, hint, options, value, onChange, empty }: { label: string; hint?: string; options: { id: string; label: string }[]; value: string[]; onChange: (value: string[]) => void; empty?: string }) {
   const id = useId();
   const toggle = (optionId: string) => onChange(value.includes(optionId) ? value.filter((v) => v !== optionId) : [...value, optionId]);
   return (
-    <div role="group" aria-labelledby={id} className="space-y-1.5">
-      <p id={id} className="text-sm font-medium">
+    <div role="group" aria-labelledby={id} className="space-y-2">
+      <p id={id} className="text-base font-semibold">
         {label}
       </p>
       {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       {options.length === 0 && empty ? (
-        <p className="text-sm text-muted-foreground">{empty}</p>
+        <p className="text-base text-muted-foreground">{empty}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {options.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              aria-pressed={value.includes(o.id)}
-              onClick={() => toggle(o.id)}
-              className={cn(
-                "min-h-[var(--control-h)] rounded-md border px-4 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                value.includes(o.id) ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-card text-foreground hover:bg-accent",
-              )}
-            >
+            <Chip key={o.id} chosen={value.includes(o.id)} onClick={() => toggle(o.id)}>
               {o.label}
-            </button>
+            </Chip>
           ))}
         </div>
       )}
@@ -171,9 +219,9 @@ export function ChipPicker({ label, hint, options, value, onChange, empty }: { l
 /** A small figure with its name, as a block of an overview. */
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-base font-medium">{children}</dd>
+      <dd className="text-base font-semibold [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }

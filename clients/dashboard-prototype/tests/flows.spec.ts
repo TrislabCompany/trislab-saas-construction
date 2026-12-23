@@ -133,7 +133,7 @@ test("the site diary gives the hours to the people ticked, and the hours show in
   await goTo(page, "HRM", "Employees");
   await page.getByRole("link", { name: /Dejan/ }).click();
   // The hours of the last weeks are a grid of days; a day with hours opens what was done that day.
-  await page.getByRole("gridcell", { name: /: \d+([.,]\d+)? hours$/ }).last().click();
+  await page.getByRole("button", { name: /: \d+([.,]\d+)? hours$/ }).last().click();
   await expect(page.getByText(/Fasada, Mlinska 12/).first()).toBeVisible();
 });
 
@@ -260,7 +260,7 @@ test("settings: the profile is saved and the menu leads to every tab", async ({ 
   await toast(page, "Profile saved");
 
   for (const tab of ["Security", "Appearance", "Notifications", "Profile"]) {
-    await page.getByRole("link", { name: new RegExp(`^\\d+\\s*${tab}`) }).click();
+    await page.getByRole("link", { name: new RegExp(`^${tab}`) }).click();
     await expect(page).toHaveURL(new RegExp(`/settings/${tab.toLowerCase()}`));
   }
 });
@@ -310,9 +310,7 @@ test("access: a new user is invited, given a role, and signs in with exactly tha
   await signOut(page);
 
   // The new person signs in from the list of demo accounts: the site and the hours, but no finance and no access pages.
-  await page.getByRole("button", { name: "Sign in with a demo account" }).click();
-  await page.getByRole("dialog").getByText("Janez Novak").click();
-  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await signInAs(page, "Janez Novak");
   const nav = page.getByRole("navigation");
   await expect(nav.getByRole("button", { name: "Construction" })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Finance" })).toHaveCount(0);
@@ -324,9 +322,7 @@ test("access: a new user is invited, given a role, and signs in with exactly tha
 test("access: the accountant sees finance and customers but not the site setup", async ({ page }) => {
   await page.goto("/overview");
   await signOut(page);
-  await page.getByRole("button", { name: "Sign in with a demo account" }).click();
-  await page.getByRole("dialog").getByText("Tina Zupančič").click();
-  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await signInAs(page, "Tina Zupančič");
   const nav = page.getByRole("navigation");
   await expect(nav.getByRole("button", { name: "Finance" })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Customers" })).toBeVisible();
@@ -336,6 +332,8 @@ test("access: the accountant sees finance and customers but not the site setup",
 // Signs in as one of the demo people from the sign-in page and waits for the overview.
 async function signInAs(page: Page, name: string) {
   await page.getByRole("button", { name: "Sign in with a demo account" }).click();
+  // The list is in pages: the search finds the person, as somebody trying the demo would.
+  await page.getByRole("dialog").getByRole("searchbox").fill(name);
   await page.getByRole("dialog").getByText(name, { exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
 }
@@ -534,8 +532,8 @@ test("finance: income is the paid invoices, expenses the paid delivery notes", a
   await page.goto("/overview");
   await goTo(page, "Finance", "Income and expenses");
   await expect(page.getByRole("heading", { level: 1, name: "Income and expenses" })).toBeVisible();
-  await expect(page.getByText("Paid invoices")).toBeVisible();
-  await expect(page.getByText("Paid delivery notes")).toBeVisible();
+  await expect(page.getByText("Paid invoices").filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByText("Paid delivery notes").filter({ visible: true })).toHaveCount(1);
 });
 
 test("the planner moves the start of a site with the arrow keys and can undo it", async ({ page }) => {
@@ -568,6 +566,7 @@ test("chat: a message is written on the level of the firm and shows in the threa
 test("chat of a site: a new tab opens, and only people tied to the site can be put in it", async ({ page }) => {
   await page.goto("/construction/sites");
   await page.getByRole("link", { name: /Mlinska/ }).first().click();
+  await page.getByRole("link", { name: "Talk about this site" }).click();
   await page.getByRole("tab", { name: "New chat" }).click();
   const picker = page.getByRole("group", { name: "Who is in it" });
   await expect(picker.getByRole("button").first()).toBeVisible();

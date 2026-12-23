@@ -1,4 +1,4 @@
-import { createFrameworkI18n, namespacesFromGlob, SUPPORTED_LANGUAGES, type Catalog, type CatalogLoader } from "@trislabcompany/framework-ui";
+import { createFrameworkI18n, namespacesFromGlob, type Catalog, type CatalogLoader } from "@trislabcompany/framework-ui";
 import { identityTranslations } from "@trislabcompany/module-identity";
 import { partiesTranslations } from "@trislabcompany/module-parties";
 import dashboardCommon from "../../dashboard/src/locales/en-US/common.json";
@@ -10,7 +10,21 @@ import ownAuth from "@/locales/en-US/auth.json";
 // The same set-up as clients/dashboard, whose catalogs it reads in place: its texts are the dashboard's own, and what
 // the prototype draws adds its own keys on top. A key both have takes the prototype's text, so a changed word of the
 // shell (docs/prototypes.md) is one line in this folder's common.json.
-export const SUPPORTED = SUPPORTED_LANGUAGES;
+
+/** The languages of Construction, each in its own words. Serbian is in the Latin script. */
+export const LANGUAGES = [
+  { tag: "sl-SI", name: "Slovenščina" },
+  { tag: "sr-Latn-RS", name: "Srpski" },
+  { tag: "hr-HR", name: "Hrvatski" },
+  { tag: "en-US", name: "English" },
+  { tag: "it-IT", name: "Italiano" },
+  { tag: "de-DE", name: "Deutsch" },
+] as const;
+export type LanguageTag = (typeof LANGUAGES)[number]["tag"];
+export const SUPPORTED: readonly LanguageTag[] = LANGUAGES.map((l) => l.tag);
+
+/** `de-AT` is `de-DE` and `sr` or `sr-RS` is Serbian in Latin: the tag with the same language, else the tag as it is. */
+const toCanonical = (tag: string): string => SUPPORTED.find((s) => s === tag) ?? SUPPORTED.find((s) => s.split("-")[0] === tag.split("-")[0]?.toLowerCase()) ?? tag;
 
 const eagerCatalogs = {
   common: { ...dashboardCommon, ...enCommon },
@@ -34,6 +48,7 @@ const lazyCatalogs = {
   hours: () => import("@/locales/en-US/hours.json"),
   diary: () => import("@/locales/en-US/diary.json"),
   prefs: () => import("@/locales/en-US/prefs.json"),
+  look: () => import("@/locales/en-US/look.json"),
   crm: () => import("@/locales/en-US/crm.json"),
   construction: () => import("@/locales/en-US/construction.json"),
   procurement: () => import("@/locales/en-US/procurement.json"),
@@ -56,31 +71,45 @@ export type Catalogs = typeof eagerCatalogs & {
   [K in LazyNamespace]: Awaited<ReturnType<(typeof lazyCatalogs)[K]>>["default"];
 };
 
-/** The dashboard's Slovenian catalog of a namespace and the prototype's, as one: the prototype's text wins. */
-function merged(base: CatalogLoader | undefined, over: CatalogLoader): CatalogLoader {
-  if (!base) return over;
-  return async () => {
-    const [a, b] = await Promise.all([base(), over()]);
-    return { default: { ...a.default, ...b.default } };
-  };
+type Loaders = Record<string, CatalogLoader>;
+
+/** Two catalogs of one language as one, namespace by namespace: the text of `over` wins. */
+function merged(base: Loaders, over: Loaders): Loaders {
+  const all: Loaders = { ...base, ...over };
+  for (const [name, own] of Object.entries(over)) {
+    const under = base[name];
+    if (!under) continue;
+    all[name] = async () => {
+      const [a, b] = await Promise.all([under(), own()]);
+      return { default: { ...a.default, ...b.default } };
+    };
+  }
+  return all;
 }
 
-const dashboardSl = namespacesFromGlob(import.meta.glob("../../dashboard/src/locales/sl-SI/*.json"));
-const ownSl = namespacesFromGlob(import.meta.glob("./locales/sl-SI/*.json"));
-const slovenian: Record<string, CatalogLoader> = { ...dashboardSl, ...ownSl };
-for (const name of Object.keys(ownSl)) slovenian[name] = merged(dashboardSl[name], ownSl[name]!);
+// Slovenian: the dashboard's and the packages' own catalogs, and the prototype's over them.
+const slovenian = {
+  ...merged(namespacesFromGlob(import.meta.glob("../../dashboard/src/locales/sl-SI/*.json")), namespacesFromGlob(import.meta.glob("./locales/sl-SI/*.json"))),
+  ...identityTranslations["sl-SI"],
+  ...partiesTranslations["sl-SI"],
+};
+
+// The other languages: the dashboard and the packages have no catalog in them yet, so `locales-shell` holds the texts of
+// the dashboard's shell and settings, and `locales` the prototype's. The pages of module-identity (users, groups,
+// security) fall back to English until the package has them (docs/design-system.md, "What the framework needs").
+const languages: Record<string, Loaders> = {
+  "sl-SI": slovenian,
+  "sr-Latn-RS": merged(namespacesFromGlob(import.meta.glob("./locales-shell/sr-Latn-RS/*.json")), namespacesFromGlob(import.meta.glob("./locales/sr-Latn-RS/*.json"))),
+  "hr-HR": merged(namespacesFromGlob(import.meta.glob("./locales-shell/hr-HR/*.json")), namespacesFromGlob(import.meta.glob("./locales/hr-HR/*.json"))),
+  "it-IT": merged(namespacesFromGlob(import.meta.glob("./locales-shell/it-IT/*.json")), namespacesFromGlob(import.meta.glob("./locales/it-IT/*.json"))),
+  "de-DE": merged(namespacesFromGlob(import.meta.glob("./locales-shell/de-DE/*.json")), namespacesFromGlob(import.meta.glob("./locales/de-DE/*.json"))),
+};
 
 const framework = createFrameworkI18n<LazyNamespace>({
   storageKey: "tl.dashboard-prototype",
   eager: eagerCatalogs,
   lazy: lazyCatalogs,
-  languages: {
-    "sl-SI": {
-      ...slovenian,
-      ...identityTranslations["sl-SI"],
-      ...partiesTranslations["sl-SI"],
-    },
-  },
+  languages,
   onMissingKey: (key) => {
     if (import.meta.env.DEV) {
       console.warn(`[i18n] missing key: ${key}`);
@@ -88,8 +117,16 @@ const framework = createFrameworkI18n<LazyNamespace>({
   },
 });
 
+// framework-ui 0.21 knows two languages by a constant, and passes it to i18next's `init`. Its loading, fallback and
+// switching work for any tag, so only those two options are widened here. It goes away when `createFrameworkI18n` takes
+// the product's list of languages.
+const instance = framework.i18n;
+const init = instance.init.bind(instance) as (options: object) => ReturnType<typeof instance.init>;
+instance.init = ((options: { detection?: object }) =>
+  init({ ...options, supportedLngs: [...SUPPORTED], detection: { ...options.detection, convertDetectedLanguage: toCanonical } })) as typeof instance.init;
+
 export const NAMESPACES = framework.namespaces;
 export const { loadNamespaces, changeLanguage } = framework;
 export const initI18n = (deploymentDefault: string) => framework.init(deploymentDefault);
 
-export default framework.i18n;
+export default instance;

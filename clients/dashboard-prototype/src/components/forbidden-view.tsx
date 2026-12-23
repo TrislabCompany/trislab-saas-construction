@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Home, ShieldOff } from "lucide-react";
+import { Sign } from "@/components/sign";
 import { Button } from "@/components/ui/button";
 import { featureOf } from "@/lib/permissions";
 import { record } from "@/prototype/audit";
@@ -25,20 +25,15 @@ export function ForbiddenView() {
   }, [pathname]);
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center p-6" data-testid="forbidden">
-      <div className="flex w-full max-w-[420px] flex-col items-center text-center tl-enter">
-        <div className="mb-5 grid size-14 place-items-center rounded-2xl bg-[var(--color-muted)]">
-          <ShieldOff className="size-6 text-muted-foreground/50" aria-hidden />
-        </div>
-        <h1 className="mb-2 font-display text-2xl font-semibold tracking-tight text-[var(--color-foreground)]">{t("forbidden.title")}</h1>
-        <p className="mb-7 max-w-[360px] text-[14px] leading-relaxed text-[var(--color-muted-foreground)]">{t("forbidden.body")}</p>
-        <Button asChild className="h-11 px-5 text-[14px] font-semibold">
-          <Link to="/">
-            <Home className="size-4" />
-            <span>{t("forbidden.backHome")}</span>
-          </Link>
-        </Button>
-      </div>
+    <div className="space-y-4 py-8" data-testid="forbidden">
+      <h1 className="flex items-start gap-3 font-display text-3xl font-bold">
+        <Sign kind="stop" className="mt-1.5" />
+        {t("forbidden.title")}
+      </h1>
+      <p className="max-w-prose text-base text-muted-foreground">{t("forbidden.body")}</p>
+      <Button asChild>
+        <Link to="/">{t("forbidden.backHome")}</Link>
+      </Button>
     </div>
   );
 }

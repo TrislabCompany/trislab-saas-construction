@@ -1,12 +1,13 @@
 import { useId, useState } from "react";
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ArrowLeft, CircleCheck, CircleX, Download, Eye, ListPlus, PencilLine, Plus, Save, Send, Trash2 } from "lucide-react";
+import { CircleCheck, CircleX, Download, Eye, ListPlus, PencilLine, Plus, Save, Send, Trash2 } from "lucide-react";
 import { Badge, Button, Input } from "@trislabcompany/framework-ui";
 import { NativeSelect, Textarea } from "@/components/controls";
+import { BackLink, FieldError } from "@/components/form-kit";
 import { NumberInput } from "@/components/number-input";
-import { StatusBadge } from "@/components/status-badge";
+import { PagedList } from "@/components/paged-list";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/list";
 import { useFormat } from "@/hooks/use-format";
@@ -57,23 +58,14 @@ export function QuotePage() {
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <Link
-          to={`/quotes/projects/${project.id}`}
-          className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <ArrowLeft className="size-5" aria-hidden="true" />
-          {t("back")}
-        </Link>
+        <BackLink to={`/quotes/projects/${project.id}`}>{t("back")}</BackLink>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="font-display text-4xl font-semibold tracking-tight">{t("title", { number: quote.version })}</h1>
+          <h1 className="font-display text-3xl font-bold">{t("title", { number: quote.version })}</h1>
           <Badge variant={quote.status === "accepted" ? "success" : quote.status === "sent" ? "info" : "outline"} className="text-sm">
             {t(`status.${quote.status}`)}
           </Badge>
         </div>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted-foreground">
-          {project.name} · {project.client}
-          <StatusBadge status={project.status} />
-        </p>
+        <p className="text-base text-muted-foreground">{[project.name, project.client].filter(Boolean).join(", ")}</p>
         {quote.sentOn && <p className="text-base text-muted-foreground">{t("sentOn", { date: date(quote.sentOn), to: quote.sentTo })}</p>}
       </div>
 
@@ -91,11 +83,13 @@ export function QuotePage() {
             )}
           </div>
           {quote.lines.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border-strong px-4 py-8 text-center text-muted-foreground">{t("lines.empty")}</p>
+            <p className="border-y border-border py-8 text-base text-muted-foreground">{t("lines.empty")}</p>
           ) : (
-            <ul className="border-t border-border">
-              {quote.lines.map((line) => (
-                <li key={line.id} className="space-y-2 border-b border-border px-1 py-3 lg:px-2">
+            <PagedList
+              className="divide-y divide-border border-y border-border"
+              items={quote.lines}
+              render={(line) => (
+                <li className="space-y-2 py-[var(--list-row-py)] sm:px-2">
                   <div className="flex items-start gap-3">
                     <span className="w-9 shrink-0 pt-0.5 font-display text-lg font-semibold tabular-nums text-muted-foreground">{line.number}</span>
                     <p className="min-w-0 flex-1 text-base leading-snug">{line.description}</p>
@@ -114,7 +108,7 @@ export function QuotePage() {
                       </Button>
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pl-12">
+                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 sm:pl-12">
                     {draft ? (
                       <div className="flex flex-wrap items-start gap-2">
                         <div className="w-28">
@@ -132,23 +126,23 @@ export function QuotePage() {
                         {number(line.quantity)} {line.unit} × {money(line.unitPrice)}
                       </p>
                     )}
-                    <p className="font-display text-xl font-semibold tabular-nums">{money(line.quantity * line.unitPrice)}</p>
+                    <p className="text-base font-bold tabular-nums">{money(line.quantity * line.unitPrice)}</p>
                   </div>
                 </li>
-              ))}
-            </ul>
+              )}
+            />
           )}
         </section>
 
         <aside className="space-y-6 lg:sticky lg:top-6">
-          <section aria-labelledby="terms" className="space-y-4 rounded-md border border-border-strong bg-card p-4">
+          <section aria-labelledby="terms" className="space-y-4">
             <h2 id="terms" className="font-display text-xl font-semibold">
               {t("terms.title")}
             </h2>
             <TermsFields quote={quote} disabled={!draft} onChange={change} />
           </section>
 
-          <section aria-labelledby="totals" className="space-y-2 rounded-md border border-border-strong bg-card p-4">
+          <section aria-labelledby="totals" className="space-y-2 border-t border-border pt-5">
             <h2 id="totals" className="font-display text-xl font-semibold">
               {t("totals.title")}
             </h2>
@@ -301,7 +295,7 @@ function Totals({ quote }: { quote: Quote }) {
         <dt className="text-muted-foreground">{t("totals.vat", { percent: Math.round(VAT_RATE * 100) })}</dt>
         <dd>{money(quoteVat(quote))}</dd>
       </div>
-      <div className={`${row} border-t-2 border-foreground pt-2`}>
+      <div className={`${row} border-t border-foreground pt-2`}>
         <dt className="font-medium">{t("totals.total")}</dt>
         <dd className="font-display text-2xl font-semibold">{money(quoteTotal(quote))}</dd>
       </div>
@@ -357,7 +351,7 @@ function AddLineDialog({ open, onOpenChange, quote, onAdd }: { open: boolean; on
           {seesPrices && (
             <Field id={`${uid}-p`} label={t("lines.dialog.price")} required>
               <NumberInput value={form.unitPrice} label={t("lines.dialog.price")} min={0} onCommit={(unitPrice) => setForm((f) => ({ ...f, unitPrice }))} className="text-left" />
-              {tried && form.unitPrice <= 0 && <p className="text-sm font-medium text-destructive">{t("lines.dialog.priceRequired")}</p>}
+              {tried && form.unitPrice <= 0 && <FieldError>{t("lines.dialog.priceRequired")}</FieldError>}
             </Field>
           )}
           </DialogBody>
@@ -472,7 +466,7 @@ function SendDialog({ open, onOpenChange, project, onSend }: { open: boolean; on
           <DialogBody>
           <Field id={`${uid}-to`} label={t("send.to")} required>
             <Input id={`${uid}-to`} type="email" value={to} onChange={(e) => setTo(e.target.value)} className="h-11 text-base" aria-invalid={tried && !valid} autoFocus />
-            {tried && !valid && <p className="text-sm font-medium text-destructive">{t("send.invalid")}</p>}
+            {tried && !valid && <FieldError>{t("send.invalid")}</FieldError>}
           </Field>
           <Field id={`${uid}-m`} label={t("send.message")} hint={t("send.messageHint")}>
             <Textarea id={`${uid}-m`} value={message} onChange={(e) => setMessage(e.target.value)} />

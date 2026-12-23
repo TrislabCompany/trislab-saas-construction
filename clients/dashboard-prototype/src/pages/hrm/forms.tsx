@@ -31,7 +31,7 @@ export function FormsPage() {
   return (
     <div className="space-y-6">
       <EntityPageHeader icon={FileSignature} title={t("forms.title")} description={t("forms.description")} />
-      <section aria-labelledby="forms-start" className="space-y-3 rounded-md border border-border bg-card p-4">
+      <section aria-labelledby="forms-start" className="space-y-3">
         <h2 id="forms-start" className="font-display text-xl font-semibold">
           {t("forms.start")}
         </h2>
@@ -94,14 +94,14 @@ export function FilledFormPage() {
 
   if (existing?.status === "signed") {
     return (
-      <div className="mx-auto w-full max-w-2xl space-y-6">
+      <div className="w-full max-w-2xl space-y-6">
         <div className="space-y-2">
           <Link to="/hrm/forms" className="inline-flex min-h-[var(--control-h)] items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground">
             <ArrowLeft className="size-5" aria-hidden="true" />
             {t("forms.title")}
           </Link>
           <h1 className="font-display text-3xl font-semibold leading-tight">{t(`forms.kind.${kind}`)}</h1>
-          <p className="flex items-center gap-2 text-base text-muted-foreground">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted-foreground">
             {existing.workerName}
             <Badge variant="success">{t("forms.status.signed")}</Badge>
             {existing.signedOn && t("forms.signedOn", { date: date(existing.signedOn) })}

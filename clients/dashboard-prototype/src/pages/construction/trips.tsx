@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Plus, Route, Trash2 } from "lucide-react";
 import { Badge, Button } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
-import { ChipPicker, FormPage, SelectField, TextAreaField, TextField, useTried } from "@/components/form-kit";
+import { ChipPicker, FieldError, FormPage, SelectField, TextAreaField, TextField, useTried } from "@/components/form-kit";
 import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
 import { NumberInput } from "@/components/number-input";
@@ -203,7 +203,7 @@ export function TripFormPage() {
       }}
     >
       <SelectField label={tk("filter.site")} required value={form.siteId} onChange={(siteId) => setForm({ ...form, siteId, orderId: "" })} options={sites.map((s) => ({ id: s.id, label: s.name }))} />
-      <SelectField label={t("trips.form.order")} hint={t("trips.form.orderHint")} value={form.orderId} onChange={pickOrder} options={siteOrders.map((o) => ({ id: o.id, label: `${o.number} · ${o.title}` }))} placeholder={t("trips.form.noOrder")} />
+      <SelectField label={t("trips.form.order")} hint={t("trips.form.orderHint")} value={form.orderId} onChange={pickOrder} options={siteOrders.map((o) => ({ id: o.id, label: `${o.number}, ${o.title}` }))} placeholder={t("trips.form.noOrder")} />
       <TextField label={t("trips.form.purpose")} required value={form.purpose} onChange={(purpose) => setForm({ ...form, purpose })} error={tried && missing.purpose && tc("form.required")} autoFocus />
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -211,13 +211,13 @@ export function TripFormPage() {
         {merchant && <SelectField label={t("trips.form.warehouse")} value={form.warehouseId} onChange={(warehouseId) => setForm({ ...form, warehouseId })} options={merchant.warehouses.map((w) => ({ id: w.id, label: w.name }))} />}
       </div>
       {warehouse && (
-        <p className="rounded-md bg-surface-4 px-3 py-2 text-base" aria-live="polite">
+        <p className="text-base text-muted-foreground" aria-live="polite">
           {kmToSite === null ? t("trips.form.distanceUnknown", { address: warehouse.address }) : t("trips.form.distance", { address: warehouse.address, km: number(kmToSite), minutes: driveMinutes(kmToSite) })}
         </p>
       )}
 
       <ChipPicker label={t("trips.form.workers")} hint={t("trips.form.workersHint")} options={people.map((p) => ({ id: p.id, label: p.name }))} value={form.workerIds} onChange={(workerIds) => setForm({ ...form, workerIds })} />
-      {tried && missing.workers && <p className="text-sm font-medium text-destructive">{t("trips.form.workersRequired")}</p>}
+      {tried && missing.workers && <FieldError>{t("trips.form.workersRequired")}</FieldError>}
       <SelectField label={t("trips.form.vehicle")} value={form.vehicleId} onChange={(vehicleId) => setForm({ ...form, vehicleId })} options={vehicles.map((v) => ({ id: v.id, label: v.name }))} placeholder={t("trips.form.noVehicle")} />
 
       <div className="grid gap-4 sm:grid-cols-3">

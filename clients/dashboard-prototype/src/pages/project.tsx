@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { PagedList } from "@/components/paged-list";
 import { useNavigate, useParams } from "react-router-dom";
 import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarCheck, CircleCheck, CircleX, FileText, FileUp, HardHat, Image, PencilLine, Plus, Receipt, Ruler, ScanSearch, Trash2, X } from "lucide-react";
+import { CalendarCheck, CircleCheck, CircleX, FileUp, PencilLine, Plus, Receipt, ScanSearch, Trash2 } from "lucide-react";
 import { Badge, Button } from "@trislabcompany/framework-ui";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { BackLink } from "@/components/form-kit";
+import { DataList, DataRow, RowAction } from "@/components/list-kit";
 import { NextStep } from "@/components/next-step";
 import { SiteStatusBadge } from "@/components/site-status-badge";
 import { StatusBadge } from "@/components/status-badge";
@@ -28,9 +29,6 @@ import {
   useDb,
 } from "@/mocks/store";
 import { NotFoundPage } from "@/pages/not-found";
-
-const linkClass =
-  "inline-flex min-h-11 items-center gap-2 text-base font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export function ProjectPage() {
   const { t } = useTranslation("projects");
@@ -63,13 +61,10 @@ export function ProjectPage() {
 
   return (
     <div className="space-y-10">
-      <div className="space-y-4">
-        <Link to="/quotes/projects" className={linkClass}>
-          <ArrowLeft className="size-5" aria-hidden="true" />
-          {t("detail.back")}
-        </Link>
+      <div className="space-y-3">
+        <BackLink to="/quotes/projects">{t("detail.back")}</BackLink>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="font-display text-4xl font-semibold tracking-tight">{project.name}</h1>
+          <h1 className="font-display text-3xl font-bold">{project.name}</h1>
           <StatusBadge status={project.status} />
         </div>
         <dl className="grid gap-x-10 gap-y-2 text-base sm:grid-cols-2">
@@ -198,34 +193,26 @@ export function ProjectPage() {
         {project.files.length === 0 ? (
           <p className="text-muted-foreground">{t("detail.files.empty")}</p>
         ) : (
-          <PagedList
-            className="zebra divide-y divide-border border-y border-border"
-            items={project.files}
-            render={(file) => {
-              const Icon = file.kind === "photo" ? Image : file.kind === "drawing" ? Ruler : FileText;
-              return (
-                <li key={file.id} className="flex items-center gap-3 py-2">
-                  <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate text-base font-medium">{file.name}</span>
-                  <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                    {file.linesRead === null ? t("detail.files.size", { size: number(file.sizeKb) }) : t("detail.files.read", { count: file.linesRead })}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0"
-                    aria-label={t("detail.files.remove", { name: file.name })}
+          <DataList>
+            {project.files.map((file) => (
+              <DataRow
+                key={file.id}
+                title={file.name}
+                meta={file.linesRead === null ? t("detail.files.size", { size: number(file.sizeKb) }) : t("detail.files.read", { count: file.linesRead })}
+                actions={
+                  <RowAction
+                    label={t("detail.files.remove", { name: file.name })}
                     onClick={() => {
                       removeFile(project.id, file.id);
                       toast(t("toast.fileRemoved", { name: file.name }));
                     }}
                   >
-                    <X aria-hidden="true" />
-                  </Button>
-                </li>
-              );
-            }}
-          />
+                    <Trash2 aria-hidden="true" />
+                  </RowAction>
+                }
+              />
+            ))}
+          </DataList>
         )}
       </section>
 
@@ -234,25 +221,17 @@ export function ProjectPage() {
           <h2 id="quotes" className="font-display text-2xl font-semibold">
             {t("detail.quotes")}
           </h2>
-          <PagedList
-            className="zebra divide-y divide-border border-y border-border"
-            items={[...project.quotes].reverse()}
-            render={(q) => (
-              <li>
-                <Link
-                  to={`/quotes/projects/${project.id}/quote?version=${q.version}`}
-                  className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 py-3 hover:bg-surface-4/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                >
-                  <span className="text-base font-medium">{t("detail.quotes.version", { number: q.version })}</span>
-                  <Badge variant={q.status === "accepted" ? "success" : q.status === "sent" ? "info" : "outline"}>{t(`detail.quotes.${q.status}`)}</Badge>
-                  <span className="ml-auto text-right tabular-nums">
-                    <span className="font-display text-xl font-semibold">{money(quoteTotal(q))}</span>
-                    <span className="ml-2 text-sm text-muted-foreground">{t("detail.quotes.total")}</span>
-                  </span>
-                </Link>
-              </li>
-            )}
-          />
+          <DataList>
+            {[...project.quotes].reverse().map((q) => (
+              <DataRow
+                key={q.id}
+                to={`/quotes/projects/${project.id}/quote?version=${q.version}`}
+                title={t("detail.quotes.version", { number: q.version })}
+                badge={<Badge variant={q.status === "accepted" ? "success" : q.status === "sent" ? "info" : "outline"}>{t(`detail.quotes.${q.status}`)}</Badge>}
+                aside={`${money(quoteTotal(q))} ${t("detail.quotes.total")}`}
+              />
+            ))}
+          </DataList>
         </section>
       )}
 
@@ -264,7 +243,7 @@ export function ProjectPage() {
           {site ? (
             <>
               <SiteStatusBadge status={site.status} />
-              <Link to={`/construction/sites/${site.id}`} className={`${linkClass} block`}>
+              <Link to={`/construction/sites/${site.id}`} className="text-link">
                 {t("detail.site.open")}
               </Link>
             </>
@@ -279,8 +258,7 @@ export function ProjectPage() {
           <p className="text-base">{hours === 0 ? t("detail.hours.none") : t("detail.hours.total", { hours: number(hours) })}</p>
           <p className="text-base text-muted-foreground">{lastDiary ? t("detail.diary.last", { date: date(lastDiary.date) }) : t("detail.diary.none")}</p>
           {site && (
-            <Link to={`/construction/diary?site=${site.id}`} className={linkClass}>
-              <HardHat className="size-5" aria-hidden="true" />
+            <Link to={`/construction/diary?site=${site.id}`} className="text-link">
               {t("detail.diary.open")}
             </Link>
           )}
@@ -290,8 +268,7 @@ export function ProjectPage() {
             {t("detail.invoiced")}
           </h2>
           <p className="text-base">{t("detail.invoiced.percent", { percent: invoiced })}</p>
-          <Link to="/finance/invoices" className={linkClass}>
-            <Receipt className="size-5" aria-hidden="true" />
+          <Link to="/finance/invoices" className="text-link">
             {t("detail.invoiced.open")}
           </Link>
         </section>

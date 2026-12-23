@@ -50,7 +50,7 @@ export function PersonPage() {
   const total = recent.reduce((sum, h) => sum + h.hours, 0);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-8">
+    <div className="w-full max-w-3xl space-y-8">
       <div className="space-y-3">
         <Link to={base} className="inline-flex min-h-[var(--control-h)] items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-5" aria-hidden="true" />
@@ -79,13 +79,13 @@ export function PersonPage() {
       </dl>
 
       {!documents && (
-        <p role="note" className="rounded-md border border-border-strong bg-surface-4/60 px-4 py-3 text-base text-muted-foreground">
+        <p role="note" className="border-y border-border py-4 text-base text-muted-foreground">
           {t("person.documentsHidden")}
         </p>
       )}
 
       {documents && (
-      <section aria-labelledby="p-expiry" className="space-y-2 rounded-md border border-border bg-card p-4">
+      <section aria-labelledby="p-expiry" className="space-y-3">
         <h2 id="p-expiry" className="font-display text-xl font-semibold">
           {t("expiry.title")}
         </h2>
@@ -93,10 +93,10 @@ export function PersonPage() {
           <p className="text-muted-foreground">{t("expiry.none")}</p>
         ) : (
           <PagedList
-            className="space-y-2"
+            className="divide-y divide-border border-y border-border"
             items={[...worker.expiries].sort((a, b) => a.on.localeCompare(b.on))}
             render={(e) => (
-              <li className="flex justify-end">
+              <li className="py-[var(--list-row-py)]">
                 <ExpiryLine expiry={e} name={t(`expiry.${e.kind as "workVisa"}`)} reminder />
               </li>
             )}
@@ -109,7 +109,7 @@ export function PersonPage() {
       )}
 
       {worker.kind !== "subcontractor" && leaveOfAll && (
-        <section aria-labelledby="p-pay" className="space-y-3 rounded-md border border-border bg-card p-4">
+        <section aria-labelledby="p-pay" className="space-y-3">
           <h2 id="p-pay" className="font-display text-xl font-semibold">
             {t("person.leaveAndPay")}
           </h2>
@@ -129,7 +129,7 @@ export function PersonPage() {
       )}
 
       {documents && (
-      <section aria-labelledby="p-forms" className="space-y-3 rounded-md border border-border bg-card p-4">
+      <section aria-labelledby="p-forms" className="space-y-3">
         <h2 id="p-forms" className="font-display text-xl font-semibold">
           {t("person.forms")}
         </h2>
@@ -172,7 +172,7 @@ export function PersonPage() {
         </Link>
       </section>
 
-      <section aria-labelledby="p-add" className="space-y-3 rounded-md border border-border p-4">
+      <section aria-labelledby="p-add" className="space-y-3">
         <h2 id="p-add" className="font-display text-xl font-semibold">
           {t("detail.addHours")}
         </h2>
@@ -192,7 +192,7 @@ export function PersonPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label={t("detail.day")} type="date" value={day} onChange={setDay} />
             <div className="space-y-1.5">
-              <p className="text-sm font-medium">{t("detail.hoursLabel")}</p>
+              <p className="text-base font-semibold">{t("detail.hoursLabel")}</p>
               <NumberInput value={value} label={t("detail.hoursLabel")} onCommit={setValue} className="text-left" />
             </div>
           </div>

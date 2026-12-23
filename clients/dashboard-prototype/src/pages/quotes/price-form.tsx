@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { FormPage, SelectField, TextField, useTried } from "@/components/form-kit";
+import { FieldError, FormPage, SelectField, TextField, useTried } from "@/components/form-kit";
 import { NumberInput } from "@/components/number-input";
 import { Field } from "@/components/list";
 import { PRICE_CATEGORIES, savePrice, useDb, type PriceCategory } from "@/mocks/store";
@@ -47,7 +47,7 @@ export function PriceFormPage() {
       </div>
       <Field id="price" label={t("dialog.price")} required hint={t("dialog.priceHint")}>
         <NumberInput value={form.unitPrice} label={t("dialog.price")} onCommit={(unitPrice) => setForm((f) => ({ ...f, unitPrice }))} className="text-left" />
-        {tried && bad.price && <p className="text-sm font-medium text-destructive">{t("dialog.priceRequired")}</p>}
+        {tried && bad.price && <FieldError>{t("dialog.priceRequired")}</FieldError>}
       </Field>
     </FormPage>
   );

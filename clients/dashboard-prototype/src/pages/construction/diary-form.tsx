@@ -88,12 +88,9 @@ export function DiaryFormPage() {
                   type="button"
                   aria-pressed={form.weather === w}
                   onClick={() => setForm({ ...form, weather: w })}
-                  className={cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md border px-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    form.weather === w ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-card hover:bg-accent",
-                  )}
+                  className={cn("flex min-h-16 flex-col items-center justify-center gap-1 border px-1 text-sm font-semibold", form.weather === w ? "border-foreground bg-foreground text-background" : "border-input hover:bg-accent")}
                 >
-                  <Icon className="size-5" aria-hidden="true" />
+                  <Icon className="size-6" aria-hidden="true" />
                   {t(`weather.${w}`)}
                 </button>
               );
@@ -106,7 +103,7 @@ export function DiaryFormPage() {
       </FormSection>
 
       <FormSection title={t("form.who")}>
-        <ChipPicker label={t("form.workers")} hint={t("form.workersHint")} options={people.map((p) => ({ id: p.id, label: `${p.name} · ${t(`kind.${p.kind}`)}` }))} value={form.workerIds} onChange={(workerIds) => setForm({ ...form, workerIds })} empty={tc("form.none")} />
+        <ChipPicker label={t("form.workers")} hint={t("form.workersHint")} options={people.map((p) => ({ id: p.id, label: p.kind === "employee" ? p.name : `${p.name} (${t(`kind.${p.kind}`)})` }))} value={form.workerIds} onChange={(workerIds) => setForm({ ...form, workerIds })} empty={tc("form.none")} />
         <Field id="hours-each" label={t("form.hoursEach")} hint={t("form.hoursEachHint")}>
           <NumberInput value={form.hoursEach} label={t("form.hoursEach")} onCommit={(hoursEach) => setForm((f) => ({ ...f, hoursEach }))} className="text-left" />
         </Field>

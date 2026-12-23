@@ -86,7 +86,7 @@ export function GdprPage() {
         <p className="max-w-3xl text-muted-foreground">{t("gdpr.requests.hint")}</p>
 
         <div className="flex flex-wrap items-end gap-3">
-          <label className="flex min-w-64 flex-col gap-1.5 text-sm font-medium">
+          <label className="flex w-full flex-col gap-1.5 sm:w-auto sm:min-w-64 text-sm font-medium">
             {t("gdpr.requests.who")}
             <NativeSelect value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
               <option value="">{t("gdpr.requests.choose")}</option>

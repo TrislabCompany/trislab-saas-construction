@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { MapPin, Plus, Truck, Wrench } from "lucide-react";
+import { Plus, Truck, Wrench } from "lucide-react";
 import { Badge, Button } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
 import { EntityPageHeader } from "@/components/list";
@@ -54,13 +54,12 @@ export function AssetsPage({ group }: { group: AssetGroup }) {
       <ListToolbar search={{ value: query, onChange: setQuery, label: t("search.label"), placeholder: t("search.placeholder") }} />
 
       {group === "tools" && inGroup.length > 0 && (
-        <section aria-labelledby="where" className="space-y-3 rounded-md border border-border bg-card p-4">
-          <h2 id="where" className="flex items-center gap-2 font-display text-xl font-semibold">
-            <MapPin className="size-5" aria-hidden="true" />
+        <section aria-labelledby="where" className="space-y-3">
+          <h2 id="where" className="font-display text-xl font-bold">
             {t("track.title")}
           </h2>
           <p className="text-sm text-muted-foreground">{t("track.hint")}</p>
-          <ul className="zebra divide-y divide-border">
+          <ul className="zebra divide-y divide-border border-y border-border">
             {paged.rows.map((a) => (
               <li key={a.id} className="grid items-center gap-2 py-2 sm:grid-cols-[1fr_minmax(0,18rem)]">
                 <span className="min-w-0">

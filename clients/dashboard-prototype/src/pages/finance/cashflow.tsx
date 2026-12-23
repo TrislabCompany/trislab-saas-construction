@@ -13,8 +13,7 @@ import { useFormat } from "@/hooks/use-format";
 import { inRange, rangeOf, stepsOf, type Period } from "@/lib/periods";
 import { movements, useFinance } from "@/mocks/finance";
 import { today } from "@/mocks/util";
-import { Pager } from "@/components/pager";
-import { usePaged } from "@/lib/use-paged";
+import { DataTable } from "@/components/data-table";
 
 // Income and expenses of the firm over a year, a quarter, a month or a week. Income is an invoice that is paid, an
 // expense is a delivery note that is paid; both are the net amount, without VAT. Finance holds the paid invoices
@@ -55,7 +54,6 @@ export function CashflowPage() {
     })
     .filter((s) => s.income > 0 || s.expense > 0)
     .sort((a, b) => b.income - b.expense - (a.income - a.expense));
-  const paged = usePaged(perSite);
 
   return (
     <div className="space-y-6">
@@ -74,8 +72,8 @@ export function CashflowPage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatTile label={t("cash.income")} value={money(income)} hint={t("cash.incomeHint")} tone="good" />
-        <StatTile label={t("cash.expense")} value={money(expense)} hint={t("cash.expenseHint")} tone="bad" />
+        <StatTile label={t("cash.income")} value={money(income)} hint={t("cash.incomeHint")} />
+        <StatTile label={t("cash.expense")} value={money(expense)} hint={t("cash.expenseHint")} />
         <StatTile label={t("cash.result")} value={`${result > 0 ? "+" : ""}${money(result)}`} hint={result >= 0 ? t("cash.resultGood") : t("cash.resultBad")} tone={result >= 0 ? "good" : "warn"} />
       </div>
 
@@ -85,8 +83,8 @@ export function CashflowPage() {
           rows={rows}
           format={money}
           series={[
-            { key: "in", label: t("cash.income"), className: "bg-success" },
-            { key: "out", label: t("cash.expense"), className: "bg-destructive" },
+            { key: "in", label: t("cash.income"), className: "bg-chart-1" },
+            { key: "out", label: t("cash.expense"), className: "bg-chart-2" },
           ]}
         />
       </Panel>
@@ -96,31 +94,18 @@ export function CashflowPage() {
           {perSite.length === 0 ? (
             <p className="text-muted-foreground">{t("cash.noMovements")}</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[30rem] text-left text-base">
-                <thead>
-                  <tr className="border-b border-border-strong text-sm text-muted-foreground">
-                    <th scope="col" className="py-2 pr-3 font-medium">{t("cash.site")}</th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">{t("cash.income")}</th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">{t("cash.expense")}</th>
-                    <th scope="col" className="py-2 pl-3 text-right font-medium">{t("cash.result")}</th>
-                  </tr>
-                </thead>
-                <tbody className="zebra">
-                  {paged.rows.map((s) => (
-                    <tr key={s.id} className="border-b border-border last:border-b-0">
-                      <th scope="row" className="py-2 pr-3 font-medium">
-                        <Link plain to={`/construction/sites/${s.id}`} className="text-primary-text hover:underline">{s.name}</Link>
-                      </th>
-                      <td className="px-3 py-2 text-right tabular-nums">{money(s.income)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{money(s.expense)}</td>
-                      <td className="py-2 pl-3 text-right font-semibold tabular-nums">{money(s.income - s.expense)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <Pager {...paged.pager} />
-            </div>
+            <DataTable
+              caption={t("cash.bySite")}
+              rows={perSite}
+              rowKey={(s) => s.id}
+              resetKey={`${from}${to}`}
+              columns={[
+                { key: "site", header: t("cash.site"), sortBy: (s) => s.name, cell: (s) => <Link plain to={`/construction/sites/${s.id}`} className="text-link">{s.name}</Link> },
+                { key: "income", header: t("cash.income"), numeric: true, sortBy: (s) => s.income, cell: (s) => money(s.income) },
+                { key: "expense", header: t("cash.expense"), numeric: true, sortBy: (s) => s.expense, cell: (s) => money(s.expense) },
+                { key: "result", header: t("cash.result"), numeric: true, strong: true, sortBy: (s) => s.income - s.expense, cell: (s) => money(s.income - s.expense) },
+              ]}
+            />
           )}
         </Panel>
       )}
@@ -143,7 +128,7 @@ export function CashflowPage() {
                     {t(m.direction === "in" ? "cash.in" : "cash.out")}
                   </Badge>
                 }
-                aside={<span className="font-display text-xl font-semibold">{`${m.direction === "in" ? "+" : "−"}${money(m.net)}`}</span>}
+                aside={`${m.direction === "in" ? "+" : "−"}${money(m.net)}`}
               />
             ))}
           </DataList>

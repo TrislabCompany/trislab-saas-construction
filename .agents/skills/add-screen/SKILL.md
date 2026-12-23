@@ -19,7 +19,7 @@ is replaced by the module's API. So write it as you would write the real one. Re
    `/crm/customers/:id`, `/crm/customers/new`. A module is one backend unit (`crm`, `quotes`, `construction`,
    `schedule`, `hrm`, `assets`, `finance`); never a route that skips the module.
 2. Add the feature to its module in `src/components/layout/nav-data.ts`. A feature that is only planned has
-   `planned: true` and a `hintKey` (`planned.<id>` in `common.json`, both languages): its route opens the "not built
+   `planned: true` and a `hintKey` (`planned.<id>` in `common.json`, all languages): its route opens the "not built
    yet" page. When you build it, remove `planned`.
 3. Add the lazy route in `src/routes.tsx`, guarded with `navGate("/<module>/<feature>")`, and its namespace in the
    `lazyNamed` call.
@@ -33,15 +33,18 @@ is replaced by the module's API. So write it as you would write the real one. Re
   toast on save and a return to where the person came from. A dialog is only for a quick confirmation (delete,
   discard), through `confirm-dialog.tsx`.
 - **Mobile first.** Write the phone layout first and widen with `sm:` and `lg:`. Targets are at least
-  `min-h-[var(--control-h)]` (44 px, 36 px when compact); no horizontal scroll at 375 px; inputs use `text-base`
+  `min-h-[var(--control-h)]` (48 px, 40 px when compact); no horizontal scroll at 320 px with the largest text; inputs use `text-base`
   (16 px) so a phone doesn't zoom; wide tables become rows on a phone.
+- **One look** (`docs/design-system.md`): one main action per page, a status as a `Sign` with its word, sizes from the
+  tokens, and every list and table paged (`usePaged`, `Pager`).
 - **Data comes from the module's own mock file** (`src/mocks/<module>.ts`) through its hooks and actions, never from
   another module's file. What a screen shows of another module is a snapshot stored in its own module (see
   `module-link`).
 - Pages are named exports, one per file in `src/pages/<module>/<feature>.tsx`. Per-call data goes through the action's
   argument. No raw colour: use the theme's variables (`scripts/test-clients.sh` fails on a raw colour).
-- Every text is in `src/locales/en-US/<namespace>.json` and `sl-SI/<namespace>.json`, with the namespace registered
-  in `src/i18n.ts`. Slovenian plural keys use `_one`, `_two`, `_few`, `_other`. A label says what the person does
+- Every text is in `src/locales/<language>/<namespace>.json` for all six languages (en-US, sl-SI, hr-HR, sr-Latn-RS,
+  it-IT, de-DE), with the namespace registered in `src/i18n.ts` and named on its route. Slovenian plural keys use
+  `_one`, `_two`, `_few`, `_other`; Croatian and Serbian `_one`, `_few`, `_other`. A label says what the person does
   ("Save the customer"), and an empty state says what to do next.
 
 ## Check

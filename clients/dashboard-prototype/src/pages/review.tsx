@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ArrowLeft, FileText, ScanSearch } from "lucide-react";
+import { FileText, ScanSearch } from "lucide-react";
 import { Button, cn } from "@trislabcompany/framework-ui";
+import { BackLink } from "@/components/form-kit";
+import { Pager } from "@/components/pager";
 import { ReviewLine } from "@/components/review-line";
 import { useFormat } from "@/hooks/use-format";
+import { usePaged } from "@/lib/use-paged";
 import { REVIEW_PAGES } from "@/mocks/review";
 import { createQuote, decideLine, lineUnitPrice, linesToCheck, projectOf, useDb } from "@/mocks/store";
 import { NotFoundPage } from "@/pages/not-found";
@@ -23,6 +26,7 @@ export function ReviewPage() {
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   // True once the quote is made: the lines are gone then, and the redirect below must not beat the move to the quote.
   const [leaving, setLeaving] = useState(false);
+  const paged = usePaged(lines);
 
   if (!project) return <NotFoundPage />;
   // Nothing to check (any more): the quote has been made, or no bill of quantities has been added yet.
@@ -36,8 +40,11 @@ export function ReviewPage() {
   const selected = lines.find((line) => line.id === (selectedId ?? firstToCheck?.id ?? lines[0]?.id)) ?? lines[0];
   const pageLines = lines.filter((line) => line.page === selected?.page);
 
-  // Focus, not only scroll: a keyboard user lands on the line.
-  const goToNext = () => document.querySelector<HTMLElement>("[data-needs-look] button")?.focus();
+  // Focus, not only scroll: a keyboard user lands on the line, also when it is on another page of the list.
+  const goToNext = () => {
+    if (!paged.rows.some((line) => line.status !== "matched" && !project.decisions[line.id]) && firstToCheck) paged.pager.onPage(Math.floor(lines.indexOf(firstToCheck) / paged.size));
+    setTimeout(() => document.querySelector<HTMLElement>("[data-needs-look] button")?.focus(), 0);
+  };
 
   const create = () => {
     if (createQuote(project.id)) {
@@ -50,14 +57,8 @@ export function ReviewPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <Link
-          to={`/quotes/projects/${project.id}`}
-          className="inline-flex min-h-11 items-center gap-2 text-base font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <ArrowLeft className="size-5" aria-hidden="true" />
-          {t("back")}
-        </Link>
-        <h1 className="font-display text-4xl font-semibold tracking-tight">{t("title")}</h1>
+        <BackLink to={`/quotes/projects/${project.id}`}>{t("back")}</BackLink>
+        <h1 className="font-display text-3xl font-bold">{t("title")}</h1>
         <p className="text-base text-muted-foreground">{project.name}</p>
       </div>
 
@@ -67,7 +68,7 @@ export function ReviewPage() {
           <h2 id="source" className="font-display text-2xl font-semibold">
             {t("document.title")}
           </h2>
-          <div aria-hidden="true" className="space-y-3 rounded-sm border border-border-strong bg-card p-5 shadow-sm">
+          <div aria-hidden="true" className="space-y-3 rounded-sm border border-border-strong bg-card p-5">
             <p className="flex items-center gap-2 border-b border-border pb-2 text-sm text-muted-foreground">
               <FileText className="size-4" />
               {t("document.page", { page: selected?.page ?? 1, pages: REVIEW_PAGES })}
@@ -96,7 +97,7 @@ export function ReviewPage() {
           </div>
 
           <ul className="border-t border-border">
-            {lines.map((line) => (
+            {paged.rows.map((line) => (
               <ReviewLine
                 key={line.id}
                 line={line}
@@ -107,9 +108,10 @@ export function ReviewPage() {
               />
             ))}
           </ul>
+          <Pager {...paged.pager} />
 
           {/* The gate: what the quote comes to, why it cannot be created yet, and the way to the next line. */}
-          <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 border-foreground bg-background py-3">
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border-strong pt-4">
             <div className="min-w-0 flex-1 basis-64">
               <p id="gate-message" className="text-base font-medium" aria-live="polite">
                 {unresolved > 0 ? t("gate.blocked", { count: unresolved }) : t("gate.ready")}
@@ -120,7 +122,7 @@ export function ReviewPage() {
               <span className="mr-2 text-sm font-medium text-muted-foreground">{t("total.label")}</span>
               {money(total)}
             </p>
-            <div className="flex gap-3">
+            <div className="flex w-full flex-col gap-3 sm:flex-row">
               <Button size="lg" className="min-h-11" disabled={unresolved > 0} aria-describedby="gate-message" onClick={create}>
                 {t("gate.create")}
               </Button>

@@ -1,0 +1,21 @@
+{
+  "page.title": "File",
+  "page.description": "Aggiungi immagini, documenti o archivi. Li vedi solo tu. Se nell'anteprima rendi pubblico un file, lo vedono tutti nell'impresa sotto Condivisi.",
+  "search.placeholder": "Cerca per nome del file…",
+  "empty.mine.title": "Ancora nessun file",
+  "empty.shared.title": "Ancora niente di condiviso",
+  "empty.noMatch.title": "Nessun risultato",
+  "imageInput.upload": "Carica",
+  "imageInput.pasteUrl": "Incolla URL",
+  "imageInput.replace": "Sostituisci l'immagine",
+  "imageInput.choose": "Scegli un'immagine",
+  "imageInput.remove": "Togli",
+  "imageInput.urlPlaceholder": "https://…",
+  "imageInput.hintUpload": "JPG, PNG, WebP o GIF, fino a {{size}}",
+  "imageInput.hintUrl": "Link diretto a un'immagine che si trova altrove.",
+  "imageInput.toastUploaded": "Immagine caricata",
+  "imageInput.uploadFailed": "Caricamento non riuscito",
+  "imageInput.noPublicUrl": "Il server non ha restituito un indirizzo pubblico per questo file.",
+  "pim.count_one": "{{count, number}} immagine, JPG, PNG, WebP o GIF, fino a 10 MB",
+  "pim.count_other": "{{count, number}} immagini, JPG, PNG, WebP o GIF, fino a 10 MB"
+}

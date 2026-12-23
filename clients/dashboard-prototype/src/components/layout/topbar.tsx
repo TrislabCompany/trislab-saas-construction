@@ -1,150 +1,78 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { ParseKeys } from "i18next";
-import {
-  Building2,
-  Check,
-  ChevronsUpDown,
-  KeyRound,
-  Languages,
-  LogOut,
-  Monitor,
-  Moon,
-  Search,
-  Settings as SettingsIcon,
-  Sun,
-  UserRound,
-} from "lucide-react";
+import { Building2, Check, KeyRound, LogOut, Plus, Search, Settings as SettingsIcon, Sun, UserRound } from "lucide-react";
 import { useCommandPalette } from "@/components/command-palette/command-palette-context";
-import { MobileNavTrigger } from "@/components/layout/mobile-nav";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { QuickAdd, useQuickActions } from "@/components/layout/quick-add";
+import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Avatar } from "@/components/ui/avatar";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { API_KEYS_GATE } from "@/components/layout/nav-data";
 import { getMyProfileWithETag, updateMyProfile } from "@/api/identity";
+import { isGranted } from "@/auth/route-gate";
 import { getMyTenants } from "@/auth/api";
 import { apiFetch } from "@/lib/api-client";
-import { formatNumber } from "@/lib/list-helpers";
-import i18n, { changeLanguage, SUPPORTED } from "@/i18n";
+import i18n, { changeLanguage, LANGUAGES } from "@/i18n";
 import { useAuth } from "@/auth/use-auth";
-import { useSseStatus } from "@/sse/sse-context";
-import { useTheme } from "@/components/theme/theme-context";
+import { isHighContrast, setReading, useReading } from "@/lib/reading";
 import { cn } from "@/lib/cn";
 
-// The dashboard's top bar (clients/dashboard/src/components/layout/topbar.tsx) with one change: under the name it shows
-// what the person is in the firm, their roles (Owner, Site foreman), and not the tenant's technical name ("kranjc"),
-// which was the same for everybody. The sign-out dialog shows the same. Everything else is the dashboard's own.
+// The top bar, laid over the dashboard's: the firm on a phone (the menu shows it on a wide screen), Add on a wide screen
+// (the bottom bar has it on a phone), search, the bell and the person. The menu of the person holds what is theirs: the
+// language, sunlight, their settings and the way out. The light and dark scheme is in Settings, Appearance.
 
 function initialsOf(name?: string | null): string {
-  if (!name) return "U";
-  const parts = name.split(/\s+/).filter((w) => w.length > 0 && !w.endsWith("."));
-  if (parts.length === 0) return name[0]?.toUpperCase() ?? "U";
-  return parts
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const parts = (name ?? "").split(/\s+/).filter((w) => w.length > 0 && !w.endsWith("."));
+  return parts.map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
 }
 
-function SquareUserAvatar({ src, name }: { src?: string | null; name?: string | null }) {
+function UserPicture({ src, name }: { src?: string | null; name?: string | null }) {
   // Keyed by the src that failed, so a new src resets it without an effect.
-  const [failedSrc, setFailedSrc] = useState<string | null | undefined>(null);
-  const failed = Boolean(src) && failedSrc === src;
-  const showImage = Boolean(src) && !failed;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg",
-        "bg-primary/15 text-[var(--color-primary)]",
-        "font-display text-[11px] font-bold tracking-tight",
-      )}
-    >
-      {showImage ? <img src={src ?? undefined} alt="" onError={() => setFailedSrc(src)} className="size-full object-cover" /> : initialsOf(name)}
+    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-sm font-bold text-secondary-foreground">
+      {src && failedSrc !== src ? <img src={src} alt="" onError={() => setFailedSrc(src)} className="size-full object-cover" /> : initialsOf(name)}
     </span>
   );
 }
 
-function ThemeMenuItem({
-  icon: Icon,
-  label,
-  active,
-  onSelect,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  active: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <DropdownMenuItem onSelect={onSelect} className="!my-0 flex cursor-pointer items-center gap-2.5 rounded-md !px-2.5 !py-1.5">
-      <Icon className="size-3.5 shrink-0 text-[var(--color-muted-foreground)]" />
-      <span className="flex-1 text-[12.5px] font-medium text-[var(--color-foreground)]">{label}</span>
-      {active && <Check className="size-3.5 shrink-0 text-[var(--color-primary)]" aria-hidden />}
-    </DropdownMenuItem>
-  );
-}
+const ITEM = "flex min-h-[var(--control-h)] cursor-pointer items-center gap-3 rounded-[var(--radius)] px-3 text-base";
 
-const LANGUAGE_LABEL_KEYS = {
-  "en-US": "language.enUS",
-  "sl-SI": "language.slSI",
-} as const satisfies Record<(typeof SUPPORTED)[number], ParseKeys<"common">>;
-
-/** Language-pick row: keeps the menu open on select so the section label re-localizes in place. */
-function LanguageMenuItem({ label, active, onSelect }: { label: string; active: boolean; onSelect: () => void }) {
+function MenuRow({ icon: Icon, label, checked, lang, keepOpen, onSelect }: { icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>; label: string; checked?: boolean; lang?: string; keepOpen?: boolean; onSelect: () => void }) {
   return (
     <DropdownMenuItem
-      onSelect={(e) => {
-        e.preventDefault();
+      role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
+      aria-checked={checked}
+      lang={lang}
+      onSelect={(event) => {
+        if (keepOpen) event.preventDefault();
         onSelect();
       }}
-      className="!my-0 flex cursor-pointer items-center gap-2.5 rounded-md !px-2.5 !py-1.5"
+      className={ITEM}
     >
-      <Languages className="size-3.5 shrink-0 text-[var(--color-muted-foreground)]" />
-      <span className="flex-1 text-[12.5px] font-medium text-[var(--color-foreground)]">{label}</span>
-      {active && <Check className="size-3.5 shrink-0 text-[var(--color-primary)]" aria-hidden />}
+      {Icon && <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden={true} />}
+      <span className={cn("min-w-0 flex-1", checked && "font-bold")}>{label}</span>
+      {checked && <Check className="size-5 shrink-0 text-primary-text" aria-hidden="true" />}
     </DropdownMenuItem>
   );
 }
 
-function SimpleMenuItem({ icon: Icon, label, onSelect }: { icon: React.ComponentType<{ className?: string }>; label: string; onSelect: () => void }) {
-  return (
-    <DropdownMenuItem onSelect={onSelect} className="!my-0 flex cursor-pointer items-center gap-2.5 rounded-md !px-2.5 !py-1.5">
-      <Icon className="size-3.5 shrink-0 text-[var(--color-muted-foreground)]" />
-      <span className="text-[12.5px] font-medium text-[var(--color-foreground)]">{label}</span>
-    </DropdownMenuItem>
-  );
-}
+const ICON_BUTTON = "grid size-11 shrink-0 place-items-center rounded-[var(--radius)] text-foreground hover:bg-accent";
 
 export function Topbar() {
   const { user, logout, impersonation, switchTenant } = useAuth();
   const { t } = useTranslation();
-  const { data: profile } = useQuery({
-    queryKey: ["identity", "me"],
-    queryFn: getMyProfileWithETag,
-    staleTime: 5 * 60 * 1000,
-  });
+  const { data: profile } = useQuery({ queryKey: ["identity", "me"], queryFn: getMyProfileWithETag, staleTime: 5 * 60 * 1000 });
   const avatarUrl = profile?.profile.imageUrl ?? null;
   const queryClient = useQueryClient();
+  const reading = useReading();
+  const sunlight = isHighContrast(reading);
+  const [adding, setAdding] = useState(false);
+  const canAdd = useQuickActions().length > 0;
 
   // The person's roles, as the server names them: given to them or by their groups. They follow a change of roles and a
   // change of person (the key holds the person), so the caption is never one person's under another's name.
@@ -154,10 +82,10 @@ export function Topbar() {
     enabled: !!user,
     staleTime: 60_000,
   });
-  const roleCaption = (rolesQuery.data ?? []).join(" · ") || t("profile.noRole");
+  const roleCaption = (rolesQuery.data ?? []).join(", ") || t("profile.noRole");
+  const name = user?.name ?? user?.email ?? t("unknownUser");
 
   const isImpersonating = impersonation !== null;
-
   const languageChosenThisSession = useRef(false);
   const persistedLocale = isImpersonating ? undefined : profile?.profile.locale;
   useEffect(() => {
@@ -169,17 +97,10 @@ export function Topbar() {
     }
   }, [persistedLocale]);
 
-  const { status: sseStatus, eventCount } = useSseStatus();
-  const { mode, setMode } = useTheme();
   const { setOpen: setPaletteOpen } = useCommandPalette();
   const navigate = useNavigate();
 
-  const tenantsQuery = useQuery({
-    queryKey: ["identity", "my-tenants", user?.id],
-    queryFn: getMyTenants,
-    enabled: !!user && !impersonation,
-    staleTime: 5 * 60_000,
-  });
+  const tenantsQuery = useQuery({ queryKey: ["identity", "my-tenants", user?.id], queryFn: getMyTenants, enabled: !!user && !impersonation, staleTime: 5 * 60_000 });
   const myTenants = tenantsQuery.data ?? [];
   const switchMutation = useMutation({
     mutationFn: (tenant: string) => switchTenant({ tenant, setDefault: false }),
@@ -216,191 +137,85 @@ export function Topbar() {
     );
   };
 
-  const onConfirmSignOut = () => {
-    setConfirmOpen(false);
-    logout();
-  };
-
-  const presence = (() => {
-    if (sseStatus === "connected") {
-      return { color: "var(--color-success)", text: t("presence.connected", { count: eventCount, formatted: formatNumber(eventCount) }) };
-    }
-    if (sseStatus === "error") return { color: "var(--color-destructive)", text: t("presence.offline") };
-    if (sseStatus === "connecting") return { color: "var(--color-muted-foreground)", text: t("presence.connecting") };
-    if (sseStatus === "reconnecting") return { color: "var(--color-warning)", text: t("presence.reconnecting") };
-    return { color: "var(--color-muted-foreground)", text: t("presence.idle") };
-  })();
-
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2",
-        "border-b border-[var(--color-border)] bg-background/80",
-        "px-3 backdrop-blur-sm md:px-5",
-      )}
-    >
-      <MobileNavTrigger />
+    <header data-app-chrome className="shrink-0 border-b border-border bg-background pt-[env(safe-area-inset-top)] lg:border-0">
+      <div className="flex h-14 items-center gap-1 px-4 sm:px-6 lg:h-16 lg:gap-2 lg:px-10">
+        <div className="min-w-0 flex-1 lg:hidden">
+          <SidebarBrand collapsed={false} />
+        </div>
+        <div className="hidden flex-1 lg:block" />
 
-      <div className="flex-1" />
+        <button type="button" onClick={() => setPaletteOpen(true)} aria-label={t("commandPalette.open")} title={t("commandPalette.open")} className={ICON_BUTTON}>
+          <Search className="size-5" aria-hidden="true" />
+        </button>
+        <NotificationBell />
 
-      <button
-        type="button"
-        onClick={() => setPaletteOpen(true)}
-        aria-label={t("commandPalette.open")}
-        className={cn(
-          "grid h-9 w-9 cursor-pointer place-items-center rounded-md md:hidden",
-          "text-[var(--color-muted-foreground)] hover:bg-[var(--color-accent)] hover:text-[var(--color-foreground)]",
-          "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out-cubic)]",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]",
-        )}
-      >
-        <Search className="h-4 w-4" aria-hidden />
-      </button>
+        {/* `modal={false}`: the sign-out dialog opens from a menu item, and a modal menu would leave the page unclickable. */}
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius)] px-1 text-left hover:bg-accent lg:pr-3">
+              <span className="sr-only">{t("profileMenu.open")}</span>
+              <UserPicture src={avatarUrl} name={name} />
+              <span className="hidden min-w-0 max-w-48 lg:block">
+                <span className="block truncate text-sm font-bold leading-tight">{name}</span>
+                <span data-testid="role-caption" className="block truncate text-xs leading-tight text-muted-foreground">
+                  {roleCaption}
+                </span>
+              </span>
+            </button>
+          </DropdownMenuTrigger>
 
-      <button
-        type="button"
-        onClick={() => setPaletteOpen(true)}
-        title={t("commandPalette.open")}
-        className={cn(
-          "hidden h-8 cursor-pointer items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-2.5 text-xs",
-          "text-[var(--color-muted-foreground)]",
-          "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out-cubic)]",
-          "hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]",
-          "md:inline-flex",
-        )}
-      >
-        <Search className="h-3.5 w-3.5" />
-        <span>{t("search")}</span>
-        <kbd className="ml-2 rounded border border-[var(--color-border)] bg-[var(--color-card)] px-1.5 py-px font-mono text-[10px] font-medium tracking-tight">
-          ⌘K
-        </kbd>
-      </button>
-
-      <NotificationBell />
-
-      {/* `modal={false}`: the sign-out dialog opens from a menu item, and a modal menu would leave the page unclickable. */}
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={t("profileMenu.open")}
-            className={cn(
-              "group flex cursor-pointer items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 outline-none",
-              "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out-cubic)]",
-              "hover:bg-[var(--color-accent)]",
-              "focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]",
-              "data-[state=open]:bg-[var(--color-accent)]",
-            )}
-          >
-            <SquareUserAvatar src={avatarUrl} name={user?.name ?? user?.email} />
-            <div className="hidden min-w-0 max-w-44 text-left md:block">
-              <p className="truncate text-[12px] font-medium leading-none text-[var(--color-foreground)]">{user?.name ?? user?.email ?? t("unknownUser")}</p>
-              <p data-testid="role-caption" className="mt-1 truncate text-[10px] leading-none text-[var(--color-muted-foreground)]">
-                {roleCaption}
-              </p>
+          <DropdownMenuContent align="end" sideOffset={6} className="max-h-[calc(100dvh-5rem)] w-72 overflow-y-auto p-1.5">
+            <div className="px-3 py-2">
+              <p className="truncate text-base font-bold">{name}</p>
+              <p className="truncate text-sm text-muted-foreground">{roleCaption}</p>
             </div>
-            <ChevronsUpDown
-              className={cn("size-3.5 shrink-0 text-muted-foreground/50", "transition-colors duration-[var(--duration-fast)]", "group-hover:text-[var(--color-muted-foreground)]")}
-              aria-hidden
-            />
-          </button>
-        </DropdownMenuTrigger>
+            <DropdownMenuSeparator />
 
-        <DropdownMenuContent align="end" sideOffset={6} className="w-[240px] p-0">
-          <div className="px-3 py-2.5">
-            <p className="truncate text-[12px] font-semibold text-[var(--color-foreground)]">{user?.name ?? user?.email ?? t("unknownUser")}</p>
-            {user?.email && user.name && <p className="mt-0.5 truncate text-[10.5px] text-[var(--color-muted-foreground)]">{user.email}</p>}
-            <p className="mt-0.5 truncate text-[10.5px] text-[var(--color-muted-foreground)]">{roleCaption}</p>
-            <div className="mt-1.5 flex items-center gap-1.5">
-              <span
-                aria-hidden
-                className={cn("inline-flex size-1.5 rounded-full", sseStatus === "connected" && "pulse-dot")}
-                style={{ backgroundColor: presence.color, color: presence.color }}
-              />
-              <span className="text-[10px] text-[var(--color-muted-foreground)]">{presence.text}</span>
-            </div>
-          </div>
+            <MenuRow icon={UserRound} label={t("account.profile")} onSelect={() => navigate("/settings/profile")} />
+            <MenuRow icon={SettingsIcon} label={t("account.settings")} onSelect={() => navigate("/settings")} />
+            {isGranted(API_KEYS_GATE, user?.permissions ?? []) && <MenuRow icon={KeyRound} label={t("account.apiKeys")} onSelect={() => navigate("/settings/api-keys")} />}
+            <MenuRow icon={Sun} label={t("reading.sunlight")} checked={sunlight} keepOpen onSelect={() => setReading({ contrast: sunlight ? "normal" : "high" })} />
+            <DropdownMenuSeparator />
 
-          <DropdownMenuSeparator className="!my-0" />
-
-          <DropdownMenuLabel className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted-foreground)]">
-            {t("theme.title")}
-          </DropdownMenuLabel>
-          <div className="px-1 pb-1">
-            <ThemeMenuItem icon={Sun} label={t("theme.light")} active={mode === "light"} onSelect={() => setMode("light")} />
-            <ThemeMenuItem icon={Moon} label={t("theme.dark")} active={mode === "dark"} onSelect={() => setMode("dark")} />
-            <ThemeMenuItem icon={Monitor} label={t("theme.system")} active={mode === "system"} onSelect={() => setMode("system")} />
-          </div>
-
-          <DropdownMenuSeparator className="!my-0" />
-
-          <DropdownMenuLabel className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted-foreground)]">
-            {t("language")}
-          </DropdownMenuLabel>
-          <div className="px-1 pb-1">
-            {SUPPORTED.map((tag) => (
-              <LanguageMenuItem key={tag} label={t(LANGUAGE_LABEL_KEYS[tag])} active={i18n.resolvedLanguage === tag} onSelect={() => onSelectLanguage(tag)} />
+            {/* Each language in its own words: a person finds theirs even when the app is in one they can't read. */}
+            <DropdownMenuLabel className="px-3 pb-1 pt-2 text-sm font-semibold text-muted-foreground">{t("language")}</DropdownMenuLabel>
+            {LANGUAGES.map(({ tag, name: own }) => (
+              <MenuRow key={tag} lang={tag} label={own} checked={i18n.resolvedLanguage === tag} keepOpen onSelect={() => onSelectLanguage(tag)} />
             ))}
-          </div>
+            <DropdownMenuSeparator />
 
-          <DropdownMenuSeparator className="!my-0" />
-
-          {myTenants.length === 1 && (
-            <>
-              <DropdownMenuLabel className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted-foreground)]">
-                {t("tenantSwitch.title")}
-              </DropdownMenuLabel>
-              <p data-testid="current-tenant" className="flex items-center gap-2 truncate px-3.5 pb-2 text-[12px] text-[var(--color-foreground)]">
-                <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--color-muted-foreground)]" aria-hidden />
-                <span className="truncate">{myTenants[0].name || myTenants[0].id}</span>
-              </p>
-
-              <DropdownMenuSeparator className="!my-0" />
-            </>
-          )}
-
-          {myTenants.length > 1 && (
-            <>
-              <DropdownMenuLabel className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted-foreground)]">
-                {t("tenantSwitch.title")}
-              </DropdownMenuLabel>
-              <div className="px-1 pb-1">
+            {myTenants.length > 1 && (
+              <>
+                <DropdownMenuLabel className="px-3 pb-1 pt-2 text-sm font-semibold text-muted-foreground">{t("tenantSwitch.title")}</DropdownMenuLabel>
                 {myTenants.map((tenant) => (
-                  <ThemeMenuItem
+                  <MenuRow
                     key={tenant.id}
                     icon={Building2}
                     label={tenant.name || tenant.id}
-                    active={tenant.id === user?.tenant}
+                    checked={tenant.id === user?.tenant}
                     onSelect={() => {
                       if (tenant.id !== user?.tenant && !switchMutation.isPending) switchMutation.mutate(tenant.id);
                     }}
                   />
                 ))}
-              </div>
+                <DropdownMenuSeparator />
+              </>
+            )}
 
-              <DropdownMenuSeparator className="!my-0" />
-            </>
-          )}
+            <MenuRow icon={LogOut} label={t("account.signOut")} onSelect={() => setConfirmOpen(true)} />
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-          <DropdownMenuLabel className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted-foreground)]">
-            {t("account.title")}
-          </DropdownMenuLabel>
-          <div className="px-1 pb-1">
-            <SimpleMenuItem icon={UserRound} label={t("account.profile")} onSelect={() => navigate("/settings/profile")} />
-            <SimpleMenuItem icon={SettingsIcon} label={t("account.settings")} onSelect={() => navigate("/settings")} />
-            <SimpleMenuItem icon={KeyRound} label={t("account.apiKeys")} onSelect={() => navigate("/settings/api-keys")} />
-          </div>
+        {canAdd && (
+          <Button className="ml-2 hidden lg:inline-flex" aria-haspopup="dialog" onClick={() => setAdding(true)}>
+            <Plus aria-hidden="true" />
+            {t("add.button")}
+          </Button>
+        )}
+      </div>
 
-          <DropdownMenuSeparator className="!my-0" />
-
-          <div className="px-1 py-1">
-            <DropdownMenuItem destructive onSelect={() => setConfirmOpen(true)} className="!my-0 cursor-pointer rounded-md !px-2.5 !py-1.5">
-              <LogOut className="size-3.5" />
-              <span className="text-[12.5px] font-medium">{t("account.signOut")}</span>
-            </DropdownMenuItem>
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <QuickAdd open={adding} onOpenChange={setAdding} />
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
@@ -408,22 +223,18 @@ export function Topbar() {
             <DialogTitle>{t("signOut.title")}</DialogTitle>
             <DialogDescription>{t("signOut.description")}</DialogDescription>
           </DialogHeader>
-          <DialogBody>
-            <div className="flex items-center gap-3 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2.5">
-              <Avatar name={user?.name ?? user?.email ?? "?"} src={avatarUrl} size="md" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium tracking-tight">{user?.name ?? user?.email ?? t("unknownUser")}</div>
-                {user?.email && user.name && <div className="truncate text-xs text-[var(--color-muted-foreground)]">{user.email}</div>}
-              </div>
-              <span className="max-w-[40%] truncate text-xs text-[var(--color-muted-foreground)]">{roleCaption}</span>
-            </div>
-          </DialogBody>
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setConfirmOpen(false)}>
+            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
               {t("signOut.cancel")}
             </Button>
-            <Button variant="destructive" size="sm" onClick={onConfirmSignOut} autoFocus>
-              <LogOut className="mr-1.5 h-3.5 w-3.5" />
+            <Button
+              variant="destructive"
+              autoFocus
+              onClick={() => {
+                setConfirmOpen(false);
+                logout();
+              }}
+            >
               {t("signOut.confirm")}
             </Button>
           </DialogFooter>

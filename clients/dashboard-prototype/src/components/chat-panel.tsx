@@ -23,7 +23,7 @@ export function ChatPanel({ channel, me, others = [], title }: { channel: string
   }, [list.length]);
 
   return (
-    <section aria-label={title} className="flex min-h-80 flex-col rounded-md border border-border bg-card">
+    <section aria-label={title} className="flex min-h-80 flex-col border-y border-border">
       <ol className="max-h-[28rem] flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite" aria-label={t("messages", { name: title })}>
         {list.length === 0 && <li className="text-base text-muted-foreground">{t("empty")}</li>}
         {list.map((m) => {
@@ -31,7 +31,7 @@ export function ChatPanel({ channel, me, others = [], title }: { channel: string
           return (
             <li key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
               <p className="text-xs text-muted-foreground">
-                {mine ? t("you") : m.author.name} · {time.format(new Date(m.at))}
+                {mine ? t("you") : m.author.name}, {time.format(new Date(m.at))}
               </p>
               <p className={cn("max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-base", mine ? "bg-primary text-primary-foreground" : "bg-surface-4 text-foreground")}>{m.text}</p>
             </li>

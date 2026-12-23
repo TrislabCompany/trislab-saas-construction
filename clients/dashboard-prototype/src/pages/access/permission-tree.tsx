@@ -130,7 +130,7 @@ export function PermissionTree({ selected, onChange, disabled }: Props) {
         </div>
       </div>
 
-      <div role="tree" aria-label={t("tree.label")} className="overflow-hidden rounded-md border border-border">
+      <div role="tree" aria-label={t("tree.label")} className="border-y border-border">
         <div className="grid grid-cols-[1fr_5.5rem_5.5rem] items-center gap-2 border-b border-border bg-surface-4/60 px-3 py-2 text-sm font-semibold sm:grid-cols-[1fr_7rem_7rem]">
           <span>{t("tree.what")}</span>
           <span className="text-center">{t("tree.read")}</span>

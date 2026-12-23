@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Camera, FileText, Image, Plus, Trash2, Upload } from "lucide-react";
-import { Badge, Button } from "@trislabcompany/framework-ui";
+import { Button } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
 import { useFormat } from "@/hooks/use-format";
 import { DISCIPLINES, addFile, filesAt, removeFile, useFiles, type Discipline, type FileKind, type FileLevel } from "@/mocks/files";
@@ -53,7 +53,7 @@ export function FilesPanel({
   };
 
   return (
-    <section aria-labelledby={id} className="space-y-3 rounded-md border border-border bg-card p-4">
+    <section aria-labelledby={id} className="space-y-3">
       <div>
         <h2 id={id} className="font-display text-xl font-semibold">
           {t(`level.${level}`)}
@@ -79,17 +79,17 @@ export function FilesPanel({
         <p className="text-base text-muted-foreground">{t("empty")}</p>
       ) : (
         <>
-        <ul className="zebra divide-y divide-border">
+        <ul className="zebra divide-y divide-border border-y border-border">
           {paged.rows.map((f) => {
             const Icon = f.kind === "photo" ? Image : FileText;
             return (
               <li key={f.id} className="flex items-center gap-3 py-2">
                 <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-medium">{f.name}</p>
-                  <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                    <Badge variant="outline">{t(`kind.${f.kind}`)}</Badge>
-                    {f.discipline && <Badge variant="brand">{t(`discipline.${f.discipline}`)}</Badge>}
+                  <p className="text-[length:var(--type-row)] font-bold leading-snug [overflow-wrap:anywhere]">{f.name}</p>
+                  {/* A kind of file is not a state: words, with no sign. */}
+                  <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                    <span className="font-semibold text-foreground">{[t(`kind.${f.kind}`), f.discipline && t(`discipline.${f.discipline}`)].filter(Boolean).join(", ")}</span>
                     <span>{t("size", { size: number(f.sizeKb) })}</span>
                     <span>{t("by", { who: f.addedBy, date: date(f.addedOn) })}</span>
                   </p>
@@ -114,7 +114,7 @@ export function FilesPanel({
         </>
       )}
 
-      <div className="flex flex-wrap items-end gap-3 border-t border-border pt-3">
+      <div className="flex flex-wrap items-end gap-3">
         {kinds.length > 1 && (
           <label className="space-y-1 text-sm font-medium">
             {t("kind")}

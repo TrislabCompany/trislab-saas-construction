@@ -3,8 +3,9 @@ import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Plus, Search, UserPlus, X } from "lucide-react";
-import { Badge, Button, Input, cn } from "@trislabcompany/framework-ui";
+import { Button, Input, cn } from "@trislabcompany/framework-ui";
 import { ChatPanel } from "@/components/chat-panel";
+import { Chip, FieldError } from "@/components/form-kit";
 import { ENGINEERS } from "@/mocks/engineers";
 import { closeConversation, createConversation, updateConversation, useChat, type Conversation, type Participant, type ParticipantKind } from "@/mocks/chat";
 import { listCustomerRefs, useCrm } from "@/mocks/crm";
@@ -64,18 +65,9 @@ function PeoplePicker({ value, onChange, label, allow }: { value: Participant[];
             <p className="text-sm text-muted-foreground">{t(`kind.${kind}`)}</p>
             <div className="flex flex-wrap gap-2">
               {list.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={has(p)}
-                  onClick={() => toggle(p)}
-                  className={cn(
-                    "min-h-[var(--control-h)] rounded-md border px-4 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    has(p) ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-card text-foreground hover:bg-accent",
-                  )}
-                >
+                <Chip key={p.id} chosen={has(p)} onClick={() => toggle(p)}>
                   {p.name}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
@@ -156,7 +148,7 @@ function NewChat({ scope, allow, onCreated, first }: { scope: string | null; all
   return (
     <form
       noValidate
-      className="space-y-4 rounded-md border border-border bg-card p-4"
+      className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
         setTried(true);
@@ -176,7 +168,7 @@ function NewChat({ scope, allow, onCreated, first }: { scope: string | null; all
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("new.namePlaceholder")} className="h-[var(--control-h)] max-w-md text-base" />
       </label>
       <PeoplePicker value={people} onChange={setPeople} label={t("new.people")} allow={allow} />
-      {tried && missing && <p className="text-sm font-medium text-destructive">{t("new.peopleRequired")}</p>}
+      {tried && missing && <FieldError>{t("new.peopleRequired")}</FieldError>}
       <Button type="submit" className="min-h-[var(--control-h)]">
         {t("new.create")}
       </Button>
@@ -194,18 +186,16 @@ function OneChat({ conversation, me, allow, onClosed }: { conversation: Conversa
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1.5">
           <h3 className="font-display text-2xl font-semibold">{conversation.title}</h3>
-          <ul className="flex flex-wrap gap-1.5" aria-label={t("members")}>
+          {/* People are not a state: words, with no sign. */}
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={t("members")}>
             {groupNames.map((n) => (
-              <li key={n}>
-                <Badge variant="info">{t("group", { name: n })}</Badge>
+              <li key={n} className="font-semibold">
+                {t("group", { name: n })}
               </li>
             ))}
             {conversation.members.map((m) => (
               <li key={m.id}>
-                <Badge variant="outline" className="gap-1">
-                  {m.name}
-                  <span className="text-muted-foreground">· {t(`kind.${m.kind}`)}</span>
-                </Badge>
+                {m.name} <span className="text-muted-foreground">({t(`kind.${m.kind}`)})</span>
               </li>
             ))}
           </ul>
@@ -233,7 +223,7 @@ function OneChat({ conversation, me, allow, onClosed }: { conversation: Conversa
         </div>
       </div>
       {editing && (
-        <div className="space-y-3 rounded-md border border-border bg-surface-4/40 p-4">
+        <div className="space-y-3 border-y border-border py-4">
           <PeoplePicker value={conversation.members} onChange={(members) => updateConversation(conversation.id, { members })} label={t("new.people")} allow={allow} />
           <Button type="button" className="min-h-[var(--control-h)]" onClick={() => setEditing(false)}>
             {t("done")}

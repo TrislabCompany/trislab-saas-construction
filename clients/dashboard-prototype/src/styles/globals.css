@@ -1,23 +1,29 @@
-/* The dashboard's own styles, then the look of Construction on top (docs/prototypes.md). Moving the look into the real
-   dashboard is: ./theme.css becomes its theme.css, and the lines below the imports join its globals.css. */
+/* The dashboard's own styles, then the look of Construction on top (docs/design-system.md). Moving the look into the real
+   dashboard is: ./theme.css becomes its theme.css, and ./components.css moves into framework-ui's components. */
 @import "../../../dashboard/src/styles/globals.css";
+/* Atkinson Hyperlegible Next, drawn by the Braille Institute for people with low vision: 0 and O, 1, l and I can't be
+   mixed up, which also helps with invoice and plate numbers. It has every letter of the six languages. */
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+/* The other font a tenant may choose (lib/tenant-theme.ts); Inter comes with framework-ui. The browser downloads a font
+   only when a text uses it. */
 @import "@fontsource/barlow/400.css";
-@import "@fontsource/barlow/500.css";
 @import "@fontsource/barlow/600.css";
 @import "@fontsource/barlow/700.css";
-@import "@fontsource/barlow-semi-condensed/500.css";
-@import "@fontsource/barlow-semi-condensed/600.css";
-@import "@fontsource/barlow-semi-condensed/700.css";
 @import "./theme.css";
+@import "./components.css";
 
 /* The dashboard's source is not under this project's root, so Tailwind is told to read it for its classes. */
 @source "../../../dashboard/src";
 
 @theme inline {
-  /* The highlighter of theme.css as utilities: bg-mark, bg-mark-soft, text-mark-foreground. */
   --color-mark: var(--mark);
   --color-mark-foreground: var(--mark-foreground);
   --color-mark-soft: var(--mark-soft);
+  --color-row-hover: var(--row-hover);
+  --color-sign-do: var(--sign-do);
+  --color-sign-watch: var(--sign-watch);
+  --color-sign-safe: var(--sign-safe);
+  --color-sign-stop: var(--sign-stop);
 }
 
 /* The shell is exactly the window and scrolls inside: nothing may scroll the window or the shell itself (a focused field
@@ -29,6 +35,22 @@ body,
   overflow: clip;
 }
 
+/* The person's text size (lib/reading.ts), on top of the size their browser is set to. Every size of the app is in rem,
+   so the buttons and the gaps grow with the words. */
+html[data-text="large"] {
+  font-size: 112.5%;
+}
+html[data-text="largest"] {
+  font-size: 131.25%;
+}
+
+/* A form has the whole phone: its own bar with Save takes the place of the bottom navigation. */
+@media (max-width: 1023px) {
+  body:has([data-form-page]) [data-bottom-nav] {
+    display: none;
+  }
+}
+
 /* A dialog on a phone is a sheet on the bottom edge (components/ui/dialog.tsx), so it slides up instead of growing from the middle. */
 @media (max-width: 639px) {
   [data-slot="dialog-content"][data-state="open"] {
@@ -37,25 +59,4 @@ body,
   [data-slot="dialog-content"][data-state="closed"] {
     animation-name: tl-sheet-out-bottom;
   }
-}
-
-/* Odd and even rows. `zebra` goes on the list (`ul`) or the `tbody`; the even rows get the darker step of theme.css,
-   and the row under the pointer or the keyboard focus a third one, so the three states are never alike. */
-.zebra > li:nth-child(even),
-.zebra > tr:nth-child(even) {
-  background-color: var(--row-alt);
-}
-.zebra > li:hover,
-.zebra > li:focus-within,
-.zebra > tr:hover {
-  background-color: var(--row-hover);
-}
-
-/* A line the AI is unsure of: drawn like a highlighter stroke, with a hard-edged start so it reads as ink and
-   not as a tinted box. Its icon and words say the same thing, so the colour is never the only signal. */
-.mark-stroke {
-  background-image: linear-gradient(to right, var(--mark-soft), var(--mark-soft));
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  box-shadow: inset 3px 0 0 var(--mark);
 }

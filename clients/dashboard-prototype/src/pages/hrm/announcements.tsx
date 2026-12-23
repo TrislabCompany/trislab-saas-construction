@@ -38,11 +38,11 @@ export function AnnouncementsPage() {
         <EmptyState title={t("ann.empty.title")} hint={t("ann.empty.hint")} action={add} />
       ) : (
         <>
-        <ul className="space-y-4">
+        <ul className="divide-y divide-border border-y border-border">
           {paged.rows.map((a) => {
             const read = a.readBy.includes(ME);
             return (
-              <li key={a.id} className="space-y-3 rounded-md border border-border bg-card p-4">
+              <li key={a.id} className="space-y-3 py-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="font-display text-xl font-semibold">{a.title}</h2>
                   <Badge variant={a.readBy.length >= crew.length ? "success" : "outline"}>{t("ann.readBy", { read: a.readBy.length, total: crew.length })}</Badge>

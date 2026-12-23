@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ImagePlus, Plus, Trash2 } from "lucide-react";
-import { Button, Input } from "@trislabcompany/framework-ui";
+import { ImagePlus, Trash2 } from "lucide-react";
+import { Button } from "@trislabcompany/framework-ui";
 import { FormPage, FormSection, SelectField, TextAreaField, TextField, useTried } from "@/components/form-kit";
+import { LineRows } from "@/components/line-rows";
 import { NumberInput } from "@/components/number-input";
 import { deleteDelivery, saveDelivery, useConstruction, type DeliveryLine } from "@/mocks/construction";
 import { listWorkerRefs, useHrm } from "@/mocks/hrm";
@@ -35,7 +36,6 @@ export function DeliveryFormPage() {
     paid: existing?.paidOn != null,
     lines: existing?.lines ?? ([{ id: newId("l"), description: "", quantity: 1, unit: "kos" }] as DeliveryLine[]),
   });
-  const setLine = (id: string, change: Partial<DeliveryLine>) => setForm({ ...form, lines: form.lines.map((l) => (l.id === id ? { ...l, ...change } : l)) });
   const missing = { number: form.number.trim() === "", supplier: form.supplier.trim() === "", lines: form.lines.every((l) => l.description.trim() === "") };
 
   return (
@@ -89,28 +89,7 @@ export function DeliveryFormPage() {
       </div>
       <TextField label={t("deliveries.form.supplier")} required value={form.supplier} onChange={(supplier) => setForm({ ...form, supplier })} error={tried && missing.supplier && tc("form.required")} />
 
-      <FormSection title={t("deliveries.form.lines")}>
-        <ul className="space-y-3">
-          {form.lines.map((line, index) => (
-            <li key={line.id} className="grid grid-cols-[1fr_5.5rem_5rem_auto] items-end gap-2">
-              <label className="space-y-1 text-sm font-medium">
-                <span className="sr-only">{t("deliveries.form.lineDescription", { n: index + 1 })}</span>
-                <Input value={line.description} placeholder={t("deliveries.form.lineDescription", { n: index + 1 })} onChange={(e) => setLine(line.id, { description: e.target.value })} className="h-[var(--control-h)] text-base" />
-              </label>
-              <NumberInput value={line.quantity} label={t("deliveries.form.lineQuantity", { n: index + 1 })} onCommit={(quantity) => setLine(line.id, { quantity })} />
-              <Input value={line.unit} aria-label={t("deliveries.form.lineUnit", { n: index + 1 })} onChange={(e) => setLine(line.id, { unit: e.target.value })} className="h-[var(--control-h)] text-base" />
-              <Button type="button" variant="ghost" size="icon" className="size-[var(--control-h)]" aria-label={t("deliveries.form.removeLine", { n: index + 1 })} disabled={form.lines.length === 1} onClick={() => setForm({ ...form, lines: form.lines.filter((l) => l.id !== line.id) })}>
-                <Trash2 aria-hidden="true" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-        {tried && missing.lines && <p className="text-sm font-medium text-destructive">{t("deliveries.form.linesRequired")}</p>}
-        <Button type="button" variant="outline" className="min-h-[var(--control-h)]" onClick={() => setForm({ ...form, lines: [...form.lines, { id: newId("l"), description: "", quantity: 1, unit: "kos" }] })}>
-          <Plus aria-hidden="true" />
-          {t("deliveries.form.addLine")}
-        </Button>
-      </FormSection>
+      <LineRows title={t("deliveries.form.lines")} lines={form.lines} onChange={(lines) => setForm((f) => ({ ...f, lines }))} error={tried && missing.lines && t("deliveries.form.linesRequired")} />
 
       <FormSection title={t("deliveries.form.money")}>
         <div className="space-y-1">

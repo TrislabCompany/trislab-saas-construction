@@ -1,8 +1,10 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleCheck, CircleHelp, ScanSearch, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleHelp } from "lucide-react";
 import { Button, Input, Label, cn } from "@trislabcompany/framework-ui";
 import type { ParseKeys } from "i18next";
+import { FieldError } from "@/components/form-kit";
+import { Sign, type SignKind } from "@/components/sign";
 import { useFormat } from "@/hooks/use-format";
 import { parsePrice } from "@/lib/parse-price";
 import type { PriceMatch, ReadLine } from "@/mocks/review";
@@ -12,11 +14,11 @@ export type Decision = PriceMatch;
 
 type Shown = "matched" | "check" | "unmatched" | "accepted";
 
-const STATUS: Record<Shown, { icon: LucideIcon; label: ParseKeys<"review">; tone: string }> = {
-  matched: { icon: CircleCheck, label: "status.matched", tone: "text-success-text" },
-  accepted: { icon: CircleCheck, label: "status.accepted", tone: "text-success-text" },
-  check: { icon: ScanSearch, label: "status.check", tone: "text-foreground font-semibold" },
-  unmatched: { icon: TriangleAlert, label: "status.unmatched", tone: "text-foreground font-semibold" },
+const STATUS: Record<Shown, { sign: SignKind; label: ParseKeys<"review"> }> = {
+  matched: { sign: "safe", label: "status.matched" },
+  accepted: { sign: "safe", label: "status.accepted" },
+  check: { sign: "watch", label: "status.check" },
+  unmatched: { sign: "watch", label: "status.unmatched" },
 };
 
 type Props = {
@@ -34,7 +36,7 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
 
   const needsLook = decision === undefined && line.status !== "matched";
   const shown: Shown = decision ? "accepted" : line.status;
-  const { icon: StatusIcon, label, tone } = STATUS[shown];
+  const { sign, label } = STATUS[shown];
 
   // The candidates of the price list: the best match first, then the close ones, each once.
   const candidates = [line.match, ...line.alternatives]
@@ -80,10 +82,10 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
     <li
       id={`line-${line.id}`}
       data-needs-look={needsLook || undefined}
-      className={cn("scroll-mt-24 border-b border-border px-3 py-3", needsLook && "mark-stroke", selected && !needsLook && "bg-surface-4")}
+      className={cn("scroll-mt-24 border-b border-border py-4 sm:px-2", selected && "lg:bg-surface-4")}
     >
       <div className="flex items-start gap-3">
-        <span className="w-9 shrink-0 pt-0.5 font-display text-lg font-semibold tabular-nums text-muted-foreground">{line.number}</span>
+        <span className="w-9 shrink-0 pt-1 font-display text-lg font-semibold tabular-nums text-muted-foreground">{line.number}</span>
         <div className="min-w-0 flex-1 space-y-1.5">
           <button
             type="button"
@@ -94,17 +96,11 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
             {line.description}
           </button>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className={cn("flex items-center gap-1.5 text-base", tone)}>
-              <StatusIcon className="size-5 shrink-0" aria-hidden="true" />
+          <div className="flex min-h-[var(--control-h)] flex-wrap items-center justify-between gap-x-3">
+            <p className="flex items-center gap-2 text-base font-semibold">
+              <Sign kind={sign} />
               {t(label)}
             </p>
-            {matchShown && !open && (
-              <p className="min-w-0 text-sm text-muted-foreground">
-                {matchShown.item}
-                {!decision && line.match && <> · {t("match.confidence", { percent: Math.round(line.match.confidence * 100) })}</>}
-              </p>
-            )}
             {canChange && (
               <Button
                 variant="ghost"
@@ -119,6 +115,13 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
             )}
           </div>
 
+          {matchShown && !open && (
+            <p className="text-sm text-muted-foreground">
+              {matchShown.item}
+              {!decision && line.match && <>, {t("match.confidence", { percent: Math.round(line.match.confidence * 100) })}</>}
+            </p>
+          )}
+
           <div className="flex flex-wrap items-baseline justify-between gap-x-6">
             <p className="text-base text-muted-foreground tabular-nums">
               {number(line.quantity)} {line.unit}
@@ -128,7 +131,7 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
           </div>
 
           {open && (
-            <div className="space-y-3 rounded-md border border-border-strong bg-card p-3">
+            <div className="space-y-4 pt-2">
               {candidates.length > 0 ? (
                 <fieldset className="space-y-1">
                   <legend className="mb-1 text-sm font-medium text-muted-foreground">{t("match.alternatives")}</legend>
@@ -185,9 +188,7 @@ export function ReviewLine({ line, decision, selected, onSelect, onDecide }: Pro
                   </Button>
                 </div>
                 {manualTyped && !canUseManual && (
-                  <p id={`${uid}-price-hint`} className="text-sm font-medium text-destructive">
-                    {t("price.invalid")}
-                  </p>
+                  <FieldError id={`${uid}-price-hint`}>{t("price.invalid")}</FieldError>
                 )}
               </div>
             </div>

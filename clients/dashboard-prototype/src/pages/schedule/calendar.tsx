@@ -39,6 +39,9 @@ export function CalendarPage() {
   const weekdays = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(i18n.language, { weekday: "short" }).format(new Date(`2024-01-0${i + 1}T12:00:00`)));
   const workDays = workDaysBetween(calendar, month, addDays(month, length - 1));
 
+  const special = Array.from({ length }, (_, i) => addDays(month, i)).filter((d) => holidayOn(d) || closureOn(calendar, d) || onLeave(leave, d).length > 0);
+  const dayName = new Intl.DateTimeFormat(i18n.language, { weekday: "long", day: "numeric", month: "long" });
+
   const add = (
     <Button asChild className="min-h-[var(--control-h)] w-full sm:w-auto">
       <Link to="/schedule/calendar/new">
@@ -56,11 +59,11 @@ export function CalendarPage() {
 
       <section aria-labelledby="cal-month" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" className="size-[var(--control-h)]" aria-label={t("calendar.previous")} onClick={() => setMonth(shiftMonth(month, -1))}>
+          <div className="flex items-center gap-2 max-sm:w-full">
+            <Button variant="outline" size="icon" aria-label={t("calendar.previous")} onClick={() => setMonth(shiftMonth(month, -1))}>
               <ChevronLeft aria-hidden="true" />
             </Button>
-            <h2 id="cal-month" className="min-w-44 text-center font-display text-2xl font-semibold capitalize" aria-live="polite">
+            <h2 id="cal-month" className="flex-1 text-center font-display text-xl font-bold first-letter:uppercase sm:min-w-44" aria-live="polite">
               {new Intl.DateTimeFormat(i18n.language, { month: "long", year: "numeric" }).format(first)}
             </h2>
             <Button variant="outline" size="icon" className="size-[var(--control-h)]" aria-label={t("calendar.next")} onClick={() => setMonth(shiftMonth(month, 1))}>
@@ -74,11 +77,11 @@ export function CalendarPage() {
         </div>
 
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-        <div className="overflow-x-auto rounded-lg border border-border-strong bg-card" role="region" aria-label={t("calendar.title")} tabIndex={0}>
+        <div className="data-grid overflow-x-auto max-sm:hidden" role="region" aria-label={t("calendar.title")} tabIndex={0}>
           <table className="w-full min-w-[40rem] table-fixed border-collapse text-left">
             <caption className="sr-only">{t("calendar.title")}</caption>
             <thead>
-              <tr className="bg-foreground text-background">
+              <tr>
                 {weekdays.map((w) => (
                   <th key={w} scope="col" className="p-2 text-sm font-semibold capitalize">
                     {w}
@@ -90,7 +93,7 @@ export function CalendarPage() {
               {weeks.map((week, wi) => (
                 <tr key={wi} className="align-top">
                   {week.map((d, di) => {
-                    if (!d) return <td key={di} className="h-24 border border-border bg-surface-4/40" />;
+                    if (!d) return <td key={di} className="h-24 border border-border" />;
                     const holiday = holidayOn(d);
                     const closed = closureOn(calendar, d);
                     const away = onLeave(leave, d);
@@ -98,7 +101,7 @@ export function CalendarPage() {
                     return (
                       <td
                         key={d}
-                        className={cn("h-24 border border-border p-1.5 text-sm", holiday ? "bg-destructive/15" : closed ? "bg-info/20" : weekend ? "bg-surface-4" : "bg-card", d === today() && "outline outline-2 -outline-offset-2 outline-ring")}
+                        className={cn("h-24 border border-border p-1.5 text-sm", closed ? "hatch" : (holiday || weekend) && "day-off", d === today() && "outline outline-2 -outline-offset-2 outline-ring")}
                       >
                         <span className={cn("font-display text-base font-semibold tabular-nums", d === today() && "text-primary-text")}>{Number(d.slice(8))}</span>
                         {holiday && <p className="mt-0.5 font-medium leading-tight">{t(`holiday.${holiday.key}`)}</p>}
@@ -112,6 +115,23 @@ export function CalendarPage() {
             </tbody>
           </table>
         </div>
+
+        {/* On a phone a month of squares holds no words: the same month as a list of the days that are not ordinary. */}
+        <div className="sm:hidden">
+          {special.length === 0 ? (
+            <p className="border-y border-border py-6 text-base text-muted-foreground">{t("calendar.ordinary")}</p>
+          ) : (
+            <DataList>
+              {special.map((d) => {
+                const holiday = holidayOn(d);
+                const closed = closureOn(calendar, d);
+                const away = onLeave(leave, d);
+                const what = [holiday && t(`holiday.${holiday.key}`), closed?.label, away.length > 0 && t("calendar.onLeave", { count: away.length })].filter(Boolean).join(", ");
+                return <DataRow key={d} title={dayName.format(new Date(`${d}T12:00:00`))} meta={what} />;
+              })}
+            </DataList>
+          )}
+        </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -124,7 +144,7 @@ export function CalendarPage() {
                 <DataRow
                   key={c.id}
                   title={c.label}
-                  meta={`${date(c.from)} – ${date(c.to)} · ${t("days", { count: workDaysBetween({ closures: [] }, c.from, c.to) })}`}
+                  meta={`${date(c.from)} – ${date(c.to)}, ${t("days", { count: workDaysBetween({ closures: [] }, c.from, c.to) })}`}
                   actions={
                     <RowAction
                       label={t("calendar.removeClosure", { name: c.label })}
@@ -144,7 +164,7 @@ export function CalendarPage() {
         <Panel id="cal-holidays" title={t("calendar.holidays", { year })}>
           <DataList>
             {holidaysOf(year).map((h) => (
-              <DataRow key={h.date} title={t(`holiday.${h.key}`)} meta={new Intl.DateTimeFormat(i18n.language, { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${h.date}T12:00:00`))} badge={h.workFree ? <span className="text-sm text-muted-foreground">{t("calendar.sunday")}</span> : undefined} />
+              <DataRow key={h.date} title={t(`holiday.${h.key}`)} meta={new Intl.DateTimeFormat(i18n.language, { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${h.date}T12:00:00`))} />
             ))}
           </DataList>
         </Panel>

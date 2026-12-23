@@ -10,10 +10,10 @@ Where the look and the way of working of Construction are decided, on example da
 
 - **It is the real dashboard with a few files laid over it.** `clients/dashboard-prototype` holds only what Construction adds or changes. Everything else (the shell with its sidebar, top bar, search, bell and profile menu, the sign-in pages, the settings pages for profile, security and appearance, the components, the translations) is read from `clients/dashboard/src` in place, never copied. What you see is what the real dashboard will be, and when the dashboard changes the prototype follows.
 - **How the overlay works.** A Vite plugin in `vite.config.ts` resolves `@/x` to the prototype's `src/x` when that file exists, and to `clients/dashboard/src/x` otherwise. A file of the dashboard that imports a file the prototype also has (by a relative path) gets the prototype's. `tsconfig.app.json` has the same two paths for the type check.
-- **The files laid over the dashboard:** `src/components/layout/nav-data.ts` (the navigation), `src/routes.tsx` (the routes), `src/pages/settings/notifications.tsx`, the sign-in frame and demo picker (`src/components/auth/`) and the phone menu (`src/components/layout/mobile-nav.tsx`), which name the product "Construction" and not the platform, and the silent realtime and SSE providers. The sign-in and sign-out texts are the dashboard's with the prototype's `auth.json` and `common.json` laid over. A new file laid over the dashboard shows only after the dev server restarts. Everything else is new: `src/pages/` (one folder per module), `src/components/` (with `form-kit.tsx` for the form pages and `list-kit` for the lists), `src/mocks/` (one example-data file per module), `src/locales/` and `src/styles/theme.css`.
+- **The files laid over the dashboard:** `src/components/layout/nav-data.ts` (the navigation), `src/routes.tsx` (the routes), the shell (`src/components/layout/`: side menu, top bar, the bar at the bottom of a phone, the "Add" sheet), the settings pages (`src/pages/settings/`), the sign-in frame and demo picker (`src/components/auth/`), the list parts of the dashboard (`src/components/list/`), the dialog (`src/components/ui/dialog.tsx`), the tenant's look (`src/components/theme/`), and the silent realtime and SSE providers. The sign-in and sign-out texts are the dashboard's with the prototype's `auth.json` and `common.json` laid over. A new file laid over the dashboard shows only after the dev server restarts. Everything else is new: `src/pages/` (one folder per module), `src/components/` (with `form-kit.tsx` for the form pages and `list-kit` for the lists), `src/mocks/` (one example-data file per module), `src/locales/` and `src/styles/theme.css`.
 - **No backend.** `src/prototype/mock-api.ts` answers the dashboard's own calls (`/bff/*`, `/api/v1/identity/*`, notifications and so on) in the browser, with a short delay. Any e-mail and password sign in. Anything it does not know answers 404 ("is not part of the prototype"). The construction data lives in the module files of `src/mocks/`, in memory: **every button works, and a reload starts the example over**.
-- **The example data is invented.** The firms, clients, addresses and prices are made up, and (like the sample file names) are in Slovenian in both languages: they stand for what a firm types in, which is not translated.
-- **It follows the rules of a real app**, so the move is a copy and not a rewrite: every text in English and Slovenian, every colour in `src/styles/theme.css` (`framework-ui-check-colors`), the components of `framework-ui` where they exist, the same lint.
+- **The example data is invented.** The firms, clients, addresses and prices are made up, and (like the sample file names) are in Slovenian in every language: they stand for what a firm types in, which is not translated.
+- **It follows the rules of a real app**, so the move is a copy and not a rewrite: every text in all six languages, every colour in `src/styles/theme.css` (`framework-ui-check-colors`), the components of `framework-ui` where they exist, the same lint.
 - It is not a feature. `docs/product/README.md` does not change for it, and no screen in it is a promise: a screen becomes real in the step that builds its backend.
 
 ## Menu and modules
@@ -65,7 +65,7 @@ The prototype is shown to customers, so its example data has to tell one story t
 - a paid delivery note is the same expense in Construction and in Finance, and a paid invoice is the same income in Finance and on the site's balance;
 - a task, a defect, an expiring date or a message always belongs to a person, a site or a vehicle of the story, and says something the other modules agree with (the missing pallets of a delivery note, the scaffolding inspection that is due, the registration that runs out).
 
-The example text is Slovenian in both languages, because it is the data of a Slovenian firm; the screens around it are translated. Dates are relative to today, so the story always reads as "now". The real modules hold their own data, so `scenario.ts` is a prototype file and goes away with the prototype (step 1.1.6 moves the screens, not the seed).
+The example text is Slovenian in every language, because it is the data of a Slovenian firm; the screens around it are translated. Dates are relative to today, so the story always reads as "now". The real modules hold their own data, so `scenario.ts` is a prototype file and goes away with the prototype (step 1.1.6 moves the screens, not the seed).
 
 ### People, groups and permissions: sign in as anyone
 
@@ -98,7 +98,7 @@ A permission reaches down to a component of a feature, not only to the feature: 
 
 ## Paging
 
-Every list and table shows 10 rows, 3 on a phone (`lib/page-size.ts`, `Pager`, `usePaged`); each person sets both numbers in Settings > Appearance. A search narrows the list before it pages.
+Every list and table shows 10 rows, 5 on a phone (`lib/page-size.ts`, `Pager`, `usePaged`); each person sets both numbers in Settings > Appearance. A search narrows the list before it pages.
 
 ## Scrolling
 
@@ -130,19 +130,19 @@ A dialog is for a short question or a preview, never for a form (a form is a pag
 
 ## One list, one look
 
-Projects, the price list and the diary are made of the same parts in `src/components/list-kit.tsx`: `ListToolbar` (search, filter chips and the page's own controls), `DataList` and `DataRow` (title, badge, meta, figure at the end, actions, a free body), `EmptyState` and `RowAction`. A page decides what a row says, never how it looks; the lists to come (clients, quotes, employees, invoices) use the same parts. They follow the person's settings with no code in a page: the density (Settings, Appearance) sets `--control-h` and `--list-row-py` on the root (`theme.css`), and the scheme and language are the app's. A test (`flows.spec.ts`) checks that compact density shrinks all three lists. Lists and tables alternate row colours with the `zebra` class (`globals.css`), which uses `--row-alt` and `--row-hover` from `theme.css`, so odd and even rows stay clearly apart in both schemes.
+Projects, the price list and the diary are made of the same parts in `src/components/list-kit.tsx`: `ListToolbar` (search, filter chips and the page's own controls), `DataList` and `DataRow` (title, badge, meta, figure at the end, actions, a free body), `EmptyState` and `RowAction`. A page decides what a row says, never how it looks; the lists to come (clients, quotes, employees, invoices) use the same parts. They follow the person's settings with no code in a page: the density (Settings, Appearance) sets `--control-h` and `--list-row-py` on the root (`theme.css`), and the scheme and language are the app's. A test (`flows.spec.ts`) checks that compact density shrinks all three lists. Rows are parted by a thin line, on a phone and on a desk; a table becomes rows on a phone (`data-table.tsx`).
 
-## 44 px or 13 px
+## Size of text and controls
 
-The dashboard is an operations console for a person at a desk with a mouse: a 13 px text scale and 32 px controls give a screen full of rows and fields. Construction is also used by a foreman on a phone, in gloves and sunlight, so its pages use a 16 px text scale and 44 px touch targets (the size Apple and WCAG 2.5.5 recommend for a thumb). The two are one choice per person, not per page: **comfortable** (44 px) is the default and **compact** (36 px, tighter rows) is a switch in Settings, Appearance, for the person at a desk. The dashboard's own shell (sidebar, top bar, settings) stays on its 13 px scale; if the product wants it larger too, that is a theme change in `theme.css`, not in the pages.
+Construction is used by a foreman on a phone, in gloves and sunlight, so the whole app, its shell included, has 16 px text and 48 px controls. **Compact** (40 px, tighter rows) is a switch in Settings, Appearance, for the person at a desk; it is one choice per person, not per page.
 
 ## Appearance and branding
 
-Appearance keeps what is a person's own choice (light, dark or system; density; reduced motion) and drops accent colour and font (`APPEARANCE_CHOICES` in `nav-data.ts`): the colour and the type are the product's identity, and a person picking another accent or one of nine fonts would change Construction into something else, and break the contrast the theme is checked for. The company's own look is the tenant's, through Settings, Branding: the name and logo at the top of the sidebar, and the colours. The sidebar's name is the tenant's own, and "Construction" until it sets one (`PRODUCT_BRAND`). Logo and photo are uploaded through the Files module's three steps (the mock plays them in the browser and keeps the photo and the branding after a reload).
+Appearance keeps what is a person's own choice (light, dark or system; text size; contrast; density; rows per page; reduced motion) and drops accent colour and font (`APPEARANCE_CHOICES` in `nav-data.ts`): the colour and the type are the product's identity, and a person picking another accent or one of nine fonts would change Construction into something else, and break the contrast the theme is checked for. The company's own look is the tenant's, through Settings, Branding: the name and logo at the top of the sidebar, one colour, a font (or the firm's own font file) and the corners ([design-system.md](design-system.md)). The sidebar's name is the tenant's own, and "Construction" until it sets one (`PRODUCT_BRAND`). Logo and photo are uploaded through the Files module's three steps (the mock plays them in the browser and keeps the photo and the branding after a reload).
 
 **Changes to the real `clients/dashboard`** that this prototype needed, made there and not as copies: `SidebarBrand` (the brand row reads the tenant's theme), `displayName` in the theme's brand assets (the API's theme needs the field, a `tl-framework` follow-up), logo upload instead of a URL field in Branding, the `APPEARANCE_CHOICES` and `PRODUCT_BRAND` settings in `nav-data.ts`, and `inert` on a closed menu section (its links took focus while hidden), and the route error page, whose message can be selected and copied with a "Copy the error" button (an error such as a failed dynamic import is then easy to report; in the prototype it is usually a stale Vite cache, fixed by restarting the dev server or `npm ci`).
 
-**Screens are written to be copied.** A screen is added with the `add-screen` skill: a page under `/<module>/<feature>`, a form as a page (`FormPage`), a list from the list kit, phone first (44 px targets, no sideways scroll at 375 px), data from its module's mock file only. Dialogs stay for confirmations only (`ConfirmDialog`), and for the quote's "send" and "preview" steps. Once approved, the same file is created in the real client app and only the mock hook becomes an API call.
+**Screens are written to be copied.** A screen is added with the `add-screen` skill: a page under `/<module>/<feature>`, a form as a page (`FormPage`), a list from the list kit, phone first (44 px targets, no sideways scroll at 320 px), data from its module's mock file only. Dialogs stay for confirmations only (`ConfirmDialog`), and for the quote's "send" and "preview" steps. Once approved, the same file is created in the real client app and only the mock hook becomes an API call.
 
 ## Run it
 
@@ -160,28 +160,27 @@ docker run --rm -it --name tl-tmp-dashboard-prototype -p 20226:20226 \
   sh -c 'npm ci && npm run dev -- --host 0.0.0.0'
 ```
 
-`?culture=sl-SI` opens it in Slovenian. The theme and the language are in the profile menu of the top bar.
+`?culture=sl-SI` opens it in Slovenian (also `sr-Latn-RS`, `hr-HR`, `en-US`, `it-IT`, `de-DE`). The installable app needs a build: `npm run build`, then `npx vite preview`. The theme and the language are in the profile menu of the top bar.
 
 ## The checks
 
-`bash scripts/test-clients.sh dashboard-prototype` runs lint, the colour check, the catalog check and the Playwright tests. `tests/flows.spec.ts` walks the flows (a project from the first file through the customer, the site and the invoice, a renamed customer following into the projects, the diary giving hours to HRM, the price list, hours, defects, the planner views, the balance sheet, notifications, profile, sign out, language). A reload starts the mock data over, so a flow that changes data moves through the menu. `tests/screens.spec.ts` opens every screen in both languages, in light and dark, on a desktop and a phone, and fails on any WCAG 2.1 AA violation that axe finds. `scripts/affected-tests.mjs` runs them when a file in the prototype or in `clients/dashboard` changes.
+`bash scripts/test-clients.sh dashboard-prototype` runs lint, the colour check, the catalog check and the Playwright tests. `tests/flows.spec.ts` walks the flows (a project from the first file through the customer, the site and the invoice, a renamed customer following into the projects, the diary giving hours to HRM, the price list, hours, defects, the planner views, the balance sheet, notifications, profile, sign out, language). A reload starts the mock data over, so a flow that changes data moves through the menu. `tests/screens.spec.ts` opens every screen in English and Slovenian, in light and dark, on a desktop and a phone, and fails on any WCAG 2.1 AA violation that axe finds. `design-system.spec.ts`, `languages.spec.ts` and `pwa.spec.ts` check the promises of [design-system.md](design-system.md). `scripts/affected-tests.mjs` runs them when a file in the prototype or in `clients/dashboard` changes.
 
 Two things to know when you run Playwright by hand: the root `tsconfig.json` must not reference `tsconfig.app.json` (the `build` script names it itself), because the app's `*` path mapping would otherwise make Playwright load the wrong build of `@playwright/test`, and a plain `npx playwright test`, as `scripts/test-clients.sh` runs it, would fail; and set `E2E_PORT` to run the tests next to a dev server on 20226.
 
-The axe test leaves out a few findings of the real dashboard's shell that are not Construction's (the settings tabs' captions at 50 and 60 % opacity, the sidebar caption, the profile menu button's label, the theme swatches, the bell's menu roles). They are listed with their reasons in `tests/screens.spec.ts`; they are fixes for the dashboard (template), not for the prototype.
+The axe test leaves out one finding of the real dashboard's shell that is not Construction's: the roles in the bell's menu. It is a fix for the dashboard (template), not for the prototype.
 
 ## The design in short
 
-The decisions live in `src/styles/theme.css`, the one file that moves into the real app, with the small additions in `src/styles/globals.css`:
+[design-system.md](design-system.md) is the whole of it: the signs, the tokens, the parts, the languages, the tenant's look and the installed app. In short:
 
-- **Colour:** plaster, graphite and concrete for the surfaces; plumb teal for the one main action of a screen; **tape yellow as a highlighter**, used only for "look at this line" (a line the product is unsure of). A status is never colour alone: an icon and words say the same.
-- **Type:** Barlow for text and Barlow Semi Condensed for headings and figures, self-hosted. Figures are tabular and right-aligned.
-- **Touch:** the Construction screens are used on a site, so their controls are at least 44 px tall (`controls.tsx`, `number-input.tsx`, `min-h-11` on buttons). `framework-ui`'s buttons are 32 to 40 px: a touch size, the select, the text area and the number field are candidates for the framework, to be decided when the design moves into the real app.
-- **One colour outside `theme.css`:** the `theme-color` meta tag in `index.html` (the browser bar on a phone) holds the primary colour's hex, because a static tag cannot read a variable and the colour check scans `src` only. Keep it equal to `--primary` in `theme.css`.
+- **Colour:** white surfaces and thin lines; signal blue for the one main action of a screen; the colours of safety signs for a status, always with a shape and a word.
+- **Type:** Atkinson Hyperlegible Next, self-hosted, for everything. Figures are tabular and right-aligned.
+- **One colour outside `theme.css`:** the `theme-color` meta tag in `index.html` (the browser bar on a phone) holds the hex of the page's background, because a static tag cannot read a variable and the colour check scans `src` only. Keep it equal to `--background` in `theme.css`.
 
 ## Moving to the real dashboard (step 1.1.6)
 
-1. `src/styles/theme.css` and the additions to `globals.css` go to `clients/dashboard/src/styles/`, with the Barlow packages.
+1. The look moves as [design-system.md](design-system.md), "Moving it", says: `theme.css`, `components.css`, the font and the files of the installed app.
 2. The pages, components, `mocks/store.ts` (replaced by the real API modules as each backend step lands), locales and tests move into `clients/dashboard/src/`; the laid-over files (`nav-data.ts`, `routes.tsx`, the notifications settings page) replace the dashboard's.
 3. A change to `framework-ui` (a touch size, a select, a number field) is a `tl-framework` pull request first.
 

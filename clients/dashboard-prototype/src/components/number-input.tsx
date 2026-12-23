@@ -58,7 +58,7 @@ export function NumberInput({
         className={cn("h-[var(--control-h)] text-right text-base tabular-nums", className)}
       />
       {invalid && (
-        <p id={`${uid}-hint`} className="text-sm font-medium text-destructive">
+        <p id={`${uid}-hint`} className="field-error">
           {t("number.invalid")}
         </p>
       )}

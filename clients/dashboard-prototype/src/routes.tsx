@@ -90,7 +90,7 @@ const PriceFormPage = lazyNamed(() => import("@/pages/quotes/price-form"), "Pric
 // construction
 const SitesPage = lazyNamed(() => import("@/pages/construction/sites"), "SitesPage", ["construction"]);
 const SiteFormPage = lazyNamed(() => import("@/pages/construction/site-form"), "SiteFormPage", ["construction"]);
-const SitePage = lazyNamed(() => import("@/pages/construction/site"), "SitePage", ["construction", "diary", "attach", "chat"]);
+const SitePage = lazyNamed(() => import("@/pages/construction/site"), "SitePage", ["construction", "diary", "attach", "chat", "procurement"]);
 const DiaryPage = lazyNamed(() => import("@/pages/construction/diary"), "DiaryPage", ["diary"]);
 const DiaryFormPage = lazyNamed(() => import("@/pages/construction/diary-form"), "DiaryFormPage", ["diary", "attach"]);
 const DeliveriesPage = lazyNamed(() => import("@/pages/construction/deliveries"), "DeliveriesPage", ["construction"]);
@@ -151,7 +151,7 @@ const AuditPage = lazyNamed(() => import("@/pages/business/audit"), "AuditPage",
 const GdprPage = lazyNamed(() => import("@/pages/business/gdpr"), "GdprPage", ["access"]);
 const AppearanceSettings = lazyNamed(() => import("@/pages/settings/appearance"), "AppearanceSettings", ["settings"]);
 const NotificationsSettings = lazyNamed(() => import("@/pages/settings/notifications"), "NotificationsSettings", ["settings", "prefs"]);
-const BrandingSettings = lazyNamed(() => import("@/pages/settings/branding"), "BrandingSettings", ["settings", "files"]);
+const BrandingSettings = lazyNamed(() => import("@/pages/settings/branding"), "BrandingSettings", ["settings", "files", "look"]);
 const ApiKeysSettings = lazyNamed(() => import("@/pages/settings/api-keys"), "ApiKeysSettings", ["settings"]);
 
 function withSuspense(node: React.ReactNode) {

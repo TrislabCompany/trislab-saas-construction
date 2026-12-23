@@ -7,6 +7,7 @@ import { Plus, Receipt, Ruler, Trash2 } from "lucide-react";
 import { Button, Input } from "@trislabcompany/framework-ui";
 import { ShareBar, StatTile } from "@/components/charts";
 import { NativeSelect } from "@/components/controls";
+import { FieldError } from "@/components/form-kit";
 import { EntityPageHeader } from "@/components/list";
 import { NumberInput } from "@/components/number-input";
 import { useFormat } from "@/hooks/use-format";
@@ -82,12 +83,12 @@ export function MeasurementsPage() {
       </div>
 
       {lines.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border-strong p-6 text-base text-muted-foreground">{t("meas.empty")}</p>
+        <p className="border-y border-border py-8 text-base text-muted-foreground">{t("meas.empty")}</p>
       ) : (
         <>
-        <ul className="zebra divide-y divide-border rounded-md border border-border bg-card">
+        <ul className="divide-y divide-border border-y border-border">
           {paged.rows.map((l) => (
-            <li key={l.id} className="space-y-3 p-3">
+            <li key={l.id} className="space-y-3 py-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-base font-medium">{l.description}</p>
@@ -115,7 +116,7 @@ export function MeasurementsPage() {
       {site && (
         <form
           noValidate
-          className="max-w-2xl space-y-3 rounded-md border border-border p-4"
+          className="max-w-2xl space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
             setTried(true);
@@ -145,7 +146,7 @@ export function MeasurementsPage() {
               <NumberInput value={draft.contractQty} label={t("meas.contractQty")} onCommit={(contractQty) => setDraft((d) => ({ ...d, contractQty }))} className="text-left" />
             </div>
           </div>
-          {tried && draft.description.trim() === "" && <p className="text-sm font-medium text-destructive">{t("meas.required")}</p>}
+          {tried && draft.description.trim() === "" && <FieldError>{t("meas.required")}</FieldError>}
           <Button type="submit" className="min-h-[var(--control-h)] w-full sm:w-auto">
             <Plus aria-hidden="true" />
             {t("meas.add")}

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
-import { Button, Input, cn } from "@trislabcompany/framework-ui";
+import { Button, Input } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
+import { Chip } from "@/components/form-kit";
 import { defaultReminders, REMINDER_CHOICES, newExpiryId, type Expiry } from "@/lib/expiry";
 import { today } from "@/mocks/util";
 
@@ -28,7 +29,7 @@ export function ExpiryEditor({ value, onChange, kinds, label }: { value: Expiry[
       {value.length === 0 && <p className="text-sm text-muted-foreground">{t("expiry.none")}</p>}
       <ul className="space-y-3">
         {value.map((e, index) => (
-          <li key={e.id} className="space-y-3 rounded-md border border-border p-3">
+          <li key={e.id} className="space-y-4 border-t border-border pt-4">
             <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <label className="space-y-1 text-sm font-medium">
                 {t("expiry.kind")}
@@ -52,18 +53,9 @@ export function ExpiryEditor({ value, onChange, kinds, label }: { value: Expiry[
               <p className="text-sm font-medium">{t("expiry.remindTitle")}</p>
               <div className="flex flex-wrap gap-2">
                 {[...new Set([...REMINDER_CHOICES, ...e.remindDays])].sort((a, b) => b - a).map((days) => (
-                  <button
-                    key={days}
-                    type="button"
-                    aria-pressed={e.remindDays.includes(days)}
-                    onClick={() => toggle(e, days)}
-                    className={cn(
-                      "min-h-[var(--control-h)] rounded-md border px-3 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                      e.remindDays.includes(days) ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-card hover:bg-accent",
-                    )}
-                  >
+                  <Chip key={days} chosen={e.remindDays.includes(days)} onClick={() => toggle(e, days)}>
                     {t("expiry.daysBefore", { count: days })}
-                  </button>
+                  </Chip>
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-2">

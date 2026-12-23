@@ -16,7 +16,7 @@ export function SiteFilesPage() {
   const site = sites.find((s) => s.id === siteId);
   if (!site) return <NotFoundPage />;
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="w-full max-w-4xl space-y-6">
       <div className="space-y-2">
         <Link to={`/construction/sites/${site.id}`} className="inline-flex min-h-[var(--control-h)] items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-5" aria-hidden="true" />

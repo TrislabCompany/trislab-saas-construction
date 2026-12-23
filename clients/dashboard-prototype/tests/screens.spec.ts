@@ -34,6 +34,7 @@ const SCREENS: { name: string; path: string; heading: Heading }[] = [
   { name: "profile", path: "/settings/profile", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
   { name: "security", path: "/settings/security", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
   { name: "appearance", path: "/settings/appearance", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
+  { name: "branding", path: "/settings/branding", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
   { name: "users", path: "/identity/users", heading: { "en-US": "Users", "sl-SI": "Uporabniki" } },
   { name: "groups", path: "/identity/groups", heading: { "en-US": "Groups", "sl-SI": "Skupine" } },
   { name: "roles", path: "/identity/roles", heading: { "en-US": "Roles", "sl-SI": "Vloge" } },
@@ -95,24 +96,12 @@ const RECORD_PAGES: [string, string][] = [
   ["vehicle with its documents", "/assets/fleet/a-van"],
 ];
 
-// Two findings of the real dashboard's shell, not of the Construction screens, are left out here and go to the
-// dashboard (template) as fixes: the sidebar's "Dashboard" caption is 3.3:1 (text-muted-foreground/70 at 10 px), and the
-// profile menu button's label ("Open profile menu") does not contain the visible name it shows.
-// The settings tabs' list has the same kind of finding: its captions are text-muted-foreground at 50 and 60 % (2.2 to
-// 2.7:1) and the theme and accent swatches have a label that is not their visible text.
+// Findings of the real dashboard's shell, not of the Construction screens, are left out here and go to the dashboard
+// (template) as fixes.
 const SHELL_FINDINGS = [
-  "aside [class*='tracking-wider']",
-  "button[aria-label='Open profile menu']",
-  "button[aria-label='Odpri meni profila']",
-  "[class*='text-muted-foreground/60']",
-  "[class*='text-muted-foreground/50']",
-  "button[class*='group/swatch']",
   // The bell's menu holds the notification rows, which are not menu items (aria-required-children).
   "[role='menu']",
 ];
-
-// Not in the list above: Settings, Branding. The dashboard's palette editor has hex fields with no label and a caption
-// at 60 % opacity; the tab is covered by the flow test of the name and logo, and the fix belongs to the dashboard.
 
 // A row that fades in is not at its final colour when axe reads it: reduced motion shows the page as it settles.
 test.beforeEach(async ({ page }) => {
@@ -185,6 +174,8 @@ test("on a phone no page scrolls sideways, the menu leads to every module and fo
   await page.goto("/crm/customers/new");
   await expect(page.getByRole("button", { name: "Save the customer" })).toBeInViewport();
 
+  // A form has its own bar at the bottom, so the menu is opened from a page that has the app's bar.
+  await page.goto("/overview");
   await page.getByRole("button", { name: "Open navigation menu" }).click();
   for (const name of ["Customers", "Quotes", "Construction", "Schedule", "HRM", "Assets", "Finance"]) {
     await expect(page.getByRole("button", { name }).first()).toBeVisible();

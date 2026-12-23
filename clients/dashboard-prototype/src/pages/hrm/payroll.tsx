@@ -15,8 +15,7 @@ import { setRate, useLeave } from "@/mocks/leave";
 import { numberOf, useSettings } from "@/mocks/settings";
 import { addDays, today } from "@/mocks/util";
 import { slugOf } from "@/pages/hrm/kinds";
-import { Pager } from "@/components/pager";
-import { usePaged } from "@/lib/use-paged";
+import { DataTable } from "@/components/data-table";
 
 const monthOf = (date: string) => date.slice(0, 7);
 const shiftMonth = (month: string, by: number) => {
@@ -50,7 +49,6 @@ export function PayrollPage() {
       const rate = leave.rates[w.id] ?? 0;
       return { worker: w, worked, paidLeaveDays, rate, gross: worked * rate + paidLeaveDays * hoursPerDay * rate };
     });
-  const paged = usePaged(rows, month);
   const total = rows.reduce((s, r) => s + r.gross, 0);
   const hoursTotal = rows.reduce((s, r) => s + r.worked, 0);
   const title = new Intl.DateTimeFormat(i18n.language, { month: "long", year: "numeric" }).format(new Date(`${first}T12:00:00`));
@@ -79,7 +77,7 @@ export function PayrollPage() {
         <Button variant="outline" size="icon" className="size-[var(--control-h)]" aria-label={t("pay.previous")} onClick={() => setMonth(shiftMonth(month, -1))}>
           <ChevronLeft aria-hidden="true" />
         </Button>
-        <h2 className="min-w-44 text-center font-display text-2xl font-semibold capitalize" aria-live="polite">
+        <h2 className="flex-1 text-center font-display text-xl font-bold first-letter:uppercase sm:min-w-44 sm:flex-none" aria-live="polite">
           {title}
         </h2>
         <Button variant="outline" size="icon" className="size-[var(--control-h)]" aria-label={t("pay.next")} onClick={() => setMonth(shiftMonth(month, 1))}>
@@ -99,50 +97,28 @@ export function PayrollPage() {
       {rows.length === 0 ? (
         <EmptyState title={t("pay.empty.title")} hint={t("pay.empty.hint")} />
       ) : (
-        <div className="overflow-x-auto rounded-md border border-border bg-card">
-          <table className="w-full min-w-[40rem] text-left text-base tabular-nums">
-            <caption className="sr-only">{t("pay.title")}</caption>
-            <thead>
-              <tr className="border-b border-border-strong bg-surface-4 text-sm">
-                <th scope="col" className="px-3 py-2 font-semibold">
-                  {t("pay.person")}
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">
-                  {t("pay.hours")}
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">
-                  {t("pay.leaveDays")}
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">
-                  {t("pay.rate")}
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">
-                  {t("pay.gross")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="zebra">
-              {paged.rows.map((r) => (
-                <tr key={r.worker.id}>
-                  <th scope="row" className="px-3 py-2 font-medium">
-                    <Link to={`/hrm/${slugOf(r.worker.kind)}/${r.worker.id}`} className="hover:underline">
-                      {r.worker.name}
-                    </Link>
-                  </th>
-                  <td className="px-3 py-2 text-right">{number(r.worked)}</td>
-                  <td className="px-3 py-2 text-right">{number(r.paidLeaveDays)}</td>
-                  <td className="w-32 px-3 py-1 text-right">
-                    <NumberInput value={r.rate} label={t("pay.rateOf", { name: r.worker.name })} onCommit={(v) => setRate(r.worker.id, Math.max(0, v))} className="text-right" />
-                  </td>
-                  <td className="px-3 py-2 text-right font-semibold">{money(r.gross)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="px-3 pb-3">
-            <Pager {...paged.pager} />
-          </div>
-        </div>
+        <DataTable
+          caption={t("pay.title")}
+          rows={rows}
+          rowKey={(r) => r.worker.id}
+          resetKey={month}
+          columns={[
+            { key: "person", header: t("pay.person"), sortBy: (r) => r.worker.name, cell: (r) => <Link to={`/hrm/${slugOf(r.worker.kind)}/${r.worker.id}`} className="text-link">{r.worker.name}</Link> },
+            { key: "hours", header: t("pay.hours"), numeric: true, sortBy: (r) => r.worked, cell: (r) => number(r.worked) },
+            { key: "leave", header: t("pay.leaveDays"), numeric: true, sortBy: (r) => r.paidLeaveDays, cell: (r) => number(r.paidLeaveDays) },
+            {
+              key: "rate",
+              header: t("pay.rate"),
+              numeric: true,
+              cell: (r) => (
+                <div className="ml-auto w-28">
+                  <NumberInput value={r.rate} label={t("pay.rateOf", { name: r.worker.name })} onCommit={(v) => setRate(r.worker.id, Math.max(0, v))} className="text-right" />
+                </div>
+              ),
+            },
+            { key: "gross", header: t("pay.gross"), numeric: true, strong: true, sortBy: (r) => r.gross, cell: (r) => money(r.gross) },
+          ]}
+        />
       )}
     </div>
   );

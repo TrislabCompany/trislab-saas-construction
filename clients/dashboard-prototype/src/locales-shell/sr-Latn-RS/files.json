@@ -1,0 +1,22 @@
+{
+  "page.title": "Datoteke",
+  "page.description": "Dodajte slike, dokumente ili arhive. Samo ih vi vidite. Ako datoteku u pregledu označite kao javnu, vide je svi u firmi pod Deljeno.",
+  "search.placeholder": "Traži po nazivu datoteke…",
+  "empty.mine.title": "Još nema datoteka",
+  "empty.shared.title": "Još ništa nije deljeno",
+  "empty.noMatch.title": "Nema rezultata",
+  "imageInput.upload": "Dodaj",
+  "imageInput.pasteUrl": "Nalepi URL",
+  "imageInput.replace": "Zameni sliku",
+  "imageInput.choose": "Odaberi sliku",
+  "imageInput.remove": "Ukloni",
+  "imageInput.urlPlaceholder": "https://…",
+  "imageInput.hintUpload": "JPG, PNG, WebP ili GIF, do {{size}}",
+  "imageInput.hintUrl": "Direktan link na sliku koja je negde drugde.",
+  "imageInput.toastUploaded": "Slika je dodata",
+  "imageInput.uploadFailed": "Slanje nije uspelo",
+  "imageInput.noPublicUrl": "Server nije vratio javnu adresu ove datoteke.",
+  "pim.count_one": "{{count, number}} slika, JPG, PNG, WebP ili GIF, do 10 MB",
+  "pim.count_few": "{{count, number}} slike, JPG, PNG, WebP ili GIF, do 10 MB",
+  "pim.count_other": "{{count, number}} slika, JPG, PNG, WebP ili GIF, do 10 MB"
+}

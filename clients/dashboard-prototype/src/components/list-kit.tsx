@@ -1,87 +1,114 @@
-import { Children, type ReactNode } from "react";
+import { Children, useId, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Search } from "lucide-react";
 import { Button, cn, Input } from "@trislabcompany/framework-ui";
 import { useCanOpen } from "@/hooks/use-can-open";
 import { Pager } from "@/components/pager";
+import { NativeSelect } from "@/components/controls";
+import { Sign, type SignKind } from "@/components/sign";
 import { usePaged } from "@/lib/use-paged";
 
-// The list of every Construction screen: projects, the price list, the diary and the lists to come (clients, quotes,
-// employees, invoices) are made of these parts, so they look and behave alike. Three things follow the person's
-// choices in Settings, Appearance, with no code in a page: density (`--list-row-py`, `--control-h`, set on the root
-// by the theme and tightened by `.density-compact`), the light or dark scheme, and the language (the labels are the
-// caller's). A page decides what a row says, never how a row looks.
+// The list of every Construction screen: projects, the price list, the diary, clients, employees and invoices are made
+// of these parts, so they look and behave alike. The sizes come from the tokens (styles/theme.css), so the person's
+// density and text size change every list with no code in a page. A page decides what a row says, never how it looks.
 
-/** The search box and the filter chips above a list, with room for the page's own controls (sort, import, export). */
+type Option = { id: string; label: string };
+
+/**
+ * One choice of a few: the filter of a list, the span of a chart. On a phone more than three choices are a select, which
+ * opens the phone's own large picker instead of a row that has to be pushed sideways.
+ */
+export function ChoiceBar({ value, onChange, label, options }: { value: string; onChange: (value: string) => void; label: string; options: Option[] }) {
+  const id = useId();
+  const asSelect = options.length > 3;
+  return (
+    <>
+      {asSelect && (
+        <div className="sm:hidden">
+          <label htmlFor={id} className="sr-only">
+            {label}
+          </label>
+          <NativeSelect id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+            {options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      )}
+      <div role="group" aria-label={label} className={cn("flex-wrap gap-x-1 gap-y-1", asSelect ? "hidden sm:flex" : "flex")}>
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={value === option.id}
+            onClick={() => onChange(option.id)}
+            className={cn(
+              "min-h-[var(--control-h)] rounded-[var(--radius)] px-4 text-base font-semibold",
+              value === option.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** The search box and the filter above a list, with room for the page's own controls (sort, import, export). */
 export function ListToolbar({
   search,
   filter,
   children,
 }: {
   search: { value: string; onChange: (value: string) => void; label: string; placeholder: string };
-  filter?: { value: string; onChange: (value: string) => void; label: string; options: { id: string; label: string }[] };
+  filter?: { value: string; onChange: (value: string) => void; label: string; options: Option[] };
   children?: ReactNode;
 }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-64 max-w-xl flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <div className="relative min-w-[min(15rem,100%)] max-w-xl flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             type="search"
+            enterKeyHint="search"
             value={search.value}
             onChange={(event) => search.onChange(event.target.value)}
             aria-label={search.label}
             placeholder={search.placeholder}
-            className="h-[calc(var(--control-h)+0.25rem)] pl-10 text-base"
+            className="pl-11"
           />
         </div>
         {children}
       </div>
-      {filter && (
-        <div role="group" aria-label={filter.label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
-          {filter.options.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={filter.value === option.id}
-              onClick={() => filter.onChange(option.id)}
-              className={cn(
-                "min-h-[var(--control-h)] shrink-0 rounded-md border px-4 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                filter.value === option.id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border-strong bg-card text-foreground hover:bg-accent",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {filter && <ChoiceBar {...filter} />}
     </div>
   );
 }
 
 /**
- * The list itself: rows between hairlines, a page of them at a time (the person's rows per page, ten at a desk and three on
- * a phone until they choose; src/lib/page-size.ts) with the pager under it. `all` shows every row: a list that is a
- * short part of a bigger page, or one that is its own paging (the event log).
+ * The list itself: rows between hairlines, a page of them at a time (the person's rows per page, src/lib/page-size.ts)
+ * with the pager under it. `all` shows every row: only for a list that has its own paging (the event log).
  */
 export function DataList({ children, all }: { children: ReactNode; all?: boolean }) {
   const rows = Children.toArray(children);
   const { rows: page, pager } = usePaged(rows);
   return (
-    <>
+    <div>
       <ul className="zebra divide-y divide-border border-y border-border">{all ? rows : page}</ul>
       {!all && <Pager {...pager} />}
-    </>
+    </div>
   );
 }
 
 /**
  * One row. `to` makes the whole row a link (and shows the chevron); without it the row is plain and its `actions`
  * (icon buttons) sit at the end. `body` is the free part under the title for a row with more to say (a diary entry);
- * `aside` is the figure at the end (a total, a price). `marked` is the yellow highlighter: a row to look at.
+ * `aside` is the figure (a total, a price): at the end of the row, under the text on a narrow phone. `sign` is the safety
+ * sign before the title, and `marked` is short for the yellow triangle; the row's words always say why.
  */
 export function DataRow({
   to,
@@ -92,6 +119,7 @@ export function DataRow({
   actions,
   body,
   marked,
+  sign,
 }: {
   to?: string;
   title: ReactNode;
@@ -101,36 +129,41 @@ export function DataRow({
   actions?: ReactNode;
   body?: ReactNode;
   marked?: boolean;
+  sign?: SignKind;
 }) {
   // A row that leads to a page the person may not open is a plain row: no link, no chevron.
   const canOpen = useCanOpen();
   const linked = to !== undefined && canOpen(to);
+  const shown = sign ?? (marked ? "watch" : undefined);
   const content = (
-    <>
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-display text-xl font-semibold leading-tight">{title}</span>
+    <div className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-1.5 [overflow-wrap:anywhere] sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="flex min-w-0 items-start gap-2 text-[length:var(--type-row)] font-bold leading-snug [overflow-wrap:anywhere]">
+            {shown && <Sign kind={shown} className="mt-0.5" />}
+            <span className="min-w-0">{title}</span>
+          </span>
           {badge}
         </div>
-        {meta && <p className="text-base text-muted-foreground">{meta}</p>}
+        {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
         {body}
       </div>
-      {aside && <div className="shrink-0 text-right tabular-nums">{aside}</div>}
-    </>
+      {aside && <div className="shrink-0 text-base font-semibold tabular-nums sm:text-right">{aside}</div>}
+    </div>
   );
-  const rowClass = cn("flex items-center gap-4 px-1 py-[var(--list-row-py)] lg:px-3", marked && "mark-stroke");
+  const rowClass = "flex items-center gap-3 py-[var(--list-row-py)] sm:px-2";
 
   return (
     <li>
       {linked ? (
-        <Link to={to} className={cn(rowClass, "group hover:bg-surface-4/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring")}>
+        <Link to={to} className={cn(rowClass, "group focus-visible:-outline-offset-2")}>
           {content}
           <ChevronRight className="size-5 shrink-0 text-muted-foreground group-hover:text-foreground" aria-hidden="true" />
         </Link>
       ) : (
         <div className={rowClass}>
           {content}
-          {actions && <div className="flex shrink-0">{actions}</div>}
+          {actions && <div className="flex max-w-[50%] shrink-0 flex-wrap justify-end [&>button]:shrink [&>button]:whitespace-normal">{actions}</div>}
         </div>
       )}
     </li>
@@ -140,10 +173,10 @@ export function DataRow({
 /** The empty list and the list with nothing left after a search: what happened, and the one thing to do. */
 export function EmptyState({ title, hint, action }: { title: string; hint: string; action?: ReactNode }) {
   return (
-    <div className="rounded-md border border-dashed border-border-strong px-6 py-12 text-center">
-      <h2 className="font-display text-2xl font-semibold">{title}</h2>
-      <p className="mt-1 text-muted-foreground">{hint}</p>
-      {action && <div className="mt-4">{action}</div>}
+    <div className="border-y border-border py-10">
+      <h2 className="font-display text-xl font-bold">{title}</h2>
+      <p className="mt-1 max-w-prose text-base text-muted-foreground">{hint}</p>
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
@@ -151,7 +184,7 @@ export function EmptyState({ title, hint, action }: { title: string; hint: strin
 /** An icon button at the end of a row (edit, delete): the same size on every list. */
 export function RowAction({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <Button variant="ghost" size="icon" className="size-[var(--control-h)]" aria-label={label} onClick={onClick}>
+    <Button variant="ghost" size="icon" aria-label={label} title={label} onClick={onClick}>
       {children}
     </Button>
   );

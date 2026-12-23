@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Plus, Scale, Trash2 } from "lucide-react";
 import { Button, Input } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
+import { FieldError } from "@/components/form-kit";
 import { EntityPageHeader } from "@/components/list";
 import { NumberInput } from "@/components/number-input";
 import { useFormat } from "@/hooks/use-format";
@@ -37,8 +38,8 @@ export function BalanceSheetPage() {
             {lines
               .filter((l) => l.group === group)
               .map((l) => (
-                <li key={l.id} className="flex items-center gap-2 py-1">
-                  <span className="min-w-0 flex-1 text-base">{nameOf(l)}</span>
+                <li key={l.id} className="flex flex-wrap items-center justify-end gap-x-2 py-1">
+                  <span className="min-w-0 flex-[1_1_7rem] text-base">{nameOf(l)}</span>
                   <div className="w-32 shrink-0">
                     <NumberInput value={l.amount} label={t("sheet.amountOf", { name: nameOf(l) })} onCommit={(amount) => saveBalanceLine({ ...l, amount })} />
                   </div>
@@ -48,8 +49,8 @@ export function BalanceSheetPage() {
                 </li>
               ))}
             {group === "current" && side === "assets" && (
-              <li className="flex items-center gap-2 py-2">
-                <span className="min-w-0 flex-1 text-base">{t("sheet.receivables")}</span>
+              <li className="flex flex-wrap items-center justify-end gap-x-2 py-2">
+                <span className="min-w-0 flex-[1_1_7rem] text-base">{t("sheet.receivables")}</span>
                 <span className="w-32 shrink-0 text-right tabular-nums">{money(sheet.owed)}</span>
                 <span className="size-[var(--control-h)] shrink-0" aria-hidden="true" />
               </li>
@@ -58,7 +59,7 @@ export function BalanceSheetPage() {
         </div>
       ))}
       {extra?.map((e) => (
-        <p key={e.label} className="flex justify-between border-t border-border pt-2 text-base">
+        <p key={e.label} className="flex flex-wrap justify-between gap-x-4 border-t border-border pt-2 text-base">
           <span>{e.label}</span>
           <span className="tabular-nums">{money(e.amount)}</span>
         </p>
@@ -74,11 +75,11 @@ export function BalanceSheetPage() {
         {column("liabilities", sheet.liabilities, [{ label: t("sheet.equity"), amount: sheet.equity }])}
       </div>
       <div className="grid gap-8 border-t-2 border-foreground pt-3 lg:grid-cols-2">
-        <p className="flex justify-between font-display text-2xl font-semibold">
+        <p className="flex flex-wrap justify-between gap-x-4 font-display text-xl font-semibold sm:text-2xl">
           <span>{t("sheet.assetsTotal")}</span>
           <span className="tabular-nums">{money(sheet.assetsTotal)}</span>
         </p>
-        <p className="flex justify-between font-display text-2xl font-semibold">
+        <p className="flex flex-wrap justify-between gap-x-4 font-display text-xl font-semibold sm:text-2xl">
           <span>{t("sheet.liabilitiesTotal")}</span>
           <span className="tabular-nums">{money(sheet.liabilitiesTotal + sheet.equity)}</span>
         </p>
@@ -86,7 +87,7 @@ export function BalanceSheetPage() {
 
       <form
         noValidate
-        className="max-w-2xl space-y-3 rounded-md border border-border p-4"
+        className="max-w-2xl space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           setTried(true);
@@ -125,7 +126,7 @@ export function BalanceSheetPage() {
             <NumberInput value={draft.amount} label={t("sheet.amount")} onCommit={(amount) => setDraft((d) => ({ ...d, amount }))} className="text-left" />
           </div>
         </div>
-        {tried && draft.name.trim() === "" && <p className="text-sm font-medium text-destructive">{t("sheet.nameRequired")}</p>}
+        {tried && draft.name.trim() === "" && <FieldError>{t("sheet.nameRequired")}</FieldError>}
         <Button type="submit" className="min-h-[var(--control-h)] w-full sm:w-auto">
           <Plus aria-hidden="true" />
           {t("sheet.add")}

@@ -28,6 +28,7 @@ The dashboard runs on <http://localhost:20200> and the admin console on <http://
 | [docs/modules.md](docs/modules.md) | The modules, adding and deleting one |
 | [docs/packages.md](docs/packages.md) | How the framework packages are used here |
 | [docs/theme.md](docs/theme.md) | The look of the front ends and the one file that restyles the product |
+| [docs/design-system.md](docs/design-system.md) | The design system: signs, tokens, parts, languages, a tenant's look, the installed app |
 | [docs/prototypes.md](docs/prototypes.md) | The UI prototypes: the design on example data, before the real screens |
 | [docs/configuration.md](docs/configuration.md) | The settings of the API |
 | [docs/local-ports.md](docs/local-ports.md) | Many products side by side: port blocks, the database, a shared Postgres |

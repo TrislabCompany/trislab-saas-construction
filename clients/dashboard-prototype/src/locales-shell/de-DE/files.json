@@ -1,0 +1,21 @@
+{
+  "page.title": "Dateien",
+  "page.description": "Fügen Sie Bilder, Dokumente oder Archive hinzu. Nur Sie sehen sie. Machen Sie eine Datei in der Vorschau öffentlich, sehen sie alle in der Firma unter Geteilt.",
+  "search.placeholder": "Nach Dateiname suchen…",
+  "empty.mine.title": "Noch keine Dateien",
+  "empty.shared.title": "Noch nichts geteilt",
+  "empty.noMatch.title": "Keine Treffer",
+  "imageInput.upload": "Hochladen",
+  "imageInput.pasteUrl": "URL einfügen",
+  "imageInput.replace": "Bild ersetzen",
+  "imageInput.choose": "Bild auswählen",
+  "imageInput.remove": "Entfernen",
+  "imageInput.urlPlaceholder": "https://…",
+  "imageInput.hintUpload": "JPG, PNG, WebP oder GIF, bis {{size}}",
+  "imageInput.hintUrl": "Direkter Link zu einem Bild, das woanders liegt.",
+  "imageInput.toastUploaded": "Bild hochgeladen",
+  "imageInput.uploadFailed": "Hochladen fehlgeschlagen",
+  "imageInput.noPublicUrl": "Der Server hat keine öffentliche Adresse für diese Datei geliefert.",
+  "pim.count_one": "{{count, number}} Bild, JPG, PNG, WebP oder GIF, bis 10 MB",
+  "pim.count_other": "{{count, number}} Bilder, JPG, PNG, WebP oder GIF, bis 10 MB"
+}
