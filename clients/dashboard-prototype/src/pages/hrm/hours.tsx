@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Copy, Lock, LockOpen, Plus, Send, Timer } from "lucide-react";
 import { Badge, Button } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
+import { useFormat } from "@/hooks/use-format";
 import { NumberInput } from "@/components/number-input";
 import { EntityPageHeader } from "@/components/list";
 import type { SiteRef } from "@/mocks/contracts";
@@ -21,7 +22,10 @@ export function HoursPage() {
   const [params, setParams] = useSearchParams();
   const hrm = useHrm();
   useConstruction();
-  const workerId = params.get("worker") ?? ME;
+  // Without the "everyone" component a person has their own hours only: no picker, and `?worker=` is ignored.
+  const { canSee } = useFormat();
+  const everyone = canSee("hrm.hours.everyone");
+  const workerId = everyone ? (params.get("worker") ?? ME) : ME;
   const worker = hrm.workers.find((w) => w.id === workerId) ?? hrm.workers[0];
   const [week, setWeek] = useState(() => weekStart(today()));
   const [pick, setPick] = useState("");
@@ -56,6 +60,7 @@ export function HoursPage() {
     <div className="space-y-6">
       <EntityPageHeader icon={Timer} title={t("title")} description={t("description")} />
 
+      {everyone && (
       <div className="max-w-sm">
         <label htmlFor={`${uid}-worker`} className="mb-1 block text-sm font-medium text-muted-foreground">
           {t("worker.label")}
@@ -68,6 +73,7 @@ export function HoursPage() {
           ))}
         </NativeSelect>
       </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" size="icon" className="size-[var(--control-h)]" aria-label={t("week.previous")} onClick={() => setWeek(addDays(week, -7))}>

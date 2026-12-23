@@ -13,6 +13,8 @@ import type { WorkerKind } from "@/mocks/contracts";
 import { useHrm } from "@/mocks/hrm";
 import { addDays, daysBetween, today, weekStart } from "@/mocks/util";
 import { slugOf } from "@/pages/hrm/kinds";
+import { Pager } from "@/components/pager";
+import { usePaged } from "@/lib/use-paged";
 
 type Group = "day" | "week" | "month";
 const KINDS: (WorkerKind | "all")[] = ["all", "employee", "subcontractor", "student"];
@@ -59,6 +61,7 @@ export function TimesheetsPage() {
     })
     .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total);
+  const paged = usePaged(rows, `${group}|${kind}|${from}|${to}`);
   const total = rows.reduce((s, r) => s + r.total, 0);
   const label = (c: { key: string; from: string }) =>
     group === "month"
@@ -145,7 +148,7 @@ export function TimesheetsPage() {
               </tr>
             </thead>
             <tbody className="zebra">
-              {rows.map((r) => (
+              {paged.rows.map((r) => (
                 <tr key={r.worker.id} className="border-b border-border last:border-b-0">
                   <th scope="row" className="sticky left-0 whitespace-nowrap bg-card px-3 py-2 font-medium">
                     <Link to={`/hrm/${slugOf(r.worker.kind)}/${r.worker.id}`} className="text-primary-text hover:underline">
@@ -175,6 +178,9 @@ export function TimesheetsPage() {
               </tr>
             </tfoot>
           </table>
+          <div className="px-3 pb-3">
+            <Pager {...paged.pager} />
+          </div>
         </div>
       )}
     </div>

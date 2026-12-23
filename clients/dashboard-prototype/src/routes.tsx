@@ -66,7 +66,7 @@ const ContractsPage = lazyNamed(() => import("@/pages/crm/contracts"), "Contract
 const ContractFormPage = lazyNamed(() => import("@/pages/crm/contracts"), "ContractFormPage", ["crm", "attach"]);
 const TasksPage = lazyNamed(() => import("@/pages/construction/tasks"), "TasksPage", ["construction"]);
 const TaskFormPage = lazyNamed(() => import("@/pages/construction/tasks"), "TaskFormPage", ["construction"]);
-const IntroSheetPage = lazyNamed(() => import("@/pages/construction/intro-sheet"), "IntroSheetPage", ["construction"]);
+const IntroSheetPage = lazyNamed(() => import("@/pages/construction/intro-sheet"), "IntroSheetPage", ["diary", "procurement"]);
 const CalendarPage = lazyNamed(() => import("@/pages/schedule/calendar"), "CalendarPage", ["schedule"]);
 const ClosureFormPage = lazyNamed(() => import("@/pages/schedule/calendar"), "ClosureFormPage", ["schedule"]);
 const LeavePage = lazyNamed(() => import("@/pages/hrm/leave"), "LeavePage", ["hrm"]);
@@ -93,12 +93,20 @@ const PriceFormPage = lazyNamed(() => import("@/pages/quotes/price-form"), "Pric
 // construction
 const SitesPage = lazyNamed(() => import("@/pages/construction/sites"), "SitesPage", ["construction"]);
 const SiteFormPage = lazyNamed(() => import("@/pages/construction/site-form"), "SiteFormPage", ["construction"]);
-const SitePage = lazyNamed(() => import("@/pages/construction/site"), "SitePage", ["construction", "attach", "chat"]);
+const SitePage = lazyNamed(() => import("@/pages/construction/site"), "SitePage", ["construction", "diary", "attach", "chat"]);
 const DiaryPage = lazyNamed(() => import("@/pages/construction/diary"), "DiaryPage", ["diary"]);
 const DiaryFormPage = lazyNamed(() => import("@/pages/construction/diary-form"), "DiaryFormPage", ["diary", "attach"]);
 const DeliveriesPage = lazyNamed(() => import("@/pages/construction/deliveries"), "DeliveriesPage", ["construction"]);
 const DeliveryFormPage = lazyNamed(() => import("@/pages/construction/delivery-form"), "DeliveryFormPage", ["construction"]);
 const DefectsPage = lazyNamed(() => import("@/pages/construction/defects"), "DefectsPage", ["construction"]);
+const SiteFilesPage = lazyNamed(() => import("@/pages/construction/site-files"), "SiteFilesPage", ["construction", "attach"]);
+const OrdersPage = lazyNamed(() => import("@/pages/construction/orders"), "OrdersPage", ["procurement", "construction"]);
+const OrderFormPage = lazyNamed(() => import("@/pages/construction/orders"), "OrderFormPage", ["procurement", "construction", "attach"]);
+const TripsPage = lazyNamed(() => import("@/pages/construction/trips"), "TripsPage", ["procurement", "construction"]);
+const TripFormPage = lazyNamed(() => import("@/pages/construction/trips"), "TripFormPage", ["procurement", "construction"]);
+const MerchantsPage = lazyNamed(() => import("@/pages/crm/merchants"), "MerchantsPage", ["procurement", "construction"]);
+const MerchantFormPage = lazyNamed(() => import("@/pages/crm/merchants"), "MerchantFormPage", ["procurement", "construction", "attach", "chat"]);
+const EngineersPage = lazyNamed(() => import("@/pages/construction/engineers"), "EngineersPage", ["procurement", "construction"]);
 const DefectFormPage = lazyNamed(() => import("@/pages/construction/defect-form"), "DefectFormPage", ["construction"]);
 
 // schedule
@@ -222,6 +230,17 @@ export const router = createBrowserRouter([
           { path: "construction/sites/new", element: guarded(navGate("/construction/sites"), <SiteFormPage />) },
           { path: "construction/sites/:siteId", element: guarded(navGate("/construction/sites"), <SitePage />) },
           { path: "construction/sites/:siteId/edit", element: guarded(navGate("/construction/sites"), <SiteFormPage />) },
+          { path: "construction/sites/:siteId/files", element: guarded(navGate("/construction/sites"), <SiteFilesPage />) },
+          { path: "construction/orders", element: guarded(navGate("/construction/orders"), <OrdersPage />) },
+          { path: "construction/orders/new", element: guarded(navGate("/construction/orders"), <OrderFormPage />) },
+          { path: "construction/orders/:orderId", element: guarded(navGate("/construction/orders"), <OrderFormPage />) },
+          { path: "construction/trips", element: guarded(navGate("/construction/trips"), <TripsPage />) },
+          { path: "construction/trips/new", element: guarded(navGate("/construction/trips"), <TripFormPage />) },
+          { path: "construction/trips/:tripId", element: guarded(navGate("/construction/trips"), <TripFormPage />) },
+          { path: "crm/merchants", element: guarded(navGate("/crm/merchants"), <MerchantsPage />) },
+          { path: "crm/merchants/new", element: guarded(navGate("/crm/merchants"), <MerchantFormPage />) },
+          { path: "crm/merchants/:merchantId", element: guarded(navGate("/crm/merchants"), <MerchantFormPage />) },
+          { path: "construction/engineers", element: guarded(navGate("/construction/engineers"), <EngineersPage />) },
           { path: "construction/diary", element: guarded(navGate("/construction/diary"), <DiaryPage />) },
           { path: "construction/diary/new", element: guarded(navGate("/construction/diary"), <DiaryFormPage />) },
           { path: "construction/diary/:entryId/edit", element: guarded(navGate("/construction/diary"), <DiaryFormPage />) },

@@ -1,7 +1,5 @@
 {
   "profile.noRole": "Član",
-  "readonly.title": "To lahko berete, ne pa spreminjate.",
-  "readonly.body": "Gumbi, ki nekaj spremenijo, so izklopljeni. Če morate spreminjati, vprašajte lastnika.",
   "signOut.title": "Se želite odjaviti iz aplikacije Construction?",
   "signOut.description": "Za dostop do podatkov podjetja se boste morali znova prijaviti. Vse, česar niste shranili, bo izgubljeno.",
   "nav.overview": "Pregled",
@@ -107,5 +105,20 @@
   "expiry.ago_few": "pred {{count}} dnevi",
   "expiry.ago_other": "pred {{count}} dnevi",
   "expiry.today": "danes",
-  "expiry.next": "Naslednji opomnik: {{date}}"
+  "expiry.next": "Naslednji opomnik: {{date}}",
+  "pager.label": "Strani",
+  "pager.range": "{{from}}–{{to}} od {{total}}",
+  "pager.page": "Stran {{page}} od {{pages}}",
+  "pager.previous": "Prejšnja stran",
+  "pager.next": "Naslednja stran",
+  "pager.setting.title": "Vrstic na stran",
+  "pager.setting.description": "Koliko vrstic prikaže seznam ali tabela na eni strani. Vsaka naprava ima svojo številko.",
+  "pager.setting.desktop": "Na računalniku",
+  "pager.setting.phone": "Na telefonu",
+  "pager.setting.hint": "Od 1 do 100. Privzeto deset na računalniku in tri na telefonu, dokler ne izberete svoje številke.",
+  "pager.setting.reset": "Nazaj na 10 in 3",
+  "nav.orders": "Naročila",
+  "nav.trips": "Potni nalogi",
+  "nav.merchants": "Trgovci",
+  "nav.engineers": "Inženirji"
 }

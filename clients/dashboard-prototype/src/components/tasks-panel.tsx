@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Check, Pencil, Play, Plus, RotateCcw, Trash2 } from "lucide-react";

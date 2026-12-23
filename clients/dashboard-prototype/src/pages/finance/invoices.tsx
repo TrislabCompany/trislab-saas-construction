@@ -13,7 +13,8 @@ const FILTERS: Filter[] = ["all", "draft", "sent", "paid"];
 
 export function InvoicesPage() {
   const { t } = useTranslation("finance");
-  const { money, date } = useFormat();
+  const { moneyOf, date } = useFormat();
+  const money = moneyOf("finance.invoices.amounts");
   const finance = useFinance();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");

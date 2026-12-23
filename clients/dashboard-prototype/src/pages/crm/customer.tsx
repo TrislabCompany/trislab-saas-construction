@@ -1,4 +1,5 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Mail, MapPin, Pencil, Phone } from "lucide-react";
 import { Badge, Button } from "@trislabcompany/framework-ui";
@@ -19,7 +20,8 @@ import { NotFoundPage } from "@/pages/not-found";
 export function CustomerPage() {
   const { t } = useTranslation("crm");
   const { t: tn } = useTranslation();
-  const { money, price, date } = useFormat();
+  const { moneyOf, price, date, canSee } = useFormat();
+  const money = moneyOf("crm.customers.finance");
   const { customerId } = useParams();
   const { customers } = useCrm();
   const { projects } = useDb();
@@ -111,6 +113,7 @@ export function CustomerPage() {
         )}
       </section>
 
+      {canSee("crm.customers.finance") && (
       <section aria-labelledby="c-invoices" className="space-y-2">
         <h2 id="c-invoices" className="font-display text-xl font-semibold">
           {t("detail.invoices")}
@@ -125,6 +128,7 @@ export function CustomerPage() {
           </DataList>
         )}
       </section>
+      )}
 
       <section aria-labelledby="c-contracts" className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">

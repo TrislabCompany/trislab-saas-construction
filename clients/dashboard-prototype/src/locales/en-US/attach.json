@@ -15,7 +15,7 @@
   "exampleName.inspection": "Inspection report.pdf",
   "hint.person": "Certificates, proofs and a visa. Only the owner and the person see them.",
   "hint.project": "What the customer and the firm exchanged: requests, drawings, contracts.",
-  "hint.site": "The plans of every discipline: the architect, the engineers, the landscape architect.",
+  "hint.site": "The plans of every discipline, the contract papers, photos and everything else of this site.",
   "hint.diary": "What was done today, as a photo. Everyone who enters hours can add theirs.",
   "hint.company": "House rules, templates and everything that applies to all.",
   "empty": "No files here yet.",
@@ -47,5 +47,11 @@
   "exampleName.certificate": "Certificate.pdf",
   "exampleName.proof": "Proof.pdf",
   "exampleName.contract": "Contract.pdf",
-  "exampleName.other": "Document.pdf"
+  "exampleName.other": "Document.pdf",
+  "level.order": "Documents of the order",
+  "level.merchant": "Files of the dealer",
+  "hint.order": "Photos, delivery notes and anything else that belongs to this order.",
+  "hint.merchant": "The contract, price lists, certificates and letters of this dealer.",
+  "kind.deliveryNote": "Delivery note",
+  "exampleName.deliveryNote": "Delivery note.pdf"
 }

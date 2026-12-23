@@ -14,7 +14,8 @@ import { addDays, today } from "@/mocks/util";
 // issued and the day it is due. Finance knows the quote only by its project, its amounts and its customer.
 export function InvoiceFormPage() {
   const { t } = useTranslation("finance");
-  const { money } = useFormat();
+  const { moneyOf } = useFormat();
+  const money = moneyOf("finance.invoices.amounts");
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const finance = useFinance();

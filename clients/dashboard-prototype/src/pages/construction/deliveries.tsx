@@ -12,7 +12,8 @@ import { useConstruction } from "@/mocks/construction";
 // The delivery notes (dobavnice) of the sites: what a supplier brought, when, and who took it over.
 export function DeliveriesPage() {
   const { t } = useTranslation("construction");
-  const { date, number, money } = useFormat();
+  const { date, number, moneyOf, canSee } = useFormat();
+  const money = moneyOf("construction.deliveries.amounts");
   const [params, setParams] = useSearchParams();
   const { deliveries, sites } = useConstruction();
   const site = params.get("site") ?? "all";
@@ -64,7 +65,7 @@ export function DeliveriesPage() {
               badge={<Badge variant={d.paidOn ? "success" : "outline"}>{d.paidOn ? t("deliveries.paid") : t("deliveries.unpaid")}</Badge>}
               aside={
                 <div>
-                  <p className="font-display text-xl font-semibold">{money(d.amount)}</p>
+                  {canSee("construction.deliveries.amounts") && <p className="font-display text-xl font-semibold">{money(d.amount)}</p>}
                   <p className="text-sm text-muted-foreground">{d.receivedBy ? t("deliveries.receivedBy", { name: d.receivedBy.name }) : t("deliveries.noReceiver")}</p>
                 </div>
               }

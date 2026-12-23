@@ -39,7 +39,7 @@ export function AppShell() {
           {t("skipToContent")}
         </a>
 
-        <div className="flex h-screen flex-col overflow-hidden bg-[var(--color-background)] text-[var(--color-foreground)]">
+        <div className="flex h-dvh flex-col overflow-clip bg-[var(--color-background)] text-[var(--color-foreground)]">
           <ImpersonationBanner />
           <ExpiryBanner />
           <AccessRequestsNotice />

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CalendarDays, CalendarRange, ChevronDown, ChevronRight, GripVertical, Lock, Plus, TriangleAlert } from "lucide-react";
@@ -409,7 +410,7 @@ export function PlannerPage() {
                       </button>
                       <div className="min-w-0 space-y-0.5">
                         {site ? (
-                          <Link to={`/construction/sites/${site.id}`} className="block font-display text-lg font-semibold leading-tight hover:underline">
+                          <Link plain to={`/construction/sites/${site.id}`} className="block font-display text-lg font-semibold leading-tight hover:underline">
                             {lane.label}
                           </Link>
                         ) : (

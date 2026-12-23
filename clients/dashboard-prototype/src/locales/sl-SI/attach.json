@@ -15,7 +15,7 @@
   "exampleName.inspection": "Zapisnik pregleda.pdf",
   "hint.person": "Spričevala, dokazila in viza. Vidita jih samo lastnik in oseba.",
   "hint.project": "Kar sta si izmenjala stranka in podjetje: povpraševanja, risbe, pogodbe.",
-  "hint.site": "Načrti vseh strok: arhitekta, inženirjev in krajinskega arhitekta.",
+  "hint.site": "Načrti vseh strok, pogodbeni dokumenti, fotografije in vse drugo tega gradbišča.",
   "hint.diary": "Kaj je bilo danes narejeno, s fotografijo. Vsak, ki vpiše ure, doda svojo.",
   "hint.company": "Hišni red, predloge in vse, kar velja za vse.",
   "empty": "Tu še ni datotek.",
@@ -47,5 +47,11 @@
   "exampleName.certificate": "Spričevalo.pdf",
   "exampleName.proof": "Dokazilo.pdf",
   "exampleName.contract": "Pogodba.pdf",
-  "exampleName.other": "Dokument.pdf"
+  "exampleName.other": "Dokument.pdf",
+  "level.order": "Dokumenti naročila",
+  "level.merchant": "Datoteke trgovca",
+  "hint.order": "Fotografije, dobavnice in vse drugo, kar spada k temu naročilu.",
+  "hint.merchant": "Pogodba, cenik, certifikati in dopisi tega trgovca.",
+  "kind.deliveryNote": "Dobavnica",
+  "exampleName.deliveryNote": "Dobavnica.pdf"
 }

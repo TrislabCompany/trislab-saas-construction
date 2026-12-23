@@ -6,6 +6,8 @@ import { Badge, Button } from "@trislabcompany/framework-ui";
 import { NativeSelect } from "@/components/controls";
 import { useFormat } from "@/hooks/use-format";
 import { DISCIPLINES, addFile, filesAt, removeFile, useFiles, type Discipline, type FileKind, type FileLevel } from "@/mocks/files";
+import { Pager } from "@/components/pager";
+import { usePaged } from "@/lib/use-paged";
 
 const kindOfName = (name: string, fallback: FileKind): FileKind => (/\.(jpe?g|png|webp|heic)$/i.test(name) ? "photo" : fallback);
 
@@ -38,6 +40,7 @@ export function FilesPanel({
   const [filter, setFilter] = useState<Discipline | "all">("all");
   const own = filesAt(state, level, refId);
   const shown = own.filter((f) => filter === "all" || f.discipline === filter);
+  const paged = usePaged(shown, `${level}${refId}${filter}`);
   const withDiscipline = level === "site";
   const id = `files-${level}-${refId || "firm"}`;
 
@@ -75,8 +78,9 @@ export function FilesPanel({
       {shown.length === 0 ? (
         <p className="text-base text-muted-foreground">{t("empty")}</p>
       ) : (
+        <>
         <ul className="zebra divide-y divide-border">
-          {shown.map((f) => {
+          {paged.rows.map((f) => {
             const Icon = f.kind === "photo" ? Image : FileText;
             return (
               <li key={f.id} className="flex items-center gap-3 py-2">
@@ -106,6 +110,8 @@ export function FilesPanel({
             );
           })}
         </ul>
+        <Pager {...paged.pager} />
+        </>
       )}
 
       <div className="flex flex-wrap items-end gap-3 border-t border-border pt-3">

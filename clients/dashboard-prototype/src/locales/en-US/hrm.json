@@ -225,5 +225,6 @@
   "forms.field.item": "Equipment",
   "forms.field.handedOn": "Handed over on",
   "forms.field.returnOn": "To be returned on",
-  "forms.field.subject": "Subject"
+  "forms.field.subject": "Subject",
+  "person.documentsHidden": "The papers, dates and files of this person (work visa, medical, forms) are kept by the office; your role shows the contact details only."
 }

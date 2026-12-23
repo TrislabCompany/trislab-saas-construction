@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Handshake } from "lucide-react";

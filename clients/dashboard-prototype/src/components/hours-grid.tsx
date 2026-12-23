@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { cn } from "@trislabcompany/framework-ui";
 import { useFormat } from "@/hooks/use-format";
@@ -78,7 +78,7 @@ export function HoursGrid({ hours, weeks = 4, sourceLabel }: { hours: HourEntry[
               {chosen.map((h) => (
                 <li key={h.id}>
                   <span className="tabular-nums font-medium">{`${number(h.hours)} h`}</span> ·{" "}
-                  <Link to={`/construction/sites/${h.site.id}`} className="text-primary-text hover:underline">
+                  <Link plain to={`/construction/sites/${h.site.id}`} className="text-primary-text hover:underline">
                     {h.site.name}
                   </Link>{" "}
                   · <span className="text-muted-foreground">{sourceLabel(h.source)}</span>

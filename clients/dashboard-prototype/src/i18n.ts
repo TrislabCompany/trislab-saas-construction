@@ -36,6 +36,7 @@ const lazyCatalogs = {
   prefs: () => import("@/locales/en-US/prefs.json"),
   crm: () => import("@/locales/en-US/crm.json"),
   construction: () => import("@/locales/en-US/construction.json"),
+  procurement: () => import("@/locales/en-US/procurement.json"),
   hrm: () => import("@/locales/en-US/hrm.json"),
   assets: () => import("@/locales/en-US/assets.json"),
   schedule: () => import("@/locales/en-US/schedule.json"),

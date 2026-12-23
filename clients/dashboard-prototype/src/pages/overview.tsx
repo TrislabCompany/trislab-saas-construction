@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import {
   CalendarOff,
@@ -23,6 +23,7 @@ import {
 import { Button, cn } from "@trislabcompany/framework-ui";
 import { EntityPageHeader } from "@/components/list";
 import { Panel, ShareBar } from "@/components/charts";
+import { useCanOpen } from "@/hooks/use-can-open";
 import { useFormat } from "@/hooks/use-format";
 import { firstToWatch } from "@/lib/expiry";
 import { slugOf } from "@/pages/hrm/kinds";
@@ -113,7 +114,10 @@ export function OverviewPage() {
   const { t, i18n } = useTranslation("overview");
   const { t: ts } = useTranslation("schedule");
   const { t: tp } = useTranslation("setup");
-  const { money, number, date } = useFormat();
+  const { moneyOf, number, date, canSee } = useFormat();
+  const money = moneyOf("finance.invoices.amounts");
+  const cashMoney = moneyOf("finance.cashflow.amounts");
+  const can = useCanOpen();
   const { projects } = useDb();
   const { sites, defects } = useConstruction();
   const hrm = useHrm();
@@ -145,7 +149,7 @@ export function OverviewPage() {
     .slice(0, 5);
   const running = sites.filter((s) => s.status === "inProgress");
 
-  const items: Item[] = [
+  const everything: Item[] = [
     ...critical.map((d): Item => ({ key: d.id, to: `/construction/defects/${d.id}`, icon: OctagonAlert, tone: "bad", title: d.title, meta: t("attention.critical") })),
     ...overdue.map((i): Item => ({ key: i.id, to: `/finance/invoices/${i.id}`, icon: Receipt, tone: "bad", title: t("attention.overdue", { number: i.number }), meta: `${i.customer?.name ?? ""} · ${date(i.dueOn)}` })),
     ...toCheck.map((p): Item => ({ key: p.id, to: `/quotes/projects/${p.id}/review`, icon: FileText, tone: "warn", title: t("attention.check", { count: linesToCheck(p) }), meta: p.name })),
@@ -159,6 +163,8 @@ export function OverviewPage() {
       return { key: w.id, to: `/hrm/${slugOf(w.kind)}/${w.id}`, icon: CircleAlert, tone: "warn", title: w.name, meta: next ? t(next.on < now ? "attention.expired" : "attention.expires", { date: date(next.on) }) : "" };
     }),
   ];
+  // Only what the person may open: an item that leads to a page they cannot see is not offered.
+  const items = everything.filter((item) => can(item.to));
 
   const month_in = movements(finance).filter((m) => m.date.startsWith(month) && m.direction === "in").reduce((sum, m) => sum + m.net, 0);
   const month_out = movements(finance).filter((m) => m.date.startsWith(month) && m.direction === "out").reduce((sum, m) => sum + m.net, 0);
@@ -191,7 +197,7 @@ export function OverviewPage() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi to="/finance/invoices" icon={Receipt} tone={overdue.length > 0 ? "bad" : "brand"} value={money(receivables(finance))} label={t("tile.owed")} hint={overdue.length > 0 ? t("tile.overdue", { count: overdue.length }) : t("tile.onTime")} />
+        {canSee("finance.invoices.amounts") && <Kpi to="/finance/invoices" icon={Receipt} tone={overdue.length > 0 ? "bad" : "brand"} value={money(receivables(finance))} label={t("tile.owed")} hint={overdue.length > 0 ? t("tile.overdue", { count: overdue.length }) : t("tile.onTime")} />}
         <Kpi to="/quotes/projects" icon={FileText} value={waiting.length} label={t("tile.waiting")} hint={t("tile.toCheck", { count: toCheck.length })} />
         <Kpi to="/construction/sites" icon={HardHat} value={running.length} label={t("tile.sites")} hint={t("tile.handover", { count: sites.filter((s) => s.status === "handover").length })} />
         <Kpi to="/hrm/hours" icon={Clock} value={`${number(hoursThisWeek)} h`} label={t("tile.hours")} />
@@ -249,14 +255,14 @@ export function OverviewPage() {
         </div>
 
         <div className="space-y-6">
-          {show("money") && (
+          {show("money") && can("/finance/cashflow") && canSee("finance.cashflow.amounts") && (
           <Panel id="money" title={t("money.title")}>
             <div>
-              <p className="font-display text-3xl font-semibold tabular-nums">{money(month_in - month_out)}</p>
+              <p className="font-display text-3xl font-semibold tabular-nums">{cashMoney(month_in - month_out)}</p>
               <p className="text-sm text-muted-foreground">{t("money.net")}</p>
             </div>
-            <ShareBar label={t("money.in")} value={month_in} total={Math.max(month_in, month_out)} text={money(month_in)} className="bg-success" />
-            <ShareBar label={t("money.out")} value={month_out} total={Math.max(month_in, month_out)} text={money(month_out)} className="bg-warning" />
+            <ShareBar label={t("money.in")} value={month_in} total={Math.max(month_in, month_out)} text={cashMoney(month_in)} className="bg-success" />
+            <ShareBar label={t("money.out")} value={month_out} total={Math.max(month_in, month_out)} text={cashMoney(month_out)} className="bg-warning" />
             <Link to="/finance/cashflow" className="inline-flex min-h-[var(--control-h)] items-center text-base font-medium text-primary-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               {t("money.more")}
             </Link>

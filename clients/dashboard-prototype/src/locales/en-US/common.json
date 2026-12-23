@@ -1,7 +1,5 @@
 {
   "profile.noRole": "Member",
-  "readonly.title": "You can read this, not change it.",
-  "readonly.body": "Buttons that change something are switched off. Ask the owner if you need to change it.",
   "signOut.title": "Sign out of Construction?",
   "signOut.description": "You'll need to sign in again to open your firm's data. Anything you haven't saved will be lost.",
   "nav.overview": "Overview",
@@ -101,5 +99,20 @@
   "expiry.ago_one": "{{count}} day ago",
   "expiry.ago_other": "{{count}} days ago",
   "expiry.today": "today",
-  "expiry.next": "Next reminder: {{date}}"
+  "expiry.next": "Next reminder: {{date}}",
+  "pager.label": "Pages",
+  "pager.range": "{{from}}–{{to}} of {{total}}",
+  "pager.page": "Page {{page}} of {{pages}}",
+  "pager.previous": "Previous page",
+  "pager.next": "Next page",
+  "pager.setting.title": "Rows per page",
+  "pager.setting.description": "How many rows a list or a table shows on one page. Each device has its own number.",
+  "pager.setting.desktop": "On a computer",
+  "pager.setting.phone": "On a phone",
+  "pager.setting.hint": "From 1 to 100. Ten on a computer and three on a phone, until you choose your own.",
+  "pager.setting.reset": "Back to 10 and 3",
+  "nav.orders": "Orders",
+  "nav.trips": "Trip orders",
+  "nav.merchants": "Dealers",
+  "nav.engineers": "Engineers"
 }

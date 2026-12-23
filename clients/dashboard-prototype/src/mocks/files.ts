@@ -6,10 +6,10 @@
 import { ASSET, SITE, WORKER } from "@/mocks/scenario";
 import { createStore, newId, today, addDays } from "@/mocks/util";
 
-export type FileLevel = "person" | "project" | "site" | "diary" | "company" | "asset" | "contract";
+export type FileLevel = "person" | "project" | "site" | "diary" | "company" | "asset" | "contract" | "order" | "merchant";
 /** The kind of a file; a plan also says whose discipline it is. A policy is an insurance policy; an inspection is a
  * mechanic's or a technical inspection's report. */
-export type FileKind = "plan" | "photo" | "certificate" | "proof" | "contract" | "policy" | "inspection" | "other";
+export type FileKind = "plan" | "photo" | "certificate" | "proof" | "contract" | "policy" | "inspection" | "deliveryNote" | "other";
 export type Discipline = "architect" | "electrical" | "mechanical" | "landscape" | "structural";
 export const DISCIPLINES: Discipline[] = ["architect", "structural", "electrical", "mechanical", "landscape"];
 
@@ -48,7 +48,11 @@ const files: Attachment[] = [
   seed("person", WORKER.luka.id, WORKER.luka.name, "Potrdilo o usposabljanju, delo na višini.pdf", "certificate", 410, 200, WORKER.luka.name),
   seed("person", WORKER.luka.id, WORKER.luka.name, "Vozniško dovoljenje, kopija.jpg", "proof", 220, 140, WORKER.luka.name),
   seed("person", WORKER.dejan.id, WORKER.dejan.name, "Dovoljenje za delo.pdf", "proof", 180, 60, "Pisarna"),
-  seed("project", SITE.mlinska.id, SITE.mlinska.name, "Naročilo upravnika stavbe.pdf", "contract", 95, 80, "Pisarna"),
+  seed("site", SITE.mlinska.id, SITE.mlinska.name, "Naročilo upravnika stavbe.pdf", "contract", 95, 80, "Pisarna"),
+  seed("order", "or-mlinska-lepilo", "N-2026-012", "Dobavnica 4471.pdf", "deliveryNote", 210, 6, WORKER.maja.name),
+  seed("order", "or-mlinska-lepilo", "N-2026-012", "Lepilo, paleta ob prevzemu.jpg", "photo", 1800, 6, WORKER.maja.name),
+  seed("merchant", "mc-gc-vipava", "Gradbeni center Vipava d.o.o.", "Okvirna pogodba OP-2025-031.pdf", "contract", 480, 300, "Pisarna"),
+  seed("merchant", "mc-gc-vipava", "Gradbeni center Vipava d.o.o.", "Cenik cement in malte.pdf", "other", 260, 40, "Pisarna"),
   seed("site", SITE.mlinska.id, SITE.mlinska.name, "Načrt fasade, sever in jug.pdf", "plan", 2400, 55, "Zala Kocjan, arhitektka", "architect"),
   seed("site", SITE.mlinska.id, SITE.mlinska.name, "Statika odra.pdf", "plan", 880, 50, "Boštjan Brič, statik", "structural"),
   seed("site", SITE.krusnik.id, SITE.krusnik.name, "Elektroinštalacije peči.pdf", "plan", 640, 20, "Elektro Vidmar d.o.o.", "electrical"),

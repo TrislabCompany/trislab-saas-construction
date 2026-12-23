@@ -171,6 +171,7 @@ test("the price list: search, add on a page, change, delete, import, export", as
   await page.getByRole("button", { name: "Save price" }).click();
   await toast(page, "Zaščitna mreža is added");
   await expect(page.getByText("26 prices")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search the price list" }).fill("Zaščitna");
 
   await page.getByRole("button", { name: "Delete Zaščitna mreža" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete price" }).click();
@@ -390,9 +391,10 @@ test("access: a person who may read a feature and not write it can look, and the
   await signOut(page);
   await signInAs(page, "Dejan Jovanović");
   await page.goto("/construction/deliveries");
-  await expect(page.getByText("You can read this, not change it.")).toBeVisible();
-  await page.goto("/construction/diary");
+  await expect(page.locator("[data-readonly]")).toBeVisible();
   await expect(page.getByText("You can read this, not change it.")).toHaveCount(0);
+  await page.goto("/construction/diary");
+  await expect(page.locator("[data-readonly]")).toHaveCount(0);
 });
 
 test("event log: what a person does is written down, with who and when, and personal data is marked", async ({ page }) => {
@@ -511,6 +513,7 @@ test("appearance: no accent or font choice, and the density changes every list a
   await expect(page.getByText("Accent", { exact: true })).toHaveCount(0);
   const rowHeight = async (path: string, row: RegExp) => {
     await page.goto(path);
+    if (path.endsWith("/prices")) await page.getByRole("searchbox", { name: "Search the price list" }).fill("Rušenje");
     return (await page.getByRole("listitem").filter({ hasText: row }).first().boundingBox())?.height ?? 0;
   };
   const before = { projects: await rowHeight("/quotes/projects", /Adaptacija kopalnice/), prices: await rowHeight("/quotes/prices", /Rušenje strešne kritine/) };
@@ -557,10 +560,23 @@ test("an enquiry that is won becomes a customer and a project", async ({ page })
 test("chat: a message is written on the level of the firm and shows in the thread", async ({ page }) => {
   await page.goto("/overview");
   await goTo(page, "HRM", "Chat");
-  await page.getByRole("link", { name: /^Everyone/ }).click();
   await page.getByPlaceholder("Write a message").first().fill("Jutri ob sedmih na gradbišču.");
   await page.getByRole("button", { name: "Send" }).first().click();
   await expect(page.getByRole("list", { name: /^Messages of/ }).getByText("Jutri ob sedmih na gradbišču.")).toBeVisible();
+});
+
+test("chat of a site: a new tab opens, and only people tied to the site can be put in it", async ({ page }) => {
+  await page.goto("/construction/sites");
+  await page.getByRole("link", { name: /Mlinska/ }).first().click();
+  await page.getByRole("tab", { name: "New chat" }).click();
+  const picker = page.getByRole("group", { name: "Who is in it" });
+  await expect(picker.getByRole("button").first()).toBeVisible();
+  // The directory of the firm is longer than the people of one site: an engineer of another trade is not offered.
+  await expect(picker.getByRole("button", { name: /Gradbena/ })).toHaveCount(0);
+  await picker.getByRole("button").first().click();
+  await page.getByLabel("Name of the tab").fill("Scaffolding");
+  await page.getByRole("button", { name: "Open the tab" }).click();
+  await expect(page.getByRole("tab", { name: "Scaffolding" })).toBeVisible();
 });
 
 test("announcements: the list opens and a new announcement can be started", async ({ page }) => {

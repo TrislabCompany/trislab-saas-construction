@@ -1,7 +1,10 @@
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Search } from "lucide-react";
 import { Button, cn, Input } from "@trislabcompany/framework-ui";
+import { useCanOpen } from "@/hooks/use-can-open";
+import { Pager } from "@/components/pager";
+import { usePaged } from "@/lib/use-paged";
 
 // The list of every Construction screen: projects, the price list, the diary and the lists to come (clients, quotes,
 // employees, invoices) are made of these parts, so they look and behave alike. Three things follow the person's
@@ -59,9 +62,20 @@ export function ListToolbar({
   );
 }
 
-/** The list itself: rows between hairlines. */
-export function DataList({ children }: { children: ReactNode }) {
-  return <ul className="zebra divide-y divide-border border-y border-border">{children}</ul>;
+/**
+ * The list itself: rows between hairlines, a page of them at a time (the person's rows per page, ten at a desk and three on
+ * a phone until they choose; src/lib/page-size.ts) with the pager under it. `all` shows every row: a list that is a
+ * short part of a bigger page, or one that is its own paging (the event log).
+ */
+export function DataList({ children, all }: { children: ReactNode; all?: boolean }) {
+  const rows = Children.toArray(children);
+  const { rows: page, pager } = usePaged(rows);
+  return (
+    <>
+      <ul className="zebra divide-y divide-border border-y border-border">{all ? rows : page}</ul>
+      {!all && <Pager {...pager} />}
+    </>
+  );
 }
 
 /**
@@ -88,6 +102,9 @@ export function DataRow({
   body?: ReactNode;
   marked?: boolean;
 }) {
+  // A row that leads to a page the person may not open is a plain row: no link, no chevron.
+  const canOpen = useCanOpen();
+  const linked = to !== undefined && canOpen(to);
   const content = (
     <>
       <div className="min-w-0 flex-1 space-y-1.5">
@@ -105,7 +122,7 @@ export function DataRow({
 
   return (
     <li>
-      {to ? (
+      {linked ? (
         <Link to={to} className={cn(rowClass, "group hover:bg-surface-4/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring")}>
           {content}
           <ChevronRight className="size-5 shrink-0 text-muted-foreground group-hover:text-foreground" aria-hidden="true" />

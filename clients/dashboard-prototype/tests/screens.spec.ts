@@ -14,6 +14,7 @@ type Heading = Record<(typeof LANGUAGES)[number]["tag"], string>;
 const SCREENS: { name: string; path: string; heading: Heading }[] = [
   { name: "overview", path: "/overview", heading: { "en-US": "Overview", "sl-SI": "Pregled" } },
   { name: "customers", path: "/crm/customers", heading: { "en-US": "Customers", "sl-SI": "Stranke" } },
+  { name: "dealers", path: "/crm/merchants", heading: { "en-US": "Dealers", "sl-SI": "Trgovci" } },
   { name: "projects", path: "/quotes/projects", heading: { "en-US": "Projects", "sl-SI": "Projekti" } },
   { name: "project", path: "/quotes/projects/zupan-streha", heading: { "en-US": "Prenova strehe, Zupanova hiša", "sl-SI": "Prenova strehe, Zupanova hiša" } },
   { name: "review", path: "/quotes/projects/zupan-streha/review", heading: { "en-US": "Check the bill of quantities", "sl-SI": "Pregled popisa del" } },

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { Boxes, CalendarRange, Contact, HardHat, Handshake, Landmark, UsersRound, type LucideIcon } from "lucide-react";
 import { BarChart, Panel, ShareBar, StatTile } from "@/components/charts";
@@ -55,7 +55,7 @@ function Crm() {
         <ul className="space-y-1 text-base">
           {open.slice(0, 5).map((e) => (
             <li key={e.id}>
-              <Link to={`/crm/enquiries/${e.id}`} className={linkClass}>
+              <Link to={`/crm/enquiries/${e.id}`} className={`${linkClass} underline`}>
                 {e.title}
               </Link>{" "}
               <span className="text-muted-foreground">· {e.name}</span>
@@ -119,7 +119,8 @@ function Quotes() {
 function Construction() {
   const { t } = useTranslation("overviews");
   const { t: tc } = useTranslation("construction");
-  const { money } = useFormat();
+  const { moneyOf, canSee } = useFormat();
+  const money = moneyOf("construction.deliveries.amounts");
   const state = useConstruction();
   const { sites, defects, deliveries } = state;
   const open = defects.filter((d) => d.status !== "confirmed");
@@ -134,7 +135,7 @@ function Construction() {
         <StatTile label={t("construction.inProgress")} value={sites.filter((s) => s.status === "inProgress").length} />
         <StatTile label={t("construction.handover")} value={sites.filter((s) => s.status === "handover").length} tone="warn" />
         <StatTile label={t("construction.defects")} value={open.length} tone={open.some((d) => d.severity === "critical") ? "bad" : undefined} />
-        <StatTile label={t("construction.unpaid")} value={money(unpaid.reduce((s, d) => s + d.amount, 0))} hint={t("construction.unpaidHint", { count: unpaid.length })} />
+        {canSee("construction.deliveries.amounts") && <StatTile label={t("construction.unpaid")} value={money(unpaid.reduce((s, d) => s + d.amount, 0))} hint={t("construction.unpaidHint", { count: unpaid.length })} />}
       </Tiles>
       <Panel id="c-result" title={t("construction.result")}>
         <BarChart title={t("construction.result")} rows={rows} format={money} series={[{ key: "in", label: tc("sites.money.income"), className: "bg-success" }, { key: "out", label: tc("sites.money.expense"), className: "bg-destructive" }]} />
@@ -202,7 +203,7 @@ function Schedule() {
 function Hrm() {
   const { t, i18n } = useTranslation("overviews");
   const { t: th } = useTranslation("hrm");
-  const { number } = useFormat();
+  const { number, canSee } = useFormat();
   const { workers, hours } = useHrm();
   const monday = weekStart(today());
   const weeks = Array.from({ length: 8 }, (_, i) => addDays(monday, (i - 7) * 7));
@@ -211,7 +212,7 @@ function Hrm() {
     label: new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "numeric" }).format(new Date(`${from}T12:00:00`)),
     values: Object.fromEntries(kinds.map((k) => [k, hours.filter((h) => inRange(h.date, from, addDays(from, 7)) && workers.find((w) => w.id === h.workerId)?.kind === k).reduce((s, h) => s + h.hours, 0)])),
   }));
-  const watch = workers.flatMap((w) => w.expiries.filter((e) => stateOf(e) !== "ok").map((e) => ({ w, e }))).sort((a, b) => a.e.on.localeCompare(b.e.on));
+  const watch = !canSee("hrm.employees.documents") ? [] : workers.flatMap((w) => w.expiries.filter((e) => stateOf(e) !== "ok").map((e) => ({ w, e }))).sort((a, b) => a.e.on.localeCompare(b.e.on));
   const thisWeek = hours.filter((h) => inRange(h.date, monday, addDays(monday, 7))).reduce((s, h) => s + h.hours, 0);
   return (
     <>
@@ -228,7 +229,7 @@ function Hrm() {
         <ul className="space-y-2">
           {watch.map(({ w, e }) => (
             <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
-              <Link to={`/hrm/${w.kind === "employee" ? "employees" : w.kind === "subcontractor" ? "subcontractors" : "students"}/${w.id}`} className={`${linkClass} text-base font-medium`}>
+              <Link plain to={`/hrm/${w.kind === "employee" ? "employees" : w.kind === "subcontractor" ? "subcontractors" : "students"}/${w.id}`} className={`${linkClass} text-base font-medium`}>
                 {w.name}
               </Link>
               <ExpiryLine expiry={e} name={th(`expiry.${e.kind as "workVisa"}`)} />
@@ -291,7 +292,9 @@ function Assets() {
 function Finance() {
   const { t, i18n } = useTranslation("overviews");
   const { t: tf } = useTranslation("finance");
-  const { money } = useFormat();
+  const { moneyOf, canSee } = useFormat();
+  const money = moneyOf("finance.invoices.amounts");
+  const cashMoney = moneyOf("finance.cashflow.amounts");
   const finance = useFinance();
   const all = movements(finance);
   const month = rangeOf("month", today());
@@ -304,14 +307,16 @@ function Finance() {
   return (
     <>
       <Tiles>
-        <StatTile label={t("finance.owed")} value={money(receivables(finance))} tone={overdue.length > 0 ? "warn" : undefined} hint={t("finance.overdue", { count: overdue.length })} />
-        <StatTile label={t("finance.income")} value={money(income)} tone="good" hint={t("finance.thisMonth")} />
-        <StatTile label={t("finance.expense")} value={money(expense)} tone="bad" hint={t("finance.thisMonth")} />
-        <StatTile label={t("finance.result")} value={`${income - expense > 0 ? "+" : ""}${money(income - expense)}`} tone={income - expense >= 0 ? "good" : "warn"} hint={t("finance.thisMonth")} />
+        {canSee("finance.invoices.amounts") && <StatTile label={t("finance.owed")} value={money(receivables(finance))} tone={overdue.length > 0 ? "warn" : undefined} hint={t("finance.overdue", { count: overdue.length })} />}
+        {canSee("finance.cashflow.amounts") && <>
+        <StatTile label={t("finance.income")} value={cashMoney(income)} tone="good" hint={t("finance.thisMonth")} />
+        <StatTile label={t("finance.expense")} value={cashMoney(expense)} tone="bad" hint={t("finance.thisMonth")} />
+        <StatTile label={t("finance.result")} value={`${income - expense > 0 ? "+" : ""}${cashMoney(income - expense)}`} tone={income - expense >= 0 ? "good" : "warn"} hint={t("finance.thisMonth")} />
+        </>}
       </Tiles>
-      <Panel id="f-year" title={t("finance.year")} action={<Link to="/finance/cashflow" className={linkClass}>{t("finance.details")}</Link>}>
+      {canSee("finance.cashflow.amounts") && <Panel id="f-year" title={t("finance.year")} action={<Link to="/finance/cashflow" className={linkClass}>{t("finance.details")}</Link>}>
         <BarChart title={t("finance.year")} rows={rows} format={money} series={[{ key: "in", label: tf("cash.income"), className: "bg-success" }, { key: "out", label: tf("cash.expense"), className: "bg-destructive" }]} />
-      </Panel>
+      </Panel>}
       <Panel id="f-invoices" title={t("finance.invoices")}>
         {(["draft", "sent", "paid"] as const).map((s) => (
           <ShareBar key={s} label={tf(`status.${s}`)} value={byStatus(s)} total={finance.invoices.length} text={String(byStatus(s))} className={s === "paid" ? "bg-success" : "bg-primary"} />

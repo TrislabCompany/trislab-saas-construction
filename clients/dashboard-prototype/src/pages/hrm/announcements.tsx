@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/list-kit";
 import { useFormat } from "@/hooks/use-format";
 import { ME, markRead, postAnnouncement, useHrm } from "@/mocks/hrm";
 import { useState } from "react";
+import { Pager } from "@/components/pager";
+import { usePaged } from "@/lib/use-paged";
 
 // The messages of the director to everyone, newest first, and who has read each: the owner sees "read by 2 of 4", a person
 // confirms with one tap that they have read it. A new one is written on its own page (/hrm/announcements/new).
@@ -17,6 +19,7 @@ export function AnnouncementsPage() {
   const { date } = useFormat();
   const { announcements, workers } = useHrm();
   const crew = workers.filter((w) => w.active && w.kind !== "subcontractor");
+  const paged = usePaged(announcements);
   const add = (
     <Button asChild className="min-h-[var(--control-h)] w-full sm:w-auto">
       <Link to="/hrm/announcements/new">
@@ -34,8 +37,9 @@ export function AnnouncementsPage() {
       {announcements.length === 0 ? (
         <EmptyState title={t("ann.empty.title")} hint={t("ann.empty.hint")} action={add} />
       ) : (
+        <>
         <ul className="space-y-4">
-          {announcements.map((a) => {
+          {paged.rows.map((a) => {
             const read = a.readBy.includes(ME);
             return (
               <li key={a.id} className="space-y-3 rounded-md border border-border bg-card p-4">
@@ -62,6 +66,8 @@ export function AnnouncementsPage() {
             );
           })}
         </ul>
+        <Pager {...paged.pager} />
+        </>
       )}
     </div>
   );

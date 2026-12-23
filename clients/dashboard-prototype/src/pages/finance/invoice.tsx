@@ -1,4 +1,5 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowLeft, CircleCheck, Send } from "lucide-react";
@@ -10,7 +11,8 @@ import { NotFoundPage } from "@/pages/not-found";
 
 export function InvoicePage() {
   const { t } = useTranslation("finance");
-  const { money, date } = useFormat();
+  const { moneyOf, date } = useFormat();
+  const money = moneyOf("finance.invoices.amounts");
   const { invoiceId } = useParams();
   const finance = useFinance();
   const invoice = invoiceById(finance, invoiceId);
@@ -33,7 +35,7 @@ export function InvoicePage() {
       <dl className="grid gap-4 sm:grid-cols-2">
         <Fact label={t("detail.customer")}>
           {invoice.customer ? (
-            <Link to={`/crm/customers/${invoice.customer.id}`} className="text-primary-text hover:underline">
+            <Link plain to={`/crm/customers/${invoice.customer.id}`} className="text-primary-text hover:underline">
               {invoice.customer.name}
             </Link>
           ) : (
@@ -41,7 +43,7 @@ export function InvoicePage() {
           )}
         </Fact>
         <Fact label={t("detail.project")}>
-          <Link to={`/quotes/projects/${invoice.quote.projectId}`} className="text-primary-text hover:underline">
+          <Link plain to={`/quotes/projects/${invoice.quote.projectId}`} className="text-primary-text hover:underline">
             {invoice.quote.projectName}
           </Link>
         </Fact>

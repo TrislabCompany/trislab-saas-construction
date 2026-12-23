@@ -16,7 +16,8 @@ const GROUPS: Record<Side, BalanceGroup[]> = { assets: ["fixed", "current"], lia
 // the unpaid invoices. It is an overview for the owner, not the books.
 export function BalanceSheetPage() {
   const { t } = useTranslation("finance");
-  const { money } = useFormat();
+  const { moneyOf } = useFormat();
+  const money = moneyOf("finance.balance-sheet.amounts");
   const finance = useFinance();
   const sheet = balanceSheet(finance);
   const [draft, setDraft] = useState<{ side: Side; group: BalanceGroup; name: string; amount: number }>({ side: "assets", group: "current", name: "", amount: 0 });

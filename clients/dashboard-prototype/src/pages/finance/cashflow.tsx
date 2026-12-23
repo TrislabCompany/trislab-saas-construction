@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { ArrowDownLeft, ArrowUpRight, TrendingUp } from "lucide-react";
 import { Badge } from "@trislabcompany/framework-ui";
@@ -12,13 +13,16 @@ import { useFormat } from "@/hooks/use-format";
 import { inRange, rangeOf, stepsOf, type Period } from "@/lib/periods";
 import { movements, useFinance } from "@/mocks/finance";
 import { today } from "@/mocks/util";
+import { Pager } from "@/components/pager";
+import { usePaged } from "@/lib/use-paged";
 
 // Income and expenses of the firm over a year, a quarter, a month or a week. Income is an invoice that is paid, an
 // expense is a delivery note that is paid; both are the net amount, without VAT. Finance holds the paid invoices
 // itself and the paid delivery notes as the expenses Construction told it of (the event `delivery.paid`).
 export function CashflowPage() {
   const { t, i18n } = useTranslation("finance");
-  const { money, date } = useFormat();
+  const { moneyOf, date } = useFormat();
+  const money = moneyOf("finance.cashflow.amounts");
   const finance = useFinance();
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>("month");
@@ -51,6 +55,7 @@ export function CashflowPage() {
     })
     .filter((s) => s.income > 0 || s.expense > 0)
     .sort((a, b) => b.income - b.expense - (a.income - a.expense));
+  const paged = usePaged(perSite);
 
   return (
     <div className="space-y-6">
@@ -102,10 +107,10 @@ export function CashflowPage() {
                   </tr>
                 </thead>
                 <tbody className="zebra">
-                  {perSite.map((s) => (
+                  {paged.rows.map((s) => (
                     <tr key={s.id} className="border-b border-border last:border-b-0">
                       <th scope="row" className="py-2 pr-3 font-medium">
-                        <Link to={`/construction/sites/${s.id}`} className="text-primary-text hover:underline">{s.name}</Link>
+                        <Link plain to={`/construction/sites/${s.id}`} className="text-primary-text hover:underline">{s.name}</Link>
                       </th>
                       <td className="px-3 py-2 text-right tabular-nums">{money(s.income)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{money(s.expense)}</td>
@@ -114,6 +119,7 @@ export function CashflowPage() {
                   ))}
                 </tbody>
               </table>
+              <Pager {...paged.pager} />
             </div>
           )}
         </Panel>

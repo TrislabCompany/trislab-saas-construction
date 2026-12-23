@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Link } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { FormPage, SelectField, TextField, useTried } from "@/components/form-kit";
 import { listCustomerRefs, useCrm } from "@/mocks/crm";
 import { createProject } from "@/mocks/store";

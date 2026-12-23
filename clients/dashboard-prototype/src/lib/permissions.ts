@@ -25,14 +25,17 @@ export type PermFeature = Titled & {
 export type PermModule = Titled & { id: string; resource: string; features: PermFeature[] };
 
 const settings: PermFeature = { id: "settings", en: "Setup", sl: "Nastavitve" };
+/** The papers and dates a firm keeps about a person (work visa, medical, files): need-to-know, not for everyone who may see the name. */
+const DOCUMENTS: PermComponent = { id: "documents", en: "Documents, dates and files of a person", sl: "Dokumenti, datumi in datoteke osebe" };
 
 export const TREE: PermModule[] = [
   {
     id: "crm", resource: "Crm", en: "Customers", sl: "Stranke",
     features: [
-      { id: "customers", en: "Customers", sl: "Seznam strank", personal: true },
+      { id: "customers", en: "Customers", sl: "Seznam strank", personal: true, components: [{ id: "finance", en: "Quotes and invoices of a customer", sl: "Ponudbe in računi stranke" }] },
+      { id: "merchants", en: "Dealers", sl: "Trgovci" },
       { id: "enquiries", en: "Enquiries", sl: "Povpraševanja", personal: true },
-      { id: "contracts", en: "Contracts", sl: "Pogodbe" },
+      { id: "contracts", en: "Contracts", sl: "Pogodbe", components: [{ id: "amounts", en: "Contract amounts", sl: "Zneski pogodb" }] },
       settings,
     ],
   },
@@ -47,12 +50,15 @@ export const TREE: PermModule[] = [
   {
     id: "construction", resource: "Construction", en: "Construction", sl: "Gradnja",
     features: [
-      { id: "sites", en: "Sites", sl: "Gradbišča" },
+      { id: "sites", en: "Sites", sl: "Gradbišča", components: [{ id: "finance", en: "Income and expenses of a site", sl: "Prihodki in odhodki gradbišča" }] },
       { id: "diary", en: "Site diary", sl: "Gradbeni dnevnik" },
-      { id: "deliveries", en: "Delivery notes", sl: "Dobavnice" },
+      { id: "deliveries", en: "Delivery notes", sl: "Dobavnice", components: [{ id: "amounts", en: "Amounts of delivery notes", sl: "Zneski dobavnic" }] },
       { id: "defects", en: "Defects", sl: "Napake" },
-      { id: "measurements", en: "Measurements", sl: "Obračun količin" },
+      { id: "measurements", en: "Measurements", sl: "Obračun količin", components: [{ id: "amounts", en: "Prices and amounts of measures", sl: "Cene in zneski obračuna" }] },
       { id: "tasks", en: "Tasks", sl: "Naloge" },
+      { id: "orders", en: "Orders", sl: "Naročila" },
+      { id: "trips", en: "Trip orders", sl: "Potni nalogi" },
+      { id: "engineers", en: "Engineers register", sl: "Imenik inženirjev" },
       settings,
     ],
   },
@@ -63,14 +69,14 @@ export const TREE: PermModule[] = [
   {
     id: "hrm", resource: "Hrm", en: "HR", sl: "Kadri",
     features: [
-      { id: "employees", en: "Employees", sl: "Zaposleni", personal: true },
-      { id: "subcontractors", en: "Subcontractors", sl: "Podizvajalci", personal: true },
-      { id: "students", en: "Students", sl: "Študenti", personal: true },
-      { id: "hours", en: "Hours", sl: "Ure" },
+      { id: "employees", en: "Employees", sl: "Zaposleni", personal: true, components: [{ id: "rate", en: "Hourly rate", sl: "Urna postavka" }, DOCUMENTS] },
+      { id: "subcontractors", en: "Subcontractors", sl: "Podizvajalci", personal: true, components: [DOCUMENTS] },
+      { id: "students", en: "Students", sl: "Študenti", personal: true, components: [DOCUMENTS] },
+      { id: "hours", en: "Hours", sl: "Ure", components: [{ id: "everyone", en: "Hours of everyone (without it: only your own)", sl: "Ure vseh (brez tega: samo lastne)" }] },
       { id: "timesheets", en: "Timesheets of the firm", sl: "Evidenca ur podjetja", personal: true },
-      { id: "leave", en: "Leave", sl: "Dopust", personal: true },
+      { id: "leave", en: "Leave", sl: "Dopust", personal: true, components: [{ id: "everyone", en: "Leave of everyone (without it: only your own)", sl: "Dopust vseh (brez tega: samo lasten)" }] },
       { id: "payroll", en: "Pay", sl: "Plače", personal: true },
-      { id: "forms", en: "Forms", sl: "Obrazci", personal: true },
+      { id: "forms", en: "Forms", sl: "Obrazci", personal: true, components: [{ id: "everyone", en: "Forms of everyone (without it: only your own)", sl: "Obrazci vseh (brez tega: samo lastni)" }] },
       { id: "announcements", en: "Announcements", sl: "Obvestila" },
       { id: "chat", en: "Chat", sl: "Klepet" },
       settings,
@@ -83,9 +89,9 @@ export const TREE: PermModule[] = [
   {
     id: "finance", resource: "Finance", en: "Finance", sl: "Finance",
     features: [
-      { id: "invoices", en: "Invoices", sl: "Računi" },
-      { id: "cashflow", en: "Cash flow", sl: "Denarni tok" },
-      { id: "balance-sheet", en: "Balance sheet", sl: "Bilanca" },
+      { id: "invoices", en: "Invoices", sl: "Računi", components: [{ id: "amounts", en: "Invoice amounts", sl: "Zneski računov" }] },
+      { id: "cashflow", en: "Cash flow", sl: "Denarni tok", components: [{ id: "amounts", en: "Income, expenses and result", sl: "Prihodki, odhodki in rezultat" }] },
+      { id: "balance-sheet", en: "Balance sheet", sl: "Bilanca", components: [{ id: "amounts", en: "Balance sheet amounts", sl: "Zneski bilance" }] },
       settings,
     ],
   },
@@ -216,3 +222,42 @@ export function isPersonalPath(path: string): boolean {
 
 /** The permission that shows the prices and amounts of a quote. */
 export const QUOTE_PRICE_READ = permissionName("quotes", "projects", "read", "price") ?? "";
+
+/** A part of a page that shows money. Each is a component permission of the tree, so a role can give a page and keep its amounts back. */
+export const AMOUNT_SCOPES = [
+  "quotes.projects.price",
+  "crm.customers.finance",
+  "crm.contracts.amounts",
+  "construction.sites.finance",
+  "construction.deliveries.amounts",
+  "construction.measurements.amounts",
+  "hrm.employees.rate",
+  "finance.invoices.amounts",
+  "finance.cashflow.amounts",
+  "finance.balance-sheet.amounts",
+] as const;
+export type AmountScope = (typeof AMOUNT_SCOPES)[number];
+
+/** A part of a page that shows other people's data: without it a person sees their own only (GDPR data minimisation). */
+export const PEOPLE_SCOPES = [
+  "hrm.hours.everyone",
+  "hrm.leave.everyone",
+  "hrm.forms.everyone",
+  "hrm.employees.documents",
+  "hrm.subcontractors.documents",
+  "hrm.students.documents",
+] as const;
+export type PeopleScope = (typeof PEOPLE_SCOPES)[number];
+export type ComponentScope = AmountScope | PeopleScope;
+
+/** The read permission of a component scope (`construction.sites.finance`). */
+export function amountPermission(scope: ComponentScope): string {
+  const [module = "", feature = "", component = ""] = scope.split(".");
+  return permissionName(module, feature, "read", component) ?? "";
+}
+
+/** True when a person holding `permissions` may open the page at `path` (its menu item's permission); an address outside the modules is not decided here. */
+export function canOpen(permissions: readonly string[], path: string): boolean {
+  const needed = permissionOf(path.split("?")[0] ?? path);
+  return needed === undefined || permissions.includes(needed);
+}

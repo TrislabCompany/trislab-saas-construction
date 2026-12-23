@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { PagedList } from "@/components/paged-list";
+import { useNavigate, useParams } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowLeft, CalendarCheck, CircleCheck, CircleX, FileText, FileUp, HardHat, Image, PencilLine, Plus, Receipt, Ruler, ScanSearch, Trash2, X } from "lucide-react";
@@ -11,10 +13,9 @@ import { StatusBadge } from "@/components/status-badge";
 import { useFormat } from "@/hooks/use-format";
 import { useConstruction } from "@/mocks/construction";
 import { invoicedPercent, useFinance } from "@/mocks/finance";
-import { ChatPanel } from "@/components/chat-panel";
-import { FilesPanel } from "@/components/files-panel";
-import { channelKey, type Author } from "@/mocks/chat";
-import { ME, hoursOfSite, useHrm } from "@/mocks/hrm";
+import { ChatTabs } from "@/components/chat-tabs";
+import { ensureSiteChats } from "@/mocks/chat";
+import { hoursOfSite, useHrm } from "@/mocks/hrm";
 import {
   answerQuote,
   deleteProject,
@@ -43,7 +44,12 @@ export function ProjectPage() {
   const finance = useFinance();
   const hrm = useHrm();
   const { t: tChat } = useTranslation("chat");
-  const meAuthor: Author = { id: ME, name: hrm.workers.find((w) => w.id === ME)?.name ?? "" };
+
+  const siteOfProject = construction.sites.find((s) => s.projectId === project?.id);
+  // Before the site exists the owners talk to the investor about the project: its default conversation.
+  useEffect(() => {
+    if (project && !siteOfProject) ensureSiteChats({ scope: project.id, name: project.name, customer: project.customerId ? { id: project.customerId, name: project.client } : null });
+  }, [project, siteOfProject]);
 
   if (!project) return <NotFoundPage />;
 
@@ -71,7 +77,7 @@ export function ProjectPage() {
             <dt className="text-sm text-muted-foreground">{t("detail.client")}</dt>
             <dd className="font-medium">
               {project.customerId ? (
-                <Link to={`/crm/customers/${project.customerId}`} className="text-primary-text hover:underline">
+                <Link plain to={`/crm/customers/${project.customerId}`} className="text-primary-text hover:underline">
                   {project.client}
                 </Link>
               ) : (
@@ -192,8 +198,10 @@ export function ProjectPage() {
         {project.files.length === 0 ? (
           <p className="text-muted-foreground">{t("detail.files.empty")}</p>
         ) : (
-          <ul className="zebra divide-y divide-border border-y border-border">
-            {project.files.map((file) => {
+          <PagedList
+            className="zebra divide-y divide-border border-y border-border"
+            items={project.files}
+            render={(file) => {
               const Icon = file.kind === "photo" ? Image : file.kind === "drawing" ? Ruler : FileText;
               return (
                 <li key={file.id} className="flex items-center gap-3 py-2">
@@ -216,8 +224,8 @@ export function ProjectPage() {
                   </Button>
                 </li>
               );
-            })}
-          </ul>
+            }}
+          />
         )}
       </section>
 
@@ -226,9 +234,11 @@ export function ProjectPage() {
           <h2 id="quotes" className="font-display text-2xl font-semibold">
             {t("detail.quotes")}
           </h2>
-          <ul className="zebra divide-y divide-border border-y border-border">
-            {[...project.quotes].reverse().map((q) => (
-              <li key={q.id}>
+          <PagedList
+            className="zebra divide-y divide-border border-y border-border"
+            items={[...project.quotes].reverse()}
+            render={(q) => (
+              <li>
                 <Link
                   to={`/quotes/projects/${project.id}/quote?version=${q.version}`}
                   className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 py-3 hover:bg-surface-4/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
@@ -241,8 +251,8 @@ export function ProjectPage() {
                   </span>
                 </Link>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         </section>
       )}
 
@@ -287,7 +297,6 @@ export function ProjectPage() {
         </section>
       </div>
 
-      <FilesPanel level="project" refId={project.id} refLabel={project.name} kinds={["plan", "contract", "photo", "other"]} who={meAuthor.name} />
 
       {/* Once the site exists the investor talks to the firm on the site page; before it, the talk is about the project. */}
       {!site && (
@@ -295,7 +304,7 @@ export function ProjectPage() {
           <h2 id="project-chat" className="font-display text-xl font-semibold">
             {tChat("investor.title", { site: project.name })}
           </h2>
-          <ChatPanel channel={channelKey("investor", project.id)} me={meAuthor} others={[{ id: project.customerId ?? "x-investor", name: project.client }]} title={tChat("investor.title", { site: project.name })} />
+          <ChatTabs scope={project.id} />
         </section>
       )}
 

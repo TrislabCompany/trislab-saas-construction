@@ -10,9 +10,11 @@ import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow, EmptyState, ListToolbar, RowAction } from "@/components/list-kit";
 import { useFormat } from "@/hooks/use-format";
 import { useCalendar, workDaysBetween } from "@/mocks/calendar";
-import { useHrm } from "@/mocks/hrm";
+import { ME, useHrm } from "@/mocks/hrm";
 import { LEAVE_KINDS, cancelRequest, decideRequest, leftIn, saveRequest, takenIn, useLeave, type LeaveKind, type LeaveStatus } from "@/mocks/leave";
 import { addDays, today } from "@/mocks/util";
+import { Pager } from "@/components/pager";
+import { usePaged } from "@/lib/use-paged";
 
 const STATUSES: ("all" | LeaveStatus)[] = ["all", "pending", "approved", "rejected"];
 
@@ -20,15 +22,19 @@ const STATUSES: ("all" | LeaveStatus)[] = ["all", "pending", "approved", "reject
 // request counts working days only: weekends, public holidays and the days the firm is closed are not taken from a person.
 export function LeavePage() {
   const { t } = useTranslation("hrm");
-  const { date, number } = useFormat();
+  const { date, number, canSee } = useFormat();
+  // Leave is private (a reason can be an illness): without the "everyone" component a person sees their own balance and requests, and decides nothing.
+  const everyone = canSee("hrm.leave.everyone");
   const leave = useLeave();
   const { workers } = useHrm();
   const [status, setStatus] = useState<"all" | LeaveStatus>("all");
   const [query, setQuery] = useState("");
   const year = new Date().getFullYear();
-  const crew = workers.filter((w) => w.active && w.kind === "employee");
-  const shown = leave.requests.filter((r) => (status === "all" || r.status === status) && r.workerName.toLowerCase().includes(query.trim().toLowerCase()));
-  const pending = leave.requests.filter((r) => r.status === "pending").length;
+  const crew = workers.filter((w) => w.active && w.kind === "employee" && (everyone || w.id === ME));
+  const visible = leave.requests.filter((r) => everyone || r.workerId === ME);
+  const shown = visible.filter((r) => (status === "all" || r.status === status) && r.workerName.toLowerCase().includes(query.trim().toLowerCase()));
+  const balances = usePaged(crew);
+  const pending = visible.filter((r) => r.status === "pending").length;
 
   const add = (
     <Button asChild className="min-h-[var(--control-h)] w-full sm:w-auto">
@@ -65,7 +71,7 @@ export function LeavePage() {
               </tr>
             </thead>
             <tbody className="zebra">
-              {crew.map((w) => (
+              {balances.rows.map((w) => (
                 <tr key={w.id}>
                   <th scope="row" className="py-2 pr-3 font-medium">
                     <Link to={`/hrm/employees/${w.id}`} className="hover:underline">
@@ -79,6 +85,7 @@ export function LeavePage() {
               ))}
             </tbody>
           </table>
+          <Pager {...balances.pager} />
         </div>
       </Panel>
 
@@ -86,7 +93,7 @@ export function LeavePage() {
         search={{ value: query, onChange: setQuery, label: t("leave.search"), placeholder: t("leave.searchPlaceholder") }}
         filter={{ value: status, onChange: (v) => setStatus(v as "all" | LeaveStatus), label: t("leave.statusFilter"), options: STATUSES.map((s) => ({ id: s, label: t(`leave.status.${s}`) })) }}
       />
-      {leave.requests.length === 0 ? (
+      {visible.length === 0 ? (
         <EmptyState title={t("leave.empty.title")} hint={t("leave.empty.hint")} action={add} />
       ) : shown.length === 0 ? (
         <EmptyState title={t("noResults.title")} hint={t("noResults.hint")} />
@@ -105,7 +112,7 @@ export function LeavePage() {
               meta={`${date(r.from)} – ${date(r.to)} · ${t("leave.days", { count: r.days })}${r.note ? ` · ${r.note}` : ""}`}
               actions={
                 <>
-                  {r.status === "pending" && (
+                  {r.status === "pending" && everyone && (
                     <>
                       <RowAction
                         label={t("leave.approve", { name: r.workerName })}
@@ -152,10 +159,12 @@ export function LeaveFormPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { workers } = useHrm();
+  const { canSee } = useFormat();
+  const everyone = canSee("hrm.leave.everyone");
   const calendar = useCalendar();
   const { tried, attempt } = useTried();
-  const people = workers.filter((w) => w.active && w.kind !== "subcontractor");
-  const [form, setForm] = useState({ workerId: params.get("worker") ?? "", kind: "annual" as LeaveKind, from: addDays(today(), 14), to: addDays(today(), 18), note: "" });
+  const people = workers.filter((w) => w.active && w.kind !== "subcontractor" && (everyone || w.id === ME));
+  const [form, setForm] = useState({ workerId: everyone ? (params.get("worker") ?? "") : ME, kind: "annual" as LeaveKind, from: addDays(today(), 14), to: addDays(today(), 18), note: "" });
   const days = form.to < form.from ? 0 : workDaysBetween(calendar, form.from, form.to);
   const missing = form.workerId === "";
   const order = form.to < form.from;

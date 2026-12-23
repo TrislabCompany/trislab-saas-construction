@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { PagedList } from "@/components/paged-list";
+import { useParams } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowLeft, Pencil } from "lucide-react";
@@ -14,7 +16,7 @@ import { useForms } from "@/mocks/forms";
 import { leftIn, useLeave } from "@/mocks/leave";
 import { useFormat } from "@/hooks/use-format";
 import { listSiteRefs, useConstruction } from "@/mocks/construction";
-import { hoursOfWorker, setHours, useHrm } from "@/mocks/hrm";
+import { ME, hoursOfWorker, setHours, useHrm } from "@/mocks/hrm";
 import { addDays, today } from "@/mocks/util";
 import { slugOf } from "@/pages/hrm/kinds";
 import { NotFoundPage } from "@/pages/not-found";
@@ -23,18 +25,23 @@ import { NotFoundPage } from "@/pages/not-found";
 // add hours by hand for a day, for the people who do not type their own (a subcontractor's, a student's).
 export function PersonPage() {
   const { t } = useTranslation("hrm");
-  const { number, money } = useFormat();
+  const { number, moneyOf, canSee } = useFormat();
+  const money = moneyOf("hrm.employees.rate");
   const { workerId } = useParams();
   const hrm = useHrm();
   const leave = useLeave();
   const forms = useForms();
   useConstruction();
   const worker = hrm.workers.find((w) => w.id === workerId);
+  const me = hrm.workers.find((w) => w.id === ME)?.name ?? "";
   const sites = listSiteRefs();
   const [siteId, setSiteId] = useState(sites[0]?.id ?? "");
   const [day, setDay] = useState(today());
   const [value, setValue] = useState(8);
   if (!worker) return <NotFoundPage />;
+  // The papers about a person are need-to-know: a role that may see the name and the phone does not see the visa, the medical or the files.
+  const documents = canSee(`hrm.${worker.kind === "employee" ? "employees" : worker.kind === "subcontractor" ? "subcontractors" : "students"}.documents`);
+  const leaveOfAll = canSee("hrm.leave.everyone");
 
   const base = `/hrm/${slugOf(worker.kind)}`;
   const ownForms = forms.forms.filter((f) => f.workerId === worker.id);
@@ -71,6 +78,13 @@ export function PersonPage() {
         <Fact label={t("detail.organisation")}>{worker.organisation || "–"}</Fact>
       </dl>
 
+      {!documents && (
+        <p role="note" className="rounded-md border border-border-strong bg-surface-4/60 px-4 py-3 text-base text-muted-foreground">
+          {t("person.documentsHidden")}
+        </p>
+      )}
+
+      {documents && (
       <section aria-labelledby="p-expiry" className="space-y-2 rounded-md border border-border bg-card p-4">
         <h2 id="p-expiry" className="font-display text-xl font-semibold">
           {t("expiry.title")}
@@ -78,27 +92,30 @@ export function PersonPage() {
         {worker.expiries.length === 0 ? (
           <p className="text-muted-foreground">{t("expiry.none")}</p>
         ) : (
-          <ul className="space-y-2">
-            {[...worker.expiries].sort((a, b) => a.on.localeCompare(b.on)).map((e) => (
-              <li key={e.id} className="flex justify-end">
+          <PagedList
+            className="space-y-2"
+            items={[...worker.expiries].sort((a, b) => a.on.localeCompare(b.on))}
+            render={(e) => (
+              <li className="flex justify-end">
                 <ExpiryLine expiry={e} name={t(`expiry.${e.kind as "workVisa"}`)} reminder />
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
         <Link to={`${base}/${worker.id}/edit`} className="inline-flex min-h-[var(--control-h)] items-center text-base font-medium text-primary-text hover:underline">
           {t("expiry.edit")}
         </Link>
       </section>
+      )}
 
-      {worker.kind !== "subcontractor" && (
+      {worker.kind !== "subcontractor" && leaveOfAll && (
         <section aria-labelledby="p-pay" className="space-y-3 rounded-md border border-border bg-card p-4">
           <h2 id="p-pay" className="font-display text-xl font-semibold">
             {t("person.leaveAndPay")}
           </h2>
           <dl className="grid gap-4 sm:grid-cols-2">
             {leave.entitlement[worker.id] !== undefined && <Fact label={t("person.leaveLeft")}>{t("person.leaveOf", { left: leftIn(leave, worker.id, new Date().getFullYear()), total: leave.entitlement[worker.id] })}</Fact>}
-            <Fact label={t("person.rate")}>{leave.rates[worker.id] !== undefined ? money(leave.rates[worker.id]!) : t("person.noRate")}</Fact>
+            {canSee("hrm.employees.rate") && <Fact label={t("person.rate")}>{leave.rates[worker.id] !== undefined ? money(leave.rates[worker.id]!) : t("person.noRate")}</Fact>}
           </dl>
           <div className="flex flex-wrap gap-4">
             <Link to={`/hrm/leave/new?worker=${worker.id}`} className="inline-flex min-h-[var(--control-h)] items-center text-base font-medium text-primary-text hover:underline">
@@ -111,6 +128,7 @@ export function PersonPage() {
         </section>
       )}
 
+      {documents && (
       <section aria-labelledby="p-forms" className="space-y-3 rounded-md border border-border bg-card p-4">
         <h2 id="p-forms" className="font-display text-xl font-semibold">
           {t("person.forms")}
@@ -118,25 +136,27 @@ export function PersonPage() {
         {ownForms.length === 0 ? (
           <p className="text-muted-foreground">{t("person.noForms")}</p>
         ) : (
-          <ul className="space-y-1">
-            {ownForms.map((f) => (
-              <li key={f.id}>
+          <PagedList
+            items={ownForms}
+            render={(f) => (
+              <li>
                 <Link to={`/hrm/forms/${f.id}`} className="text-base font-medium text-primary-text hover:underline">
                   {t(`forms.kind.${f.kind}`)}
                 </Link>{" "}
                 <span className="text-sm text-muted-foreground">{t(`forms.status.${f.status}`)}</span>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
         <Link to={`/hrm/forms/new?kind=other&worker=${worker.id}`} className="inline-flex min-h-[var(--control-h)] items-center text-base font-medium text-primary-text hover:underline">
           {t("person.newForm")}
         </Link>
       </section>
+      )}
 
       {worker.kind !== "subcontractor" && <TasksPanel workerId={worker.id} />}
 
-      <FilesPanel level="person" refId={worker.id} refLabel={worker.name} kinds={["certificate", "proof", "contract", "other"]} who="Luka Kranjc" />
+      {documents && <FilesPanel level="person" refId={worker.id} refLabel={worker.name} kinds={["certificate", "proof", "contract", "other"]} who={me} />}
 
       <section aria-labelledby="p-hours" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

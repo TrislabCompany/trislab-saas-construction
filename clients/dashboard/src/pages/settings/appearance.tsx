@@ -33,6 +33,7 @@ import {
 } from "@/components/theme/appearance-options";
 import { cn } from "@/lib/cn";
 import { APPEARANCE_CHOICES } from "@/components/layout/nav-data";
+import { AppearanceExtras } from "@/components/appearance-extras";
 
 const themeOptions: Array<{
   value: ThemeMode;
@@ -187,6 +188,9 @@ export function AppearanceSettings() {
           />
         </CardContent>
       </Card>
+
+      {/* A product's own personal choices (the prototype adds the rows per page); the dashboard has none. */}
+      <AppearanceExtras />
 
       {/* Motion */}
       <Card>

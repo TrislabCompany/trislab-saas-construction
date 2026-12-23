@@ -237,5 +237,6 @@
   "forms.field.item": "Oprema",
   "forms.field.handedOn": "Izročeno",
   "forms.field.returnOn": "Vrniti do",
-  "forms.field.subject": "Zadeva"
+  "forms.field.subject": "Zadeva",
+  "person.documentsHidden": "Dokumenti, datumi in datoteke te osebe (delovno dovoljenje, zdravniški pregled, obrazci) so pri pisarni; vaša vloga prikaže le kontaktne podatke."
 }

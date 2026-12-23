@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, type ReactNode } from "react";
+import { useParams } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
@@ -7,19 +8,28 @@ import { Button, cn } from "@trislabcompany/framework-ui";
 import { Fact } from "@/components/form-kit";
 import { SiteStatusBadge } from "@/components/site-status-badge";
 import { useFormat } from "@/hooks/use-format";
+import { useCanOpen } from "@/hooks/use-can-open";
+import { PagedList } from "@/components/paged-list";
 import { useAssets } from "@/mocks/assets";
 import { StatTile } from "@/components/charts";
-import { ChatPanel } from "@/components/chat-panel";
-import { FilesPanel } from "@/components/files-panel";
-import { channelKey, type Author } from "@/mocks/chat";
+import { ChatTabs } from "@/components/chat-tabs";
+import { ensureSiteChats, type Participant } from "@/mocks/chat";
 import { SITE_STATUSES, setSiteStatus, siteBalance, useConstruction } from "@/mocks/construction";
-import { ME, hoursOfSite, useHrm } from "@/mocks/hrm";
+import { hoursOfSite, useHrm } from "@/mocks/hrm";
+import { filesAt, useFiles } from "@/mocks/files";
+import { ordersOfSite, useOrders } from "@/mocks/orders";
 import { useSchedule } from "@/mocks/schedule";
+import { isLate, useTasks } from "@/mocks/tasks";
+import { tripsOfSite, useTrips } from "@/mocks/trips";
 import { daysBetween, today } from "@/mocks/util";
-import { TasksPanel } from "@/components/tasks-panel";
+import { OrderStatusBadge } from "@/components/order-status-badge";
+import { TripStatusBadge } from "@/pages/construction/trips";
 import { NotFoundPage } from "@/pages/not-found";
 
-function Block({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) {
+/** A block of the site page. A block whose page the person may not open (`to`) is not on the page at all, not shown empty. */
+function Block({ id, title, action, to, children }: { id: string; title: string; action?: ReactNode; to?: string; children: ReactNode }) {
+  const can = useCanOpen();
+  if (to !== undefined && !can(to)) return null;
   return (
     <section aria-labelledby={id} className="space-y-2 rounded-md border border-border p-4">
       <div className="flex items-center justify-between gap-3">
@@ -40,18 +50,26 @@ const linkClass = "inline-flex min-h-[var(--control-h)] items-center gap-1.5 tex
 // people on site and the hours are HRM's; the steps are Schedule's; the tools are Assets'), found by the site's id.
 export function SitePage() {
   const { t } = useTranslation("construction");
-  const { date, number, money } = useFormat();
+  const { t: td } = useTranslation("diary");
+  const { date, number, moneyOf, canSee } = useFormat();
+  const money = moneyOf("construction.sites.finance");
   const { siteId } = useParams();
   const construction = useConstruction();
   const { sites, diary, deliveries, defects } = construction;
   const hrm = useHrm();
   const { steps } = useSchedule();
   const { assets } = useAssets();
+  const orders = useOrders();
+  const trips = useTrips();
+  const taskState = useTasks();
+  const fileState = useFiles();
   const site = sites.find((s) => s.id === siteId);
+  // Every site starts with its two conversations: the crew, and the owners with the investor.
+  useEffect(() => {
+    if (site) ensureSiteChats({ scope: site.projectId ?? site.id, name: site.name, customer: site.customer ? { id: site.customer.id, name: site.customer.name } : null });
+  }, [site]);
   if (!site) return <NotFoundPage />;
 
-  const me = hrm.workers.find((w) => w.id === ME);
-  const meAuthor: Author = { id: ME, name: me?.name ?? "" };
   const balance = siteBalance(construction, site);
   const total = Math.max(1, daysBetween(site.startOn, site.endOn));
   const elapsed = Math.min(total, Math.max(0, daysBetween(site.startOn, today())));
@@ -63,6 +81,21 @@ export function SitePage() {
   const siteSteps = steps.filter((s) => s.site.id === site.id).sort((a, b) => a.startOn.localeCompare(b.startOn));
   const hours = hoursOfSite(hrm, site.id).reduce((sum, h) => sum + h.hours, 0);
   const onSite = assets.filter((a) => a.site?.id === site.id);
+  const siteOrders = ordersOfSite(orders, site.id).sort((a, b) => b.createdOn.localeCompare(a.createdOn));
+  const siteTrips = tripsOfSite(trips, site.id).sort((a, b) => b.date.localeCompare(a.date));
+  const siteTasks = taskState.tasks.filter((x) => x.site?.id === site.id && x.status !== "done");
+  const siteFiles = filesAt(fileState, "site", site.id);
+  // The people a chat of this site may be opened with: whoever worked, is planned or drove for it, its investor and the
+  // dealers it orders from.
+  const tied = new Set<string>([
+    ...diary.filter((d) => d.siteId === site.id).flatMap((d) => d.workers.map((w) => w.id)),
+    ...siteSteps.flatMap((x) => x.workers.map((w) => w.id)),
+    ...siteTrips.flatMap((x) => x.workers.map((w) => w.id)),
+    ...(site.customer ? [site.customer.id] : []),
+    ...siteOrders.flatMap((o) => (o.merchant ? [o.merchant.id] : [])),
+    ...siteTrips.flatMap((x) => (x.stop ? [x.stop.merchantId] : [])),
+  ]);
+  const tiedToSite = (p: Participant) => tied.has(p.id);
   const crew = new Map(entries.slice(0, 7).flatMap((e) => e.workers).map((w) => [w.id, w]));
 
   return (
@@ -114,7 +147,7 @@ export function SitePage() {
         <Fact label={t("sites.form.endOn")}>{date(site.endOn)}</Fact>
         <Fact label={t("sites.form.customer")}>
           {site.customer ? (
-            <Link to={`/crm/customers/${site.customer.id}`} className="text-primary-text hover:underline">
+            <Link plain to={`/crm/customers/${site.customer.id}`} className="text-primary-text hover:underline">
               {site.customer.name}
             </Link>
           ) : (
@@ -130,12 +163,13 @@ export function SitePage() {
       </div>
       {site.projectId && (
         <p className="text-base">
-          <Link to={`/quotes/projects/${site.projectId}`} className="font-medium text-primary-text hover:underline">
+          <Link plain to={`/quotes/projects/${site.projectId}`} className="font-medium text-primary-text hover:underline">
             {t("sites.fromQuote")}
           </Link>
         </p>
       )}
 
+      {canSee("construction.sites.finance") && (
       <section aria-labelledby="b-money" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="b-money" className="font-display text-xl font-semibold">
@@ -151,10 +185,12 @@ export function SitePage() {
           <StatTile label={t("sites.money.result")} value={`${balance.result > 0 ? "+" : ""}${money(balance.result)}`} hint={balance.result >= 0 ? t("sites.money.good") : t("sites.money.bad")} tone={balance.result >= 0 ? "good" : "warn"} />
         </div>
       </section>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Block
           id="b-diary"
+          to="/construction/diary"
           title={t("sites.block.diary")}
           action={
             <Button asChild size="sm" variant="outline" className="min-h-[var(--control-h)]">
@@ -168,24 +204,26 @@ export function SitePage() {
           {entries.length === 0 ? (
             <p className="text-muted-foreground">{t("sites.block.noEntries")}</p>
           ) : (
-            <ul className="space-y-1">
-              {entries.slice(0, 3).map((e) => (
-                <li key={e.id} className="text-base">
+            <PagedList
+              items={entries}
+              render={(e) => (
+                <li className="text-base">
                   <span className="font-medium">{date(e.date)}</span>: {e.work}
                 </li>
-              ))}
-            </ul>
+              )}
+            />
           )}
           <Link to={`/construction/diary?site=${site.id}`} className={linkClass}>
             {t("sites.block.allEntries")}
           </Link>
           <Link to={`/construction/sites/${site.id}/intro`} className={linkClass}>
-            {t("intro.open")}
+            {td("intro.open")}
           </Link>
         </Block>
 
         <Block
           id="b-defects"
+          to="/construction/defects"
           title={t("sites.block.defects")}
           action={
             <Button asChild size="sm" variant="outline" className="min-h-[var(--control-h)]">
@@ -197,15 +235,16 @@ export function SitePage() {
           }
         >
           <p className="text-base">{t("sites.block.openDefects", { count: openDefects.length })}</p>
-          <ul className="space-y-1">
-            {openDefects.slice(0, 3).map((d) => (
-              <li key={d.id}>
+          <PagedList
+            items={openDefects}
+            render={(d) => (
+              <li>
                 <Link to={`/construction/defects/${d.id}`} className="text-base text-primary-text hover:underline">
                   {d.title}
                 </Link>
               </li>
-            ))}
-          </ul>
+            )}
+          />
           <Link to={`/construction/defects?site=${site.id}`} className={linkClass}>
             {t("sites.block.allDefects")}
           </Link>
@@ -213,6 +252,7 @@ export function SitePage() {
 
         <Block
           id="b-deliveries"
+          to="/construction/deliveries"
           title={t("sites.block.deliveries")}
           action={
             <Button asChild size="sm" variant="outline" className="min-h-[var(--control-h)]">
@@ -236,7 +276,7 @@ export function SitePage() {
             <ul className="flex flex-wrap gap-2">
               {[...crew.values()].map((w) => (
                 <li key={w.id} className="rounded-md border border-border-strong px-3 py-1 text-base">
-                  <Link to={`/hrm/${w.kind === "employee" ? "employees" : w.kind === "subcontractor" ? "subcontractors" : "students"}/${w.id}`} className="hover:underline">
+                  <Link plain to={`/hrm/${w.kind === "employee" ? "employees" : w.kind === "subcontractor" ? "subcontractors" : "students"}/${w.id}`} className="hover:underline">
                     {w.name}
                   </Link>
                 </li>
@@ -247,13 +287,14 @@ export function SitePage() {
           {onSite.length > 0 && <p className="text-base text-muted-foreground">{t("sites.block.assets", { names: onSite.map((a) => a.name).join(", ") })}</p>}
         </Block>
 
-        <Block id="b-schedule" title={t("sites.block.schedule")}>
+        <Block id="b-schedule" to="/schedule/planner" title={t("sites.block.schedule")}>
           {siteSteps.length === 0 ? (
             <p className="text-muted-foreground">{t("sites.block.noSteps")}</p>
           ) : (
-            <ul className="space-y-1">
-              {siteSteps.slice(0, 4).map((s) => (
-                <li key={s.id} className="text-base">
+            <PagedList
+              items={siteSteps}
+              render={(s) => (
+                <li className="text-base">
                   <Link to={`/schedule/planner/${s.id}`} className="text-primary-text hover:underline">
                     {s.title}
                   </Link>{" "}
@@ -261,8 +302,8 @@ export function SitePage() {
                     {date(s.startOn)} – {date(s.endOn)}
                   </span>
                 </li>
-              ))}
-            </ul>
+              )}
+            />
           )}
           <Link to={`/schedule/planner/new?site=${site.id}`} className={linkClass}>
             {t("sites.block.addStep")}
@@ -270,31 +311,127 @@ export function SitePage() {
         </Block>
       </div>
 
-      <TasksPanel siteId={site.id} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Block
+          id="b-orders"
+          to="/construction/orders"
+          title={t("sites.block.orders")}
+          action={
+            <Button asChild size="sm" variant="outline" className="min-h-[var(--control-h)]">
+              <Link to={`/construction/orders/new?site=${site.id}`}>
+                <Plus aria-hidden="true" />
+                {t("sites.block.addOrder")}
+              </Link>
+            </Button>
+          }
+        >
+          <p className="text-base">{t("sites.block.orderCount", { count: siteOrders.filter((o) => o.status !== "done").length })}</p>
+          <PagedList
+            items={siteOrders}
+            render={(o) => (
+              <li className="flex flex-wrap items-center gap-2">
+                <Link to={`/construction/orders/${o.id}`} className="text-base text-primary-text hover:underline">
+                  {o.number} · {o.title}
+                </Link>
+                <OrderStatusBadge status={o.status} />
+              </li>
+            )}
+          />
+          <Link to={`/construction/orders?site=${site.id}`} className={linkClass}>
+            {t("sites.block.allOrders")}
+          </Link>
+        </Block>
 
-      <FilesPanel level="site" refId={site.id} refLabel={site.name} kinds={["plan", "photo", "other"]} who={me?.name ?? ""} />
-      <FilesPanel level="project" refId={site.projectId ?? site.id} refLabel={site.name} kinds={["contract", "other", "photo"]} who={me?.name ?? ""} />
+        <Block
+          id="b-trips"
+          to="/construction/trips"
+          title={t("sites.block.trips")}
+          action={
+            <Button asChild size="sm" variant="outline" className="min-h-[var(--control-h)]">
+              <Link to={`/construction/trips/new?site=${site.id}`}>
+                <Plus aria-hidden="true" />
+                {t("sites.block.addTrip")}
+              </Link>
+            </Button>
+          }
+        >
+          <p className="text-base">{t("sites.block.tripCount", { count: siteTrips.filter((x) => x.status === "planned").length })}</p>
+          <PagedList
+            items={siteTrips}
+            render={(x) => (
+              <li className="flex flex-wrap items-center gap-2">
+                <Link to={`/construction/trips/${x.id}`} className="text-base text-primary-text hover:underline">
+                  {x.number} · {x.purpose}
+                </Link>
+                <TripStatusBadge status={x.status} />
+              </li>
+            )}
+          />
+          <Link to={`/construction/trips?site=${site.id}`} className={linkClass}>
+            {t("sites.block.allTrips")}
+          </Link>
+        </Block>
+
+        <Block
+          id="b-tasks"
+          to="/construction/tasks"
+          title={t("sites.block.tasks")}
+          action={
+            <Button asChild size="sm" variant="outline" className="min-h-[var(--control-h)]">
+              <Link to={`/construction/tasks/new?site=${site.id}`}>
+                <Plus aria-hidden="true" />
+                {t("sites.block.addTask")}
+              </Link>
+            </Button>
+          }
+        >
+          <p className="text-base">{t("sites.block.taskCount", { count: siteTasks.length })}</p>
+          <PagedList
+            items={siteTasks}
+            render={(x) => (
+              <li>
+                <Link to={`/construction/tasks/${x.id}`} className="text-base text-primary-text hover:underline">
+                  {x.title}
+                </Link>
+                {isLate(x) && <span className="text-sm text-muted-foreground"> · {t("tasks.late")}</span>}
+              </li>
+            )}
+          />
+          <Link to={`/construction/tasks?site=${site.id}`} className={linkClass}>
+            {t("sites.block.allTasks")}
+          </Link>
+        </Block>
+
+        <Block
+          id="b-files"
+          title={t("sites.block.files")}
+          action={
+            <Button asChild size="sm" variant="outline" className="min-h-[var(--control-h)]">
+              <Link to={`/construction/sites/${site.id}/files`}>
+                <Plus aria-hidden="true" />
+                {t("sites.block.addFile")}
+              </Link>
+            </Button>
+          }
+        >
+          <p className="text-base">{t("sites.block.fileCount", { count: siteFiles.length })}</p>
+          <PagedList
+            items={siteFiles}
+            render={(f) => (
+              <li className="truncate text-base">{f.name}</li>
+            )}
+          />
+          <Link to={`/construction/sites/${site.id}/files`} className={linkClass}>
+            {t("sites.block.allFiles")}
+          </Link>
+        </Block>
+      </div>
 
       <section aria-labelledby="b-chat" className="space-y-3">
         <h2 id="b-chat" className="font-display text-xl font-semibold">
           {t("sites.block.chat")}
         </h2>
-        <div className="grid gap-4 xl:grid-cols-2">
-          <div className="space-y-1">
-            <h3 className="text-base font-medium">{t("sites.chat.crew")}</h3>
-            <ChatPanel channel={channelKey("site", site.id)} me={meAuthor} others={[]} title={t("sites.chat.crew")} />
-          </div>
-          {site.customer && (
-            <div className="space-y-1">
-              <h3 className="text-base font-medium">{t("sites.chat.investor", { name: site.customer.name })}</h3>
-              <ChatPanel channel={channelKey("investor", site.id)} me={meAuthor} others={[{ id: site.customer.id, name: site.customer.name }]} title={t("sites.chat.investor", { name: site.customer.name })} />
-            </div>
-          )}
-          <div className="space-y-1">
-            <h3 className="text-base font-medium">{t("sites.chat.architect")}</h3>
-            <ChatPanel channel={channelKey("architect", site.id)} me={meAuthor} others={[{ id: "x-architect", name: t("sites.chat.architectName") }]} title={t("sites.chat.architect")} />
-          </div>
-        </div>
+        <ChatTabs scope={site.projectId ?? site.id} allow={tiedToSite} />
       </section>
     </div>
   );

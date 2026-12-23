@@ -15,6 +15,8 @@ import { setRate, useLeave } from "@/mocks/leave";
 import { numberOf, useSettings } from "@/mocks/settings";
 import { addDays, today } from "@/mocks/util";
 import { slugOf } from "@/pages/hrm/kinds";
+import { Pager } from "@/components/pager";
+import { usePaged } from "@/lib/use-paged";
 
 const monthOf = (date: string) => date.slice(0, 7);
 const shiftMonth = (month: string, by: number) => {
@@ -48,6 +50,7 @@ export function PayrollPage() {
       const rate = leave.rates[w.id] ?? 0;
       return { worker: w, worked, paidLeaveDays, rate, gross: worked * rate + paidLeaveDays * hoursPerDay * rate };
     });
+  const paged = usePaged(rows, month);
   const total = rows.reduce((s, r) => s + r.gross, 0);
   const hoursTotal = rows.reduce((s, r) => s + r.worked, 0);
   const title = new Intl.DateTimeFormat(i18n.language, { month: "long", year: "numeric" }).format(new Date(`${first}T12:00:00`));
@@ -119,7 +122,7 @@ export function PayrollPage() {
               </tr>
             </thead>
             <tbody className="zebra">
-              {rows.map((r) => (
+              {paged.rows.map((r) => (
                 <tr key={r.worker.id}>
                   <th scope="row" className="px-3 py-2 font-medium">
                     <Link to={`/hrm/${slugOf(r.worker.kind)}/${r.worker.id}`} className="hover:underline">
@@ -136,6 +139,9 @@ export function PayrollPage() {
               ))}
             </tbody>
           </table>
+          <div className="px-3 pb-3">
+            <Pager {...paged.pager} />
+          </div>
         </div>
       )}
     </div>

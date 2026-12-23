@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { GLink as Link } from "@/components/gated";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Plus, Receipt, Ruler, Trash2 } from "lucide-react";
@@ -11,13 +12,16 @@ import { NumberInput } from "@/components/number-input";
 import { useFormat } from "@/hooks/use-format";
 import { certifyMeasures, deleteMeasure, measuresOf, saveMeasure, setMeasured, toInvoice, useConstruction } from "@/mocks/construction";
 import { useFinance } from "@/mocks/finance";
+import { Pager } from "@/components/pager";
+import { usePaged } from "@/lib/use-paged";
 
 // The book of measured quantities (obračun količin) of one site: what the contract says, what is built so far, and what
 // has been invoiced. What is built and not yet invoiced is the next interim invoice; one button certifies it, and Finance
 // gets a draft invoice for that amount. The page reads Finance only to know whether the site has a quote to invoice against.
 export function MeasurementsPage() {
   const { t } = useTranslation("construction");
-  const { money, number } = useFormat();
+  const { moneyOf, number, canSee } = useFormat();
+  const money = moneyOf("construction.measurements.amounts");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const construction = useConstruction();
@@ -26,6 +30,7 @@ export function MeasurementsPage() {
   const siteId = params.get("site") ?? sites.find((s) => construction.measures.some((m) => m.siteId === s.id))?.id ?? sites[0]?.id ?? "";
   const site = sites.find((s) => s.id === siteId);
   const lines = measuresOf(construction, siteId);
+  const paged = usePaged(lines, siteId);
   const next = toInvoice(lines);
   const contractTotal = lines.reduce((s, l) => s + l.contractQty * l.unitPrice, 0);
   const builtTotal = lines.reduce((s, l) => s + l.measuredQty * l.unitPrice, 0);
@@ -47,11 +52,11 @@ export function MeasurementsPage() {
         </NativeSelect>
       </label>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      {canSee("construction.measurements.amounts") && <div className="grid gap-3 sm:grid-cols-3">
         <StatTile label={t("meas.contract")} value={money(contractTotal)} hint={t("meas.contractHint")} />
         <StatTile label={t("meas.built")} value={money(builtTotal)} hint={contractTotal > 0 ? t("meas.builtHint", { percent: Math.round((builtTotal / contractTotal) * 100) }) : undefined} tone="good" />
         <StatTile label={t("meas.next")} value={money(next)} hint={t("meas.nextHint")} tone={next > 0 ? "warn" : undefined} />
-      </div>
+      </div>}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button
@@ -79,8 +84,9 @@ export function MeasurementsPage() {
       {lines.length === 0 ? (
         <p className="rounded-md border border-dashed border-border-strong p-6 text-base text-muted-foreground">{t("meas.empty")}</p>
       ) : (
+        <>
         <ul className="zebra divide-y divide-border rounded-md border border-border bg-card">
-          {lines.map((l) => (
+          {paged.rows.map((l) => (
             <li key={l.id} className="space-y-3 p-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -102,6 +108,8 @@ export function MeasurementsPage() {
             </li>
           ))}
         </ul>
+        <Pager {...paged.pager} />
+        </>
       )}
 
       {site && (

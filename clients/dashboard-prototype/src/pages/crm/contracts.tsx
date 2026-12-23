@@ -21,7 +21,8 @@ const STATUSES: ("all" | ContractStatus)[] = ["all", "draft", "sent", "signed"];
 // status (a draft, sent to the customer, signed), the day it ends, and its documents; the page of a customer lists theirs.
 export function ContractsPage() {
   const { t } = useTranslation("crm");
-  const { money, date } = useFormat();
+  const { moneyOf, date } = useFormat();
+  const money = moneyOf("crm.contracts.amounts");
   const { contracts } = useAgreements();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | ContractStatus>("all");
@@ -75,7 +76,8 @@ export function ContractsPage() {
 export function ContractFormPage() {
   const { t } = useTranslation("crm");
   const { t: tc } = useTranslation("common");
-  const { money } = useFormat();
+  const { moneyOf } = useFormat();
+  const money = moneyOf("crm.contracts.amounts");
   const navigate = useNavigate();
   const { contractId } = useParams();
   const [params] = useSearchParams();

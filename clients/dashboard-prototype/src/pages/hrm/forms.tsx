@@ -9,7 +9,7 @@ import { EntityPageHeader } from "@/components/list";
 import { DataList, DataRow, EmptyState, ListToolbar } from "@/components/list-kit";
 import { useFormat } from "@/hooks/use-format";
 import { FORM_KINDS, TEMPLATES, deleteForm, formById, saveForm, signForm, useForms, type FormKind } from "@/mocks/forms";
-import { useHrm } from "@/mocks/hrm";
+import { ME, useHrm } from "@/mocks/hrm";
 import { NotFoundPage } from "@/pages/not-found";
 
 const isKind = (value: string | null): value is FormKind => FORM_KINDS.some((k) => k === value);
@@ -19,8 +19,11 @@ const isKind = (value: string | null): value is FormKind => FORM_KINDS.some((k) 
 // read (and printed). Start one from the buttons, find it again by kind and by name.
 export function FormsPage() {
   const { t } = useTranslation("hrm");
-  const { date } = useFormat();
-  const { forms } = useForms();
+  const { date, canSee } = useFormat();
+  // Papers about a person are private: without the "everyone" component a person sees the ones about themselves.
+  const everyone = canSee("hrm.forms.everyone");
+  const all = useForms().forms;
+  const forms = all.filter((f) => everyone || f.workerId === ME);
   const [kind, setKind] = useState<"all" | FormKind>("all");
   const [query, setQuery] = useState("");
   const shown = forms.filter((f) => (kind === "all" || f.kind === kind) && f.workerName.toLowerCase().includes(query.trim().toLowerCase()));
@@ -71,7 +74,8 @@ export function FormsPage() {
 export function FilledFormPage() {
   const { t } = useTranslation("hrm");
   const { t: tc } = useTranslation("common");
-  const { date } = useFormat();
+  const { date, canSee } = useFormat();
+  const everyone = canSee("hrm.forms.everyone");
   const navigate = useNavigate();
   const { formId } = useParams();
   const [params] = useSearchParams();
@@ -81,9 +85,9 @@ export function FilledFormPage() {
   const kindParam = params.get("kind");
   const kind: FormKind | null = existing ? existing.kind : isKind(kindParam) ? kindParam : null;
   const { tried, attempt } = useTried();
-  const [workerId, setWorkerId] = useState(existing?.workerId ?? params.get("worker") ?? "");
+  const [workerId, setWorkerId] = useState(existing?.workerId ?? (everyone ? (params.get("worker") ?? "") : ME));
   const [values, setValues] = useState<Record<string, string>>(existing?.values ?? {});
-  if (!kind || (formId && !existing)) return <NotFoundPage />;
+  if (!kind || (formId && !existing) || (existing && !everyone && existing.workerId !== ME)) return <NotFoundPage />;
   const fields = TEMPLATES[kind];
   const person = workers.find((w) => w.id === workerId);
   const missing = fields.filter((f) => f.required && (values[f.key] ?? "").trim() === "").map((f) => f.key);
@@ -193,7 +197,7 @@ export function FilledFormPage() {
         void navigate("/hrm/forms");
       }}
     >
-      <SelectField label={t("forms.person")} required value={workerId} onChange={setWorkerId} options={workers.filter((w) => w.active).map((w) => ({ id: w.id, label: w.name }))} placeholder={t("forms.choosePerson")} error={tried && !person && tc("form.required")} />
+      <SelectField label={t("forms.person")} required value={workerId} onChange={setWorkerId} options={workers.filter((w) => w.active && (everyone || w.id === ME)).map((w) => ({ id: w.id, label: w.name }))} placeholder={t("forms.choosePerson")} error={tried && !person && tc("form.required")} />
       {fields.map((f) => {
         const error = tried && missing.includes(f.key) && tc("form.required");
         const set = (v: string) => setValues({ ...values, [f.key]: v });

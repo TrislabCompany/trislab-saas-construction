@@ -20,6 +20,15 @@
   --color-mark-soft: var(--mark-soft);
 }
 
+/* The shell is exactly the window and scrolls inside: nothing may scroll the window or the shell itself (a focused field
+   or an anchor can scroll an `overflow: hidden` box, which cut the top of the page off and left white at the bottom). */
+html,
+body,
+#root {
+  height: 100%;
+  overflow: clip;
+}
+
 /* A dialog on a phone is a sheet on the bottom edge (components/ui/dialog.tsx), so it slides up instead of growing from the middle. */
 @media (max-width: 639px) {
   [data-slot="dialog-content"][data-state="open"] {

@@ -13,7 +13,7 @@ import { record, useAudit, type AuditEntry } from "@/prototype/audit";
 // The owner reads it to see what happened; for the data protection rules (GDPR) the lines that touch personal data are
 // marked and can be shown alone, and the whole log (or what the filters show) is exported as a file.
 
-const FILTERS = ["all", "signIns", "people", "data", "personal"] as const;
+const FILTERS = ["all", "signIns", "people", "data", "personal", "denied"] as const;
 type FilterId = (typeof FILTERS)[number];
 const PERIODS = [
   { id: "day", hours: 24 },
@@ -21,10 +21,9 @@ const PERIODS = [
   { id: "month", hours: 24 * 30 },
   { id: "all", hours: Infinity },
 ] as const;
-const PAGE = 40;
 
 const inFilter = (e: AuditEntry, f: FilterId) =>
-  f === "all" ? true : f === "signIns" ? e.action === "signIn" || e.action === "signOut" : f === "people" ? e.module === "business" : f === "data" ? e.module !== undefined && e.module !== "business" : e.personal;
+  f === "all" ? true : f === "signIns" ? e.action === "signIn" || e.action === "signOut" : f === "people" ? e.module === "business" : f === "data" ? e.module !== undefined && e.module !== "business" : f === "denied" ? e.action === "accessDenied" : e.personal;
 
 export function AuditPage() {
   const { t, i18n } = useTranslation("access");
@@ -34,7 +33,6 @@ export function AuditPage() {
   const [filter, setFilter] = useState<FilterId>("all");
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["id"]>("month");
   const [person, setPerson] = useState("");
-  const [shown, setShown] = useState(PAGE);
   // "Last 24 hours" counts from when the page was opened, so a list does not shift under the reader.
   const [opened] = useState(() => Date.now());
 
@@ -87,12 +85,12 @@ export function AuditPage() {
       </EntityPageHeader>
 
       <ListToolbar
-        search={{ value: query, onChange: (v) => { setQuery(v); setShown(PAGE); }, label: t("audit.search"), placeholder: t("audit.searchPlaceholder") }}
-        filter={{ value: filter, onChange: (v) => { setFilter(v as FilterId); setShown(PAGE); }, label: t("audit.filter"), options: FILTERS.map((f) => ({ id: f, label: t(`audit.filters.${f}`) })) }}
+        search={{ value: query, onChange: (v) => { setQuery(v); }, label: t("audit.search"), placeholder: t("audit.searchPlaceholder") }}
+        filter={{ value: filter, onChange: (v) => { setFilter(v as FilterId); }, label: t("audit.filter"), options: FILTERS.map((f) => ({ id: f, label: t(`audit.filters.${f}`) })) }}
       >
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>{t("audit.person")}</span>
-          <NativeSelect value={person} onChange={(e) => { setPerson(e.target.value); setShown(PAGE); }} className="min-w-44">
+          <NativeSelect value={person} onChange={(e) => { setPerson(e.target.value); }} className="min-w-44">
             <option value="">{t("audit.everyone")}</option>
             {people.map(([id, name]) => (
               <option key={id} value={id}>
@@ -103,7 +101,7 @@ export function AuditPage() {
         </label>
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>{t("audit.period")}</span>
-          <NativeSelect value={period} onChange={(e) => { setPeriod(e.target.value as typeof period); setShown(PAGE); }} className="min-w-36">
+          <NativeSelect value={period} onChange={(e) => { setPeriod(e.target.value as typeof period); }} className="min-w-36">
             {PERIODS.map((p) => (
               <option key={p.id} value={p.id}>
                 {t(`audit.periods.${p.id}`)}
@@ -122,7 +120,7 @@ export function AuditPage() {
       ) : (
         <>
           <DataList>
-            {rows.slice(0, shown).map((e) => (
+            {rows.map((e) => (
               <DataRow
                 key={e.id}
                 title={actionOf(e)}
@@ -132,11 +130,6 @@ export function AuditPage() {
               />
             ))}
           </DataList>
-          {shown < rows.length && (
-            <Button variant="outline" className="min-h-[var(--control-h)]" onClick={() => setShown(shown + PAGE)}>
-              {t("audit.more", { count: Math.min(PAGE, rows.length - shown) })}
-            </Button>
-          )}
         </>
       )}
     </div>

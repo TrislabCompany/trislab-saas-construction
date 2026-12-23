@@ -23,10 +23,11 @@ export function TasksPage() {
   const { tasks } = useTasks();
   const { workers } = useHrm();
   const { sites } = useConstruction();
+  const [initial] = useSearchParams();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | TaskStatus>("all");
   const [who, setWho] = useState("all");
-  const [site, setSite] = useState("all");
+  const [site, setSite] = useState(initial.get("site") ?? "all");
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();

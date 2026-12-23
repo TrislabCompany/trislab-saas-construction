@@ -2,7 +2,7 @@
 // administrator invites a person, gives them a role or a group, and that person signs in with exactly those permissions.
 // Users, roles and groups are the shapes of the Identity module (module-identity's pages read them through mock-api.ts).
 // Example data: invented names, the one demo password is public by design.
-import { ALL_PERMISSIONS, LEAVES, QUOTE_PRICE_READ, permissionName, withDerived } from "@/lib/permissions";
+import { ALL_PERMISSIONS, LEAVES, QUOTE_PRICE_READ, amountPermission, permissionName, withDerived, type ComponentScope } from "@/lib/permissions";
 import { WORKER_KEY } from "@/mocks/util";
 import { record, setAuditActor } from "@/prototype/audit";
 
@@ -44,7 +44,7 @@ export type Group = {
 
 type State = { accounts: Account[]; roles: Role[]; groups: Group[]; currentId: string };
 
-const KEY = "tl.prototype.access.v2";
+const KEY = "tl.prototype.access.v3";
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 const account = (id: string, firstName: string, lastName: string, workerId: string | null, phone: string, job: string, roleIds: string[] = []): Account => {
@@ -80,6 +80,9 @@ const read = (module: string, ...which: string[]) =>
 const write = (module: string, ...which: string[]) =>
   features(module, which).flatMap((f) => LEAVES.filter((l) => l.module === module && l.feature === f && l.component === undefined).map((l) => l.name));
 
+/** The parts of pages that show money, given by name: read of the component. */
+const amounts = (...scopes: ComponentScope[]) => scopes.map(amountPermission);
+
 const seedRoles = (): Role[] => [
   {
     id: R_OWNER,
@@ -91,9 +94,11 @@ const seedRoles = (): Role[] => [
   {
     id: R_LEAD,
     name: "Vodja gradbišč",
-    description: "Gradbišča, terminski plan in sredstva; ponudbe brez cen; kadri in stranke le za branje.",
+    description: "Gradbišča z denarjem gradnje (prihodki, odhodki, dobavnice, obračun), terminski plan in sredstva; ponudbe brez cen; kadri in stranke le za branje, brez financ.",
     permissions: [
       ...write("construction", "*"),
+      // Money of the building is the site lead's: a site's income and expenses, delivery notes and measured quantities.
+      ...amounts("construction.sites.finance", "construction.deliveries.amounts", "construction.measurements.amounts"),
       ...write("schedule", "*"),
       ...write("assets", "*"),
       ...write("quotes", "projects"),
@@ -102,19 +107,22 @@ const seedRoles = (): Role[] => [
       ...read("hrm", "employees", "subcontractors", "students", "timesheets", "leave"),
       ...write("hrm", "hours", "forms", "chat"),
       ...read("hrm", "announcements"),
+      // The site lead plans the crew, so sees everyone's hours, leave and forms; the papers about a person (visa, medical) stay with the office.
+      ...amounts("hrm.hours.everyone", "hrm.leave.everyone", "hrm.forms.everyone"),
     ].filter((p) => p !== QUOTE_PRICE_READ && p !== permissionName("quotes", "projects", "write", "price")),
     isSystem: false,
   },
   {
     id: R_OFFICE,
     name: "Pisarna in računovodstvo",
-    description: "Stranke, finance in plače (z nastavitvami); gradbišča in kadri le za branje.",
+    description: "Stranke, finance in plače (z nastavitvami) z vsemi zneski; gradbišča in kadri le za branje, brez denarja gradnje.",
     permissions: [
       ...write("crm", "*"),
       ...write("finance", "*"),
+      ...amounts("crm.customers.finance", "crm.contracts.amounts", "finance.invoices.amounts", "finance.cashflow.amounts", "finance.balance-sheet.amounts", "hrm.employees.rate", "hrm.hours.everyone", "hrm.leave.everyone", "hrm.employees.documents", "hrm.subcontractors.documents", "hrm.students.documents"),
       ...read("hrm", "employees", "timesheets", "leave", "payroll", "announcements"),
       ...write("hrm", "hours", "chat"),
-      ...read("construction", "sites", "diary", "deliveries", "measurements"),
+      ...read("construction", "sites", "diary", "deliveries", "measurements", "orders", "engineers"),
     ],
     isSystem: false,
   },
@@ -123,8 +131,9 @@ const seedRoles = (): Role[] => [
     name: "Delavec",
     description: "Gradbišče, terminski plan in sredstva za branje; svoje ure, dopust, obrazci in klepet. Brez financ, strank in ponudb.",
     permissions: [
-      ...write("construction", "diary", "defects", "tasks"),
-      ...read("construction", "sites", "deliveries", "measurements"),
+      ...write("construction", "diary", "defects", "tasks", "trips"),
+      ...read("construction", "sites", "deliveries", "measurements", "orders", "engineers"),
+      ...read("crm", "merchants"),
       ...read("schedule", "planner", "calendar"),
       ...read("assets", "fleet", "tools"),
       ...write("hrm", "hours", "leave", "forms", "chat"),

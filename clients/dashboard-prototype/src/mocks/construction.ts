@@ -147,6 +147,18 @@ export type Intro = {
   workLead: string;
   siteManager: string;
   partLeads: string;
+  /** The building permit the building is built by: number, date and the authority that gave it. */
+  permitNumber: string;
+  permitDate: string;
+  permitAuthority: string;
+  /** The contract of the works (number and date), when the works are not for the contractor's own use. */
+  contractRef: string;
+  /** The supervisor (nadzornik), the coordinator for safety and health on the site and the number of the safety plan. */
+  supervisor: string;
+  safetyCoordinator: string;
+  safetyPlanNo: string;
+  /** Who writes and keeps the diary and the book of measures. */
+  diaryKeeper: string;
   /** 4. The design for the building permit: the designer, the number, the place and date, the lead designer. */
   design: string;
 };
@@ -159,6 +171,14 @@ const intros: Record<string, Intro> = {
     workLead: `${luka.name}, gradbeni tehnik`,
     siteManager: luka.name,
     partLeads: `Fasaderska dela: ${dejan.name}\nOder: ${dejan.name}`,
+    permitNumber: "351-112/2026-8",
+    permitDate: "2026-03-12",
+    permitAuthority: "Upravna enota Ajdovščina",
+    contractRef: "Pogodba o izvedbi fasade, 2026-04-02",
+    supervisor: "Katja Zorn, G-2874, nadzorni inženir, Nadzor Zorn s.p., Idrija",
+    safetyCoordinator: "Jure Šinkovec, T-0668, Varno delo d.o.o., Nova Gorica",
+    safetyPlanNo: "VZD-2026-031",
+    diaryKeeper: luka.name,
     design: "Zala Kocjan, univ. dipl. inž. arh., projekt 24-117, Vipava, 2026, vodja projekta Zala Kocjan",
   },
 };
@@ -167,7 +187,7 @@ const store = createStore({ sites, diary, deliveries, defects, income, measures,
 export const useConstruction = store.use;
 type State = ReturnType<typeof store.get>;
 
-export const emptyIntro: Intro = { purpose: "", place: "", buildKind: "", contractor: "", workLead: "", siteManager: "", partLeads: "", design: "" };
+export const emptyIntro: Intro = { purpose: "", place: "", buildKind: "", contractor: "", workLead: "", siteManager: "", partLeads: "", permitNumber: "", permitDate: "", permitAuthority: "", contractRef: "", supervisor: "", safetyCoordinator: "", safetyPlanNo: "", diaryKeeper: "", design: "" };
 export const introOf = (state: State, siteId: string | undefined): Intro => (siteId ? state.intros[siteId] : undefined) ?? emptyIntro;
 export function saveIntro(siteId: string, intro: Intro) {
   const state = store.get();

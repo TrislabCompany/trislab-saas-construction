@@ -11,6 +11,8 @@ import { ExpiryLine } from "@/components/expiry-line";
 import { stateOf } from "@/lib/expiry";
 import { GROUP_OF, moveAsset, useAssets, type Asset, type AssetGroup } from "@/mocks/assets";
 import { listSiteRefs, useConstruction } from "@/mocks/construction";
+import { Pager } from "@/components/pager";
+import { usePaged } from "@/lib/use-paged";
 
 // The assets of the firm in two lists, the fleet (vehicles and machines) and the tools: who holds each, the site it is on,
 // and every date that expires (registration, vignette, inspection, calibration), each with its own reminders. A date within
@@ -27,6 +29,7 @@ export function AssetsPage({ group }: { group: AssetGroup }) {
     const needle = query.trim().toLowerCase();
     return inGroup.filter((a) => needle === "" || `${a.name} ${a.identifier} ${a.holder?.name ?? ""} ${a.site?.name ?? ""}`.toLowerCase().includes(needle));
   }, [inGroup, query]);
+  const paged = usePaged(visible, query);
 
   const add = (
     <Button asChild className="min-h-[var(--control-h)] w-full sm:w-auto">
@@ -58,7 +61,7 @@ export function AssetsPage({ group }: { group: AssetGroup }) {
           </h2>
           <p className="text-sm text-muted-foreground">{t("track.hint")}</p>
           <ul className="zebra divide-y divide-border">
-            {visible.map((a) => (
+            {paged.rows.map((a) => (
               <li key={a.id} className="grid items-center gap-2 py-2 sm:grid-cols-[1fr_minmax(0,18rem)]">
                 <span className="min-w-0">
                   <span className="block truncate text-base font-medium">{a.name}</span>
@@ -75,6 +78,7 @@ export function AssetsPage({ group }: { group: AssetGroup }) {
               </li>
             ))}
           </ul>
+          <Pager {...paged.pager} />
         </section>
       )}
 

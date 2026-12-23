@@ -44,6 +44,7 @@ const SEED: Seed[] = [
   [5, "u-maja", "viewed", "hrm", "timesheets", undefined, true],
   [6, "u-maja", "hoursApproved", "hrm", "timesheets", "Dejan Jovanović, teden 51", true],
   [7, "u-dejan", "diaryEntry", "construction", "diary", "Gradbišče Stanovanjska hiša Bled"],
+  [4, "u-bojan", "accessDenied", "finance", "cashflow", "/finance/cashflow?site=mlinska-fasada"],
   [9, "u-maja", "signIn", undefined, undefined, undefined],
   [20, "u-luka", "quoteSent", "quotes", "projects", "Ponudba za preureditev kopalnice"],
   [21, "u-luka", "viewedPrices", "quotes", "projects", "Ponudba za preureditev kopalnice"],
