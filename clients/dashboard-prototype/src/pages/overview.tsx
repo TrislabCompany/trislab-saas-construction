@@ -16,11 +16,10 @@ import {
   PlaneTakeoff,
   Plus,
   Receipt,
-  SlidersHorizontal,
   Truck,
   type LucideIcon,
 } from "lucide-react";
-import { Button, cn } from "@trislabcompany/framework-ui";
+import { cn } from "@trislabcompany/framework-ui";
 import { EntityPageHeader } from "@/components/list";
 import { Panel, ShareBar } from "@/components/charts";
 import { useCanOpen } from "@/hooks/use-can-open";
@@ -33,7 +32,6 @@ import { useConstruction } from "@/mocks/construction";
 import { isOverdue, movements, receivables, useFinance } from "@/mocks/finance";
 import { useHrm } from "@/mocks/hrm";
 import { onLeave, useLeave } from "@/mocks/leave";
-import { isOn, useSettings } from "@/mocks/settings";
 import { useSchedule, spanOf } from "@/mocks/schedule";
 import { linesToCheck, useDb } from "@/mocks/store";
 import { isLate, useTasks } from "@/mocks/tasks";
@@ -113,7 +111,6 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - D
 export function OverviewPage() {
   const { t, i18n } = useTranslation("overview");
   const { t: ts } = useTranslation("schedule");
-  const { t: tp } = useTranslation("setup");
   const { moneyOf, number, date, canSee } = useFormat();
   const money = moneyOf("finance.invoices.amounts");
   const cashMoney = moneyOf("finance.cashflow.amounts");
@@ -127,8 +124,6 @@ export function OverviewPage() {
   const { tasks } = useTasks();
   const leave = useLeave();
   const calendar = useCalendar();
-  const setup = useSettings();
-  const show = (block: string) => isOn(setup, "overview", block);
 
   const now = today();
   const week = weekStart(now);
@@ -178,23 +173,14 @@ export function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <EntityPageHeader icon={LayoutDashboard} title={t("title")} description={t("description", { date: longDate })}>
-        <Button asChild variant="outline" className="min-h-[var(--control-h)]">
-          <Link to="/overview/settings">
-            <SlidersHorizontal aria-hidden="true" />
-            {tp("customize")}
-          </Link>
-        </Button>
-      </EntityPageHeader>
+      <EntityPageHeader icon={LayoutDashboard} title={t("title")} description={t("description", { date: longDate })} />
 
-      {show("quick") && (
-        <nav aria-label={t("quick.title")} className="flex flex-wrap gap-2">
-          <Quick to="/quotes/projects/new" icon={FilePlus2} label={t("quick.quote")} />
-          <Quick to="/construction/sites/new" icon={HardHat} label={t("quick.site")} />
-          <Quick to="/hrm/hours" icon={Clock} label={t("quick.hours")} />
-          <Quick to="/construction/tasks/new" icon={Plus} label={t("quick.task")} />
-        </nav>
-      )}
+      <nav aria-label={t("quick.title")} className="flex flex-wrap gap-2">
+        <Quick to="/quotes/projects/new" icon={FilePlus2} label={t("quick.quote")} />
+        <Quick to="/construction/sites/new" icon={HardHat} label={t("quick.site")} />
+        <Quick to="/hrm/hours" icon={Clock} label={t("quick.hours")} />
+        <Quick to="/construction/tasks/new" icon={Plus} label={t("quick.task")} />
+      </nav>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {canSee("finance.invoices.amounts") && <Kpi to="/finance/invoices" icon={Receipt} tone={overdue.length > 0 ? "bad" : "brand"} value={money(receivables(finance))} label={t("tile.owed")} hint={overdue.length > 0 ? t("tile.overdue", { count: overdue.length }) : t("tile.onTime")} />}
@@ -220,7 +206,6 @@ export function OverviewPage() {
             )}
           </Panel>
 
-          {show("tasks") && (
           <Panel
             id="tasks"
             title={t("tasks.title")}
@@ -251,11 +236,10 @@ export function OverviewPage() {
             )}
             {lateTasks.length > 0 && <p className="text-sm font-medium text-destructive">{t("tasks.lateCount", { count: lateTasks.length })}</p>}
           </Panel>
-          )}
         </div>
 
         <div className="space-y-6">
-          {show("money") && can("/finance/cashflow") && canSee("finance.cashflow.amounts") && (
+          {can("/finance/cashflow") && canSee("finance.cashflow.amounts") && (
           <Panel id="money" title={t("money.title")}>
             <div>
               <p className="font-display text-3xl font-semibold tabular-nums">{cashMoney(month_in - month_out)}</p>
@@ -269,7 +253,6 @@ export function OverviewPage() {
           </Panel>
           )}
 
-          {show("team") && (
           <Panel id="team" title={t("team.title")}>
             {dayOff && (
               <p className="flex items-start gap-2 rounded-lg bg-secondary p-3 text-base font-medium">
@@ -294,11 +277,9 @@ export function OverviewPage() {
               </p>
             )}
           </Panel>
-          )}
         </div>
       </div>
 
-      {show("sites") && (
       <Panel id="sites" title={t("sites.title")} action={<Link to="/schedule/planner" className="text-base font-medium text-primary-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t("sites.planner")}</Link>}>
         {running.length === 0 ? (
           <p className="text-base text-muted-foreground">{t("sites.none")}</p>
@@ -330,7 +311,6 @@ export function OverviewPage() {
           </ul>
         )}
       </Panel>
-      )}
     </div>
   );
 }

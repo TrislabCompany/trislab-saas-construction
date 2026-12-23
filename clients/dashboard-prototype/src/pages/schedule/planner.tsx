@@ -168,7 +168,6 @@ export function PlannerPage() {
   const calendar = useCalendar();
   const leave = useLeave();
   const setup = useSettings();
-  const calendarOn = isOn(setup, "schedule", "calendar");
   const [view, setView] = useState<View>(() => String(settingNow("schedule", "view")) as View);
   const [group, setGroup] = useState<Group>("site");
   const [anchor, setAnchor] = useState(today());
@@ -205,8 +204,8 @@ export function PlannerPage() {
     const out: Shade[] = [];
     for (let i = 0; i < days; i++) {
       const d = addDays(start, i);
-      const holiday = calendarOn ? holidayOn(d) : undefined;
-      const closed = calendarOn ? closureOn(calendar, d) : undefined;
+      const holiday = holidayOn(d);
+      const closed = closureOn(calendar, d);
       const weekday = at(d).getDay();
       const kind: Shade["kind"] | null = holiday ? "holiday" : closed ? "closed" : (weekday === 0 || weekday === 6) && view !== "year" ? "weekend" : null;
       if (!kind) continue;
@@ -216,7 +215,7 @@ export function PlannerPage() {
       else out.push({ i, len: 1, kind, label });
     }
     return out;
-  }, [days, start, calendar, calendarOn, view, t]);
+  }, [days, start, calendar, view, t]);
   const daysOff = shades.filter((s) => s.kind !== "weekend").reduce((n, s) => n + s.len, 0);
   const todayLeft = (daysBetween(start, today()) / days) * 100;
   const showToday = todayLeft >= 0 && todayLeft <= 100;

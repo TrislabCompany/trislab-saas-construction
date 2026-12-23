@@ -46,7 +46,6 @@ const SCREENS: { name: string; path: string; heading: Heading }[] = [
   { name: "income and expenses", path: "/finance/cashflow", heading: { "en-US": "Income and expenses", "sl-SI": "Prihodki in odhodki" } },
   { name: "hours of the firm", path: "/hrm/timesheets", heading: { "en-US": "Hours of the firm", "sl-SI": "Ure podjetja" } },
   { name: "crm overview", path: "/crm/overview", heading: { "en-US": "Customers: overview", "sl-SI": "Stranke: pregled" } },
-  { name: "setup of the overview", path: "/overview/settings", heading: { "en-US": "Overview: setup", "sl-SI": "Pregled: nastavitve" } },
   { name: "setup of customers", path: "/crm/settings", heading: { "en-US": "Customers: setup", "sl-SI": "Stranke: nastavitve" } },
   { name: "setup of quotes", path: "/quotes/settings", heading: { "en-US": "Quotes: setup", "sl-SI": "Ponudbe: nastavitve" } },
   { name: "setup of construction", path: "/construction/settings", heading: { "en-US": "Construction: setup", "sl-SI": "Gradnja: nastavitve" } },

@@ -44,7 +44,6 @@ import {
 } from "lucide-react";
 import type { ParseKeys } from "i18next";
 import { isGranted, type RouteGate } from "@/auth/route-gate";
-import { featureOffNow } from "@/mocks/settings";
 import { permissionName, permissionOf } from "@/lib/permissions";
 
 // The menu of Construction, in the shape of the dashboard's own nav-data.ts (the sidebar, the phone menu, the command
@@ -206,8 +205,7 @@ export const sections: NavSection[] = [
 export const allItems: NavSpec[] = [...topNavTop, ...sections.flatMap((s) => s.items), ...topNavBottom];
 
 function isNavItemVisible(item: NavSpec, permissions: readonly string[]): boolean {
-  // A page its module's setup has turned off leaves the menu (the sidebar re-reads this on every navigation).
-  return isGranted(item, permissions) && featureOffNow(item.to) === null;
+  return isGranted(item, permissions);
 }
 
 /** The Branding tab of Settings: the permission the tenant /theme endpoints enforce. */

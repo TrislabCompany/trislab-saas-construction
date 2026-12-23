@@ -616,26 +616,6 @@ test("leave: a request counts working days only and the owner approves it", asyn
   await toast(page, "is approved");
 });
 
-test("setup: a page its module turned off leaves the menu, says so at its address, and comes back when turned on", async ({ page }) => {
-  await page.goto("/overview");
-  const nav = page.getByRole("navigation");
-  await goTo(page, "Customers", "Setup");
-  await page.getByRole("switch", { name: "Contracts" }).click();
-  await expect(nav.getByRole("link", { name: "Contracts", exact: true })).toHaveCount(0);
-
-  // The address is still there, and it says why the page is not: a client-side move, because a reload would reset the mock.
-  await page.evaluate(() => {
-    window.history.pushState({}, "", "/crm/contracts");
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  });
-  await expect(page.getByRole("heading", { name: "Contracts is turned off" })).toBeVisible();
-  await page.getByRole("link", { name: "Open the setup" }).click();
-  await expect(page.getByText("1 setting differs from the default")).toBeVisible();
-  await page.getByRole("button", { name: "Back to the defaults" }).click();
-  await expect(nav.getByRole("link", { name: "Contracts", exact: true })).toBeVisible();
-  await expect(page.getByText("Every setting is at its default.")).toBeVisible();
-});
-
 test("setup: leave counts as approved at once when the setup of HRM says it needs no approval", async ({ page }) => {
   await page.goto("/overview");
   await goTo(page, "HRM", "Setup");
@@ -649,17 +629,6 @@ test("setup: leave counts as approved at once when the setup of HRM says it need
   await toast(page, "The request is sent.");
   await expect(page.getByRole("button", { name: "Approve the leave of Luka Kranjc" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Approve the leave of Dejan Jovanović" })).toBeVisible();
-});
-
-test("setup: the overview shows only the blocks the owner chose", async ({ page }) => {
-  await page.goto("/overview");
-  await expect(page.getByRole("heading", { name: "This month" })).toBeVisible();
-  await page.getByRole("link", { name: "Choose what to show" }).click();
-  await page.getByRole("switch", { name: "Money this month" }).click();
-  await goTo(page, "Customers", "Customer list");
-  await page.getByRole("link", { name: "Overview", exact: true }).first().click();
-  await expect(page.getByRole("heading", { name: "Needs a look" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "This month" })).toHaveCount(0);
 });
 
 test("calendar: a closed period is added and removed", async ({ page }) => {
