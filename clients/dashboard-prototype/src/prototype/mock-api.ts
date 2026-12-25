@@ -2,6 +2,7 @@
 // they do against the real host; this answers those calls from memory, so every one of their buttons works and the
 // code that moves into the real dashboard is the same code. Nothing here is a contract: where the real API answers
 // differently, the real API wins and this follows (docs/prototypes.md).
+import { fileRoutes, installMockApi as installBrowserApi, installMockUploads, type MockFiles } from "@trislabcompany/framework-ui-prototype";
 import { prototypeUser, seedNotifications, type MockNotification } from "@/prototype/mock-data";
 import { checkCredentials, currentAccount, effectiveRoles, effectivePermissions, signInAs, signedOut, updateAccount, type Account } from "@/prototype/access";
 import { identityRoutes } from "@/prototype/mock-identity";
@@ -24,12 +25,11 @@ const profileOf = (a: Account) => ({
   locale: a.locale,
 });
 
-const UPLOAD_PATH = "/storage/mock-upload/";
 // v2: a theme kept by the first prototype has the old colours.
 const STATE_KEY = "tl.prototype.kept.v2";
 
-type StoredFile = { id: string; name: string; contentType: string; sizeBytes: number; ownerType: string; dataUrl: string | null };
-const files = new Map<string, StoredFile>();
+/** The uploaded files, shared by the three upload routes and the upload itself. */
+const files: MockFiles = new Map();
 
 // The palettes are data the theme endpoint returns, not styling: the values are those of src/styles/theme.css, so the
 // Branding tab starts from the colours Construction really has.
@@ -81,24 +81,6 @@ function remember() {
   } catch {
     // A full or blocked storage: the choice then lasts until the page is closed.
   }
-}
-
-function fileDto(id: string | undefined) {
-  const file = id ? files.get(id) : undefined;
-  return {
-    id: file?.id ?? id ?? "",
-    ownerType: file?.ownerType ?? "",
-    ownerId: null,
-    originalFileName: file?.name ?? "",
-    contentType: file?.contentType ?? "",
-    sizeBytes: file?.sizeBytes ?? 0,
-    visibility: "Public",
-    status: "Available",
-    scanStatus: 0,
-    createdAtUtc: new Date().toISOString(),
-    publicUrl: file?.dataUrl ?? null,
-    createdByUserId: prototypeUser.profile.id,
-  };
 }
 
 let signedIn = sessionStorage.getItem(SIGNED_IN_KEY) !== "false";
@@ -204,19 +186,8 @@ const routes: Route[] = [
       return noContent();
     },
   },
-  // Files: the three steps of an upload (a presigned address, the bytes, finalize), as the Files module does them.
-  {
-    method: "POST",
-    pattern: /^\/api\/v1\/files\/upload-url$/,
-    handle: ({ body }) => {
-      const input = body as { fileName: string; contentType: string; sizeBytes: number; ownerType: string };
-      const id = crypto.randomUUID();
-      files.set(id, { id, name: input.fileName, contentType: input.contentType, sizeBytes: input.sizeBytes, ownerType: input.ownerType, dataUrl: null });
-      return json({ fileAssetId: id, uploadUrl: `${UPLOAD_PATH}${id}`, requiredHeaders: {}, expiresAt: ago(-1) });
-    },
-  },
-  { method: "POST", pattern: /^\/api\/v1\/files\/[^/]+\/finalize$/, handle: ({ url }) => json(fileDto(url.pathname.split("/").at(-2))) },
-  { method: "GET", pattern: /^\/api\/v1\/files\/[^/]+$/, handle: ({ url }) => json(fileDto(url.pathname.split("/").at(-1))) },
+  // Files: the three steps of an upload, as the Files module does them.
+  ...fileRoutes(files),
   // The tenant's own branding: the name and logo at the top of the sidebar, and the colours.
   { method: "GET", pattern: /^\/api\/v1\/tenants\/theme$/, handle: () => json(theme) },
   {
@@ -389,73 +360,8 @@ function ago(days: number, hours = 0): string {
   return new Date(Date.now() - days * 86_400_000 - hours * 3_600_000).toISOString();
 }
 
-/** The live and long-lived transports have no server here; the shell shows its offline state, as in its own tests. */
-const refused = /^\/api\/v1\/(sse|realtime)\/|\/negotiate/;
-
-/**
- * The bytes of an upload go to a presigned address with an XMLHttpRequest (for the progress bar). Here that address is
- * ours: the file is read and kept as a data address, which the finished upload then hands back as its public URL.
- */
-function installMockUploads(): void {
-  const RealXhr = window.XMLHttpRequest;
-  class MockUploadXhr extends RealXhr {
-    #target: string | null = null;
-    override open(method: string, url: string | URL, ...rest: [boolean?, string?, string?]) {
-      const address = String(url);
-      this.#target = address.startsWith(UPLOAD_PATH) ? address : null;
-      if (this.#target === null) super.open(method, url, ...(rest as [boolean, string?, string?]));
-    }
-    override setRequestHeader(name: string, value: string) {
-      if (this.#target === null) super.setRequestHeader(name, value);
-    }
-    override send(body?: Document | XMLHttpRequestBodyInit | null) {
-      if (this.#target === null) {
-        super.send(body);
-        return;
-      }
-      const id = this.#target.slice(UPLOAD_PATH.length);
-      const blob = body as Blob;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const file = files.get(id);
-        if (file) file.dataUrl = String(reader.result);
-        Object.defineProperty(this, "status", { value: 200, configurable: true });
-        this.upload.dispatchEvent(new ProgressEvent("progress", { lengthComputable: true, loaded: blob.size, total: blob.size }));
-        this.dispatchEvent(new ProgressEvent("load"));
-      };
-      reader.onerror = () => this.dispatchEvent(new ProgressEvent("error"));
-      reader.readAsDataURL(blob);
-    }
-    override abort() {
-      if (this.#target === null) super.abort();
-    }
-  }
-  window.XMLHttpRequest = MockUploadXhr;
-}
-
+/** Puts the mock in front of the page's `fetch` and file uploads. The live transports are refused, as with no server. */
 export function installMockApi(): void {
-  installMockUploads();
-  const realFetch = window.fetch.bind(window);
-  window.fetch = async (input, init) => {
-    const request = new Request(input, init);
-    const url = new URL(request.url, window.location.origin);
-    const handled = url.origin === window.location.origin && (url.pathname.startsWith("/api/") || url.pathname.startsWith("/bff/"));
-    if (!handled) return realFetch(input, init);
-    if (refused.test(url.pathname)) throw new TypeError("No live connection in the prototype");
-    const route = routes.find((r) => r.method === request.method && r.pattern.test(url.pathname));
-    if (!route) return problem(404, `${request.method} ${url.pathname} is not part of the prototype.`);
-    let body: unknown;
-    if (request.headers.get("Content-Type")?.startsWith("multipart/")) {
-      body = await request.formData();
-    } else {
-      const text = await request.text();
-      try {
-        body = text ? JSON.parse(text) : undefined;
-      } catch {
-        body = text;
-      }
-    }
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    return route.handle({ url, body, headers: request.headers });
-  };
+  installMockUploads(files);
+  installBrowserApi({ routes });
 }

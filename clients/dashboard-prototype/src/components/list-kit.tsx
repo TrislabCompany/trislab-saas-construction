@@ -1,93 +1,19 @@
-import { Children, useId, type ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Search } from "lucide-react";
-import { Button, cn, Input } from "@trislabcompany/framework-ui";
+import { ChevronRight } from "lucide-react";
+import { cn } from "@trislabcompany/framework-ui";
 import { useCanOpen } from "@/hooks/use-can-open";
 import { Pager } from "@/components/pager";
-import { NativeSelect } from "@/components/controls";
 import { Sign, type SignKind } from "@/components/sign";
 import { usePaged } from "@/lib/use-paged";
 
 // The list of every Construction screen: projects, the price list, the diary, clients, employees and invoices are made
 // of these parts, so they look and behave alike. The sizes come from the tokens (styles/theme.css), so the person's
 // density and text size change every list with no code in a page. A page decides what a row says, never how it looks.
+// The search, the filter, the empty list and the row's buttons are framework-ui-prototype's; the list and its row stay
+// here, for Construction's zebra and safety signs.
 
-type Option = { id: string; label: string };
-
-/**
- * One choice of a few: the filter of a list, the span of a chart. On a phone more than three choices are a select, which
- * opens the phone's own large picker instead of a row that has to be pushed sideways.
- */
-export function ChoiceBar({ value, onChange, label, options }: { value: string; onChange: (value: string) => void; label: string; options: Option[] }) {
-  const id = useId();
-  const asSelect = options.length > 3;
-  return (
-    <>
-      {asSelect && (
-        <div className="sm:hidden">
-          <label htmlFor={id} className="sr-only">
-            {label}
-          </label>
-          <NativeSelect id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-            {options.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-      )}
-      <div role="group" aria-label={label} className={cn("flex-wrap gap-x-1 gap-y-1", asSelect ? "hidden sm:flex" : "flex")}>
-        {options.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            aria-pressed={value === option.id}
-            onClick={() => onChange(option.id)}
-            className={cn(
-              "min-h-[var(--control-h)] rounded-[var(--radius)] px-4 text-base font-semibold",
-              value === option.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-accent hover:text-foreground",
-            )}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-
-/** The search box and the filter above a list, with room for the page's own controls (sort, import, export). */
-export function ListToolbar({
-  search,
-  filter,
-  children,
-}: {
-  search: { value: string; onChange: (value: string) => void; label: string; placeholder: string };
-  filter?: { value: string; onChange: (value: string) => void; label: string; options: Option[] };
-  children?: ReactNode;
-}) {
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[min(15rem,100%)] max-w-xl flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
-            type="search"
-            enterKeyHint="search"
-            value={search.value}
-            onChange={(event) => search.onChange(event.target.value)}
-            aria-label={search.label}
-            placeholder={search.placeholder}
-            className="pl-11"
-          />
-        </div>
-        {children}
-      </div>
-      {filter && <ChoiceBar {...filter} />}
-    </div>
-  );
-}
+export { ChoiceBar, EmptyState, ListToolbar, RowAction } from "@trislabcompany/framework-ui-prototype";
 
 /**
  * The list itself: rows between hairlines, a page of them at a time (the person's rows per page, src/lib/page-size.ts)
@@ -168,25 +94,5 @@ export function DataRow({
         </div>
       )}
     </li>
-  );
-}
-
-/** The empty list and the list with nothing left after a search: what happened, and the one thing to do. */
-export function EmptyState({ title, hint, action }: { title: string; hint: string; action?: ReactNode }) {
-  return (
-    <div className="border-y border-border py-10">
-      <h2 className="font-display text-xl font-bold">{title}</h2>
-      <p className="mt-1 max-w-prose text-base text-muted-foreground">{hint}</p>
-      {action && <div className="mt-5">{action}</div>}
-    </div>
-  );
-}
-
-/** An icon button at the end of a row (edit, delete): the same size on every list. */
-export function RowAction({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <Button variant="ghost" size="icon" aria-label={label} title={label} onClick={onClick}>
-      {children}
-    </Button>
   );
 }

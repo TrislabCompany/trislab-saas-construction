@@ -9,6 +9,8 @@
 @import "@fontsource/barlow/400.css";
 @import "@fontsource/barlow/600.css";
 @import "@fontsource/barlow/700.css";
+/* Tailwind reads the form and list kits of framework-ui-prototype for their classes; theme.css wins over their sizes. */
+@import "@trislabcompany/framework-ui-prototype/styles.css";
 @import "./theme.css";
 @import "./components.css";
 
