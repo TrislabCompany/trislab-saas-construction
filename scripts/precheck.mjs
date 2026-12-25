@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // What ci / ci runs on a change without building or testing it, run locally
 // before a pull request: Markdown lint on the changed files, the local ports and the template manifest.
-// This repository's own checks: keep them equal to its CI.
+// This repository's own checks: keep them equal to its CI. One is run here only, not by CI: the prototype's index.
 //
 //   node scripts/precheck.mjs              # against origin/main
 //   node scripts/precheck.mjs --base <ref> # against another branch
@@ -72,6 +72,8 @@ export function checks(files) {
   }
   list.push({ name: 'local ports', command: ['node', 'scripts/ports.mjs'] });
   list.push({ name: 'template manifest', command: ['pwsh', '-NoProfile', '-File', 'scripts/check-template-manifest.ps1'] });
+  // Always, because a deleted file also makes the index stale and is not among the changed files.
+  list.push({ name: 'prototype index', command: ['node', 'scripts/check-prototype-index.mjs'] });
   return list;
 }
 

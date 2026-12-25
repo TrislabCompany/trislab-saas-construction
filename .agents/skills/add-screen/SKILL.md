@@ -8,6 +8,9 @@ metadata:
 
 # Add a screen
 
+**Read `clients/dashboard-prototype/INDEX.md` first** and open only the files it points to. Shared functionality must
+be part of the framework (`tl-framework`), not of this repository.
+
 A screen of the prototype is the screen of the real app, drawn first on mock data. When Trislab approves it (step
 1.1.6), its page, its parts and its texts move into `clients/dashboard` as they are; only the mock module behind it
 is replaced by the module's API. So write it as you would write the real one. Read `docs/prototypes.md` once, and
@@ -55,3 +58,4 @@ is replaced by the module's API. So write it as you would write the real one. Re
    module), and the screen to the axe list of `tests/screens.spec.ts` for en and sl; the phone project checks the
    layout. Run only what you changed, once.
 3. Update the module table in `docs/prototypes.md`.
+4. Add the new files to `INDEX.md`, then run `node scripts/check-prototype-index.mjs` from the repository root.

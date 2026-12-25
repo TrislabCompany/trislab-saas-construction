@@ -30,9 +30,10 @@ These steps work from a clone of this repository alone. This repository's own ru
 **Before you change a file** (every person and agent):
 
 1. Read this `AGENTS.md`.
-2. Read each file in `.claude/rules/` whose `paths:` front matter matches a file you will change, and each rule without `paths:`.
-3. When the task matches a skill in `.agents/skills/`, read its `SKILL.md` and follow it.
-4. A rule or skill that no longer matches the code is fixed in the same pull request.
+2. Open [`clients/dashboard-prototype/INDEX.md`](clients/dashboard-prototype/INDEX.md) and use it to find files before you search. This applies to every task and every skill. Shared functionality must be part of the framework (`tl-framework`), not of this repository (golden rules 1 and 13).
+3. Read each file in `.claude/rules/` whose `paths:` front matter matches a file you will change, and each rule without `paths:`.
+4. When the task matches a skill in `.agents/skills/`, read its `SKILL.md` and follow it.
+5. A rule or skill that no longer matches the code is fixed in the same pull request.
 
 **Before you open a pull request,** and before you push to one that is open, run this repository's precheck: `node scripts/precheck.mjs`. It runs what this repository's CI runs on your changes without building or testing them, Markdown lint included. Fix every failure, also an older one in a file you touched, because CI checks the whole file. Then run this repository's tests. Anything it reports as not run, run another way or name in the pull request. When CI gains or changes a check of this kind, change the precheck in the same pull request.
 
@@ -76,6 +77,7 @@ A **multi-tenant modular monolith** (Vertical Slice Architecture) backend with t
 | `src/Modules/{Name}` | The product's own modules (none yet), each a runtime project, its `.Contracts` and its tests, added with `node scripts/add-module.mjs <Name>`. |
 | `src/Tests/` | `Architecture.Tests` (NetArchTest) and `Integration.Tests` (Testcontainers, needs Docker). |
 | `clients/admin`, `clients/dashboard` | The two React apps, each with its Dockerfile, which builds the app and the web app with the repository root as context. |
+| `clients/dashboard-prototype` | The UI prototype of the tenant app on mock data: `clients/dashboard` with files laid over it. Start at its [`INDEX.md`](clients/dashboard-prototype/INDEX.md). |
 | `scripts/` | `add-module.mjs`, `affected-tests.mjs`, `smoke-test.sh`, `test-clients.sh`, `check-template-manifest.ps1`, `update-from-template.mjs` ([scripts/README.md](scripts/README.md)). |
 | `docs/` | Getting started, architecture, configuration, deployment, modules, packages, theme and local ports. |
 | `platform.yaml`, `.github/workflows/` | The images and app sizing for the platform; `ci.yml` (the check `ci / ci`), `deploy.yml`, `release.yml`, `audit.yml`, and `template-update.yml`, which opens the next template update every day. |

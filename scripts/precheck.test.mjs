@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checks } from './precheck.mjs';
 
-test('Markdown is linted only when it changed, the ports and the manifest always', () => {
+test('Markdown is linted only when it changed; the ports, the manifest and the index always', () => {
   assert.deepEqual(
     checks(['src/a.cs']).map((c) => c.name),
-    ['local ports', 'template manifest'],
+    ['local ports', 'template manifest', 'prototype index'],
   );
   assert.deepEqual(
     checks(['docs/a.md']).map((c) => c.name),
-    ['markdown lint', 'local ports', 'template manifest'],
+    ['markdown lint', 'local ports', 'template manifest', 'prototype index'],
   );
 });

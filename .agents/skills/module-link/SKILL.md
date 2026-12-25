@@ -8,6 +8,8 @@ metadata:
 
 # Link two modules
 
+**Read `clients/dashboard-prototype/INDEX.md` first** and open only the files it points to.
+
 Every module can become its own service one day. So a module owns its data, offers a small public surface (its
 `.Contracts`), and never reaches into another module's tables or files. When module B needs something of module A, B
 **keeps what it needs**, not all of A's data. Read `.claude/rules/architecture.md` and `eventing.md` (the Outbox) first.
