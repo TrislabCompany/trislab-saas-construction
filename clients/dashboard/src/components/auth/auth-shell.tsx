@@ -1,104 +1,55 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { PRODUCT_BRAND } from "@/components/layout/nav-data";
+import { NativeSelect } from "@/components/controls";
+import { changeLanguage, LANGUAGES } from "@/i18n";
 
-// ────────────────────────────────────────────────────────────────────────
-// AuthShell — calm centered-card chrome for unauthenticated pages
-// (forgot-password, reset-password, confirm-email). Mirrors login.tsx's
-// dentalOS vocabulary: atmospheric rose+saffron orbs, display-face "Trislab"
-// brand lockup, warm-paper card with backdrop blur. No parallax, no
-// brackets, no graph paper, no dialog-script eyebrow.
-// ────────────────────────────────────────────────────────────────────────
+// The frame of the sign-in, forgot-password, reset-password and confirm-email pages: the product's mark, one column and
+// the language, because a person who can't read the page can't look for the setting behind the sign-in.
 
-/**
- * Display headline — display-face, semibold, calm tracking. Mirrors the
- * "Welcome back" line in login.tsx. `lead`/`accent`/`trail` compose
- * but the accent is now a flat foreground-strong colour rather than a
- * gradient sweep (the gradient read too "demo-y" against the new palette).
- */
-export function AuthHeadline({
-  lead,
-  accent,
-  trail,
-}: {
-  lead?: string;
-  accent?: string;
-  trail?: string;
-}) {
+/** The page's headline: `lead`, `accent` and `trail` are one sentence in one colour. */
+export function AuthHeadline({ lead, accent, trail }: { lead?: string; accent?: string; trail?: string }) {
   return (
-    <h1 className="mb-1.5 font-display text-[22px] font-semibold tracking-tight text-[var(--color-foreground)]">
+    <h1 className="mb-2 font-display text-3xl font-bold">
       {lead && <>{lead} </>}
-      {accent && <span className="text-[var(--color-primary)]">{accent}</span>}
-      {trail && <>{trail}</>}
+      {accent}
+      {trail}
     </h1>
   );
 }
 
-export function AuthShell({
-  children,
-  footer,
-}: {
-  /** Card body */
-  children: ReactNode;
-  /** Optional row beneath the card — e.g. "Back to sign in" link */
-  footer?: ReactNode;
-}) {
-  const { t } = useTranslation("auth");
+export function AuthShell({ children, footer }: { children: ReactNode; /** A row under the form, such as "Back to sign in". */ footer?: ReactNode }) {
+  const { t, i18n } = useTranslation("auth");
+  const { t: tc } = useTranslation("common");
+  const onSelectLanguage = (tag: string) => {
+    changeLanguage(tag).catch((error: unknown) => {
+      console.warn(`[i18n] could not load the ${tag} catalog; staying on ${i18n.resolvedLanguage}.`, error);
+      toast.error(tc("language.loadFailed"), { description: tc("language.loadFailedDetail") });
+    });
+  };
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--color-background)] px-5 py-8 sm:py-12">
-      {/* Atmospheric background — three rose/saffron blur orbs at
-          descending opacities. No parallax, no animation — calm. */}
-      <div className="pointer-events-none absolute inset-0" aria-hidden>
-        <div
-          className="absolute -top-[25%] -left-[15%] h-[70vw] w-[70vw] rounded-full blur-[140px]"
-          style={{ backgroundColor: "color-mix(in oklab, var(--color-primary) 5%, transparent)" }}
-        />
-        <div
-          className="absolute -bottom-[20%] -right-[10%] h-[55vw] w-[55vw] rounded-full blur-[120px]"
-          style={{ backgroundColor: "color-mix(in oklab, var(--color-saffron) 7%, transparent)" }}
-        />
-        <div
-          className="absolute top-[10%] right-[5%] h-[30vw] w-[30vw] rounded-full blur-[80px]"
-          style={{ backgroundColor: "color-mix(in oklab, var(--color-primary) 2.5%, transparent)" }}
-        />
+    <div className="flex min-h-dvh flex-col bg-background px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))]">
+      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-4">
+        <span className="flex items-center gap-3 font-display text-xl font-bold">
+          <span aria-hidden="true" className="brand-mark grid size-10 shrink-0 place-items-center rounded-[var(--radius)] bg-primary text-primary-foreground">
+            {PRODUCT_BRAND.name.charAt(0).toUpperCase()}
+          </span>
+          {PRODUCT_BRAND.name}
+        </span>
+        <NativeSelect aria-label={tc("language")} value={i18n.resolvedLanguage} onChange={(event) => onSelectLanguage(event.target.value)} className="w-auto">
+          {LANGUAGES.map((l) => (
+            <option key={l.tag} value={l.tag} lang={l.tag}>
+              {l.name}
+            </option>
+          ))}
+        </NativeSelect>
       </div>
-
-      {/* Card column */}
-      <div className="relative z-10 w-full max-w-[420px] tl-enter tl-enter-1">
-        {/* Brand lockup — Trislab logo + display-face wordmark + .NET 10 caption */}
-        <div className="mb-8 flex flex-col items-center">
-          <div className="flex items-center gap-2.5">
-            <span aria-hidden className="brand-mark grid size-9 shrink-0 place-items-center rounded-lg font-display text-[15px] font-bold text-[var(--color-primary-foreground)]">T</span>
-            <span className="font-display text-[26px] font-semibold tracking-tight text-[var(--color-foreground)]">
-              Tris<span className="text-[var(--color-primary)]">lab</span>
-            </span>
-          </div>
-          <div className="mt-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/70">
-            <span aria-hidden className="h-px w-6 bg-[var(--color-border)]" />
-            <span>{t("shell.tagline")}</span>
-            <span aria-hidden className="h-px w-6 bg-[var(--color-border)]" />
-          </div>
-        </div>
-
-        {/* Form card — warm-paper with backdrop blur */}
-        <div className="rounded-xl border border-[var(--color-border)] bg-card/85 backdrop-blur-xl shadow-[0_1px_3px_color-mix(in_oklab,var(--shadow-color)_4%,transparent),0_8px_24px_color-mix(in_oklab,var(--shadow-color)_6%,transparent)]">
-          <div className="px-6 py-7 sm:px-8 sm:py-9">{children}</div>
-        </div>
-
-        {footer && (
-          <div className="mt-6 text-center text-[12.5px] text-[var(--color-muted-foreground)]">
-            {footer}
-          </div>
-        )}
-
-        <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-[var(--color-muted-foreground)]">
-          <ShieldCheck className="size-3" />
-          <span>{t("shell.encrypted")}</span>
-        </div>
-        <p className="mt-4 text-center text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">
-          {t("shell.footer")}
-        </p>
-      </div>
+      <main className="mx-auto w-full max-w-md flex-1 pt-12 sm:pt-20">
+        {children}
+        {footer && <div className="mt-6 text-base">{footer}</div>}
+        <p className="mt-10 border-t border-border pt-4 text-sm text-muted-foreground">{t("shell.encrypted")}</p>
+      </main>
     </div>
   );
 }

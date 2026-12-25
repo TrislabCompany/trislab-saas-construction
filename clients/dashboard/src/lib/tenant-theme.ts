@@ -87,7 +87,8 @@ const cornerRadius = (stored: string) => (/^\d{1,2}px$/.test(stored) ? `${Number
 
 /** Puts the firm's look on the page. The default theme removes it, and theme.css alone decides. */
 export function applyTenantTheme(theme: BrandTheme | undefined) {
-  if (!theme || theme.isDefault) {
+  // The look is decoration: an answer that lacks a part of it leaves the product's own, never a broken app.
+  if (!theme?.typography || !theme.layout || !theme.lightPalette || theme.isDefault) {
     sheet?.replaceSync("");
     loadOwnFont(null);
     return;

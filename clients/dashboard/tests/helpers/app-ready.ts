@@ -25,6 +25,6 @@ export async function openApp(page: Page, path: string, ready?: Locator): Promis
  * `<html lang>` only then (framework-ui createI18n), and the topbar saves the locale only after that.
  */
 export async function chooseLanguage(page: Page, name: string, tag: string): Promise<void> {
-  await page.getByRole("menuitem", { name }).click();
+  await page.getByRole("menuitemcheckbox", { name }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", tag, { timeout: APP_LOAD_TIMEOUT });
 }

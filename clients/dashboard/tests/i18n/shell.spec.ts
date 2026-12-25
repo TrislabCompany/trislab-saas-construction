@@ -19,8 +19,8 @@ test.describe("app shell localization", () => {
     await expect(page.getByRole("link", { name: "Overview", exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: /open profile menu/i }).click();
-    await expect(page.getByText("Theme", { exact: true })).toBeVisible();
-    await expect(page.getByText("Account", { exact: true })).toBeVisible();
+    await expect(page.getByText("Language", { exact: true })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
   });
 
   test("switching to Slovenščina localizes the topbar menu and sidebar nav", async ({
@@ -31,11 +31,10 @@ test.describe("app shell localization", () => {
     await page.getByRole("button", { name: /open profile menu/i }).click();
     // The language section keeps the menu open on select, so the surrounding
     // labels re-localize in place.
-    await page.getByRole("menuitem", { name: "Slovenščina" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Slovenščina" }).click();
 
     await expect(page.getByText("Jezik", { exact: true })).toBeVisible();
-    await expect(page.getByText("Tema", { exact: true })).toBeVisible();
-    await expect(page.getByText("Račun", { exact: true })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Nastavitve" })).toBeVisible();
 
     // Sidebar nav re-renders under the new locale too (subscribes to i18n).
     await expect(page.getByRole("link", { name: "Pregled", exact: true })).toBeVisible();

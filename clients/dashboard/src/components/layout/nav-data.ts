@@ -9,7 +9,6 @@ import {
   FileText,
   Receipt,
   ScrollText,
-  Settings,
   ShieldCheck,
   Trash2,
   Users,
@@ -52,8 +51,8 @@ export type NavSection = {
   items: NavSpec[];
 };
 
-// Top-level items live OUTSIDE any section. Overview opens the app;
-// Settings is account-scoped and lives at the very bottom.
+// Top-level items live OUTSIDE any section. Overview opens the app. Settings is
+// not in the menu: it is in the profile menu of the top bar, the one place for it.
 export const topNavTop: NavSpec[] = [
   { to: "/", labelKey: "nav.overview", icon: LayoutDashboard },
   // Each gate mirrors the permission the page's primary list endpoint enforces
@@ -62,9 +61,10 @@ export const topNavTop: NavSpec[] = [
   { to: "/files", labelKey: "nav.myFiles", icon: FolderOpen, perm: "Permissions.Files.Upload" },
 ];
 
-export const topNavBottom: NavSpec[] = [
-  { to: "/settings", labelKey: "nav.settings", icon: Settings },
-];
+export const topNavBottom: NavSpec[] = [];
+
+/** The bottom bar of a phone shows the first three of these that the person may open. */
+export const BOTTOM_NAV_PLACES: readonly string[] = ["/", "/parties", "/invoicing", "/files", "/activity"];
 
 // Section accordion. Single-select — only one section open at a time.
 export const sections: NavSection[] = [
@@ -97,23 +97,6 @@ export const sections: NavSection[] = [
     ],
   },
   {
-    id: "identity",
-    captionKey: "nav.section.identity",
-    icon: Users,
-    items: [
-      // Gate the identity-management pages on a manage permission (not View): View Users/Roles/Groups
-      // are IsBasic so every member holds them (the chat/user picker relies on Users.View), but only
-      // managers should see these admin pages. Basic lacks the *.Update perms, so the items hide for them.
-      { to: "/identity/users", labelKey: "nav.users", icon: Users, perm: "Permissions.Users.Update" },
-      { to: "/identity/roles", labelKey: "nav.roles", icon: ShieldCheck, perm: "Permissions.Roles.Update" },
-      { to: "/identity/groups", labelKey: "nav.groups", icon: UsersRound, perm: "Permissions.Groups.Update" },
-      // module-identity's pages, like the three above: every session of the tenant, and whether its members
-      // must sign in through one single sign-on provider.
-      { to: "/identity/sessions", labelKey: "nav.sessions", icon: Wifi, perm: "Permissions.Sessions.ViewAll" },
-      { to: "/identity/sign-in-policy", labelKey: "nav.signInPolicy", icon: KeyRound, perm: "Permissions.SignInPolicy.View" },
-    ],
-  },
-  {
     id: "system",
     captionKey: "nav.section.system",
     icon: HeartPulse,
@@ -127,6 +110,24 @@ export const sections: NavSection[] = [
       { to: "/system/trash", labelKey: "nav.trash", icon: Trash2, anyPerm: ALL_TRASH_PERMISSIONS },
     ],
   },
+  // The running of the firm: who is in the company, in which groups, and what each role may do.
+  {
+    id: "identity",
+    captionKey: "nav.section.identity",
+    icon: ShieldCheck,
+    items: [
+      // Gate the identity-management pages on a manage permission (not View): View Users/Roles/Groups
+      // are IsBasic so every member holds them (the chat/user picker relies on Users.View), but only
+      // managers should see these admin pages. Basic lacks the *.Update perms, so the items hide for them.
+      { to: "/identity/users", labelKey: "nav.users", icon: Users, perm: "Permissions.Users.Update" },
+      { to: "/identity/roles", labelKey: "nav.roles", icon: ShieldCheck, perm: "Permissions.Roles.Update" },
+      { to: "/identity/groups", labelKey: "nav.groups", icon: UsersRound, perm: "Permissions.Groups.Update" },
+      // module-identity's pages, like the three above: every session of the tenant, and whether its members
+      // must sign in through one single sign-on provider.
+      { to: "/identity/sessions", labelKey: "nav.sessions", icon: Wifi, perm: "Permissions.Sessions.ViewAll" },
+      { to: "/identity/sign-in-policy", labelKey: "nav.signInPolicy", icon: KeyRound, perm: "Permissions.SignInPolicy.View" },
+    ],
+  },
 ];
 
 /** True when the user satisfies the item's gates: the single `perm` (if any)
@@ -135,15 +136,8 @@ function isNavItemVisible(item: NavSpec, permissions: readonly string[]): boolea
   return isGranted(item, permissions);
 }
 
-/** The name in the sidebar until the tenant sets its own (Settings → Branding), and whether "Dashboard" sits under it. */
-export const PRODUCT_BRAND: { name: string; caption: boolean } = { name: "Trislab", caption: true };
-
-/**
- * What a person may choose on the Appearance tab besides the scheme, density and motion. A product with an identity
- * of its own (Construction) turns accent and font off in its own nav-data.ts: its colour and type are the product's,
- * and a tenant's own colours go through the Branding tab.
- */
-export const APPEARANCE_CHOICES: { accent: boolean; font: boolean } = { accent: true, font: true };
+/** The name in the sidebar until the tenant sets its own (Settings, Branding), and whether "Dashboard" sits under it. */
+export const PRODUCT_BRAND: { name: string; caption: boolean } = { name: "Construction", caption: false };
 
 /** The Branding tab of Settings: the permission the tenant /theme endpoints enforce. */
 export const BRANDING_GATE: RouteGate = { perm: "Permissions.Tenants.UpdateTheme" };

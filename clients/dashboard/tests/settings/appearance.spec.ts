@@ -2,99 +2,49 @@ import { expect, test } from "@playwright/test";
 import { installShellMocks } from "../helpers/shell-mocks";
 import { seedAuthedSession, TEST_USER } from "../helpers/auth-seed";
 
-// Appearance is entirely client-side — the ThemeProvider toggles the
-// `dark` class on <html> and persists choices to localStorage. No API
-// is hit beyond the shell defaults, so installShellMocks is enough.
+// Appearance is entirely client-side: the ThemeProvider and lib/reading.ts set classes and attributes on <html> and
+// keep the choices in localStorage.
 test.beforeEach(async ({ page }) => {
   await seedAuthedSession(page, TEST_USER);
   await installShellMocks(page);
 });
 
-test.describe("settings/appearance — theme + accent (client-side)", () => {
-  test("renders the theme, accent, font, and density sections", async ({ page }) => {
+test.describe("settings/appearance", () => {
+  test("offers reading, scheme and density choices, and no accent or font", async ({ page }) => {
     await page.goto("/settings/appearance");
 
-    // CardTitle is a styled <div>, not a heading — assert on the text.
-    await expect(page.getByText("Theme", { exact: true })).toBeVisible();
-    await expect(page.getByText("Accent", { exact: true })).toBeVisible();
-    await expect(page.getByText("Font", { exact: true })).toBeVisible();
-    await expect(page.getByText("Density", { exact: true })).toBeVisible();
-
-    // The three theme swatches are buttons with descriptive aria-labels.
-    await expect(page.getByRole("button", { name: "Light theme" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "System theme" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Dark theme" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Text size" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Contrast" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Theme" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Density" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /accent/i })).toHaveCount(0);
   });
 
-  test("selecting Dark applies dark mode; Light reverts it", async ({ page }) => {
+  test("selecting Dark applies dark mode, keeps it, and Light reverts it", async ({ page }) => {
     await page.goto("/settings/appearance");
     const html = page.locator("html");
 
-    await page.getByRole("button", { name: "Dark theme" }).click();
+    // click, not check: the scheme changes inside a view transition, a moment after the click.
+    await page.getByRole("radio", { name: "Dark" }).click();
     await expect(html).toHaveClass(/dark/);
-    // The chosen mode is the active swatch (aria-pressed).
-    await expect(page.getByRole("button", { name: "Dark theme" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+    expect(await page.evaluate(() => window.localStorage.getItem("tl.theme"))).toBe("dark");
 
-    await page.getByRole("button", { name: "Light theme" }).click();
+    await page.getByRole("radio", { name: "Light", exact: true }).click();
     await expect(html).not.toHaveClass(/dark/);
-    await expect(page.getByRole("button", { name: "Light theme" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
   });
 
-  test("persists the selected mode to localStorage", async ({ page }) => {
+  test("a larger text and a stronger contrast survive a reload", async ({ page }) => {
     await page.goto("/settings/appearance");
+    const html = page.locator("html");
 
-    await page.getByRole("button", { name: "Dark theme" }).click();
-    const stored = await page.evaluate(() => window.localStorage.getItem("tl.theme"));
-    expect(stored).toBe("dark");
-  });
+    await page.getByRole("radio", { name: "Largest" }).check();
+    await page.getByRole("radio", { name: "Strong, for sunlight" }).check();
+    await expect(html).toHaveAttribute("data-text", "largest");
+    await expect(html).toHaveClass(/contrast-high/);
 
-  test("starts in the Trislab theme, and a chosen accent replaces its primary colour", async ({ page }) => {
-    await page.goto("/settings/appearance");
-    const primary = () =>
-      page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--primary").trim());
-    const themePrimary = () =>
-      page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--theme-primary").trim());
-
-    // framework-ui's theme.css: the orange accent, Inter.
-    expect(await primary()).toBe("#f97316");
-    expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain("Inter");
-    await expect(page.getByRole("button", { name: "Default accent" })).toHaveAttribute("aria-pressed", "true");
-
-    await page.getByRole("button", { name: "Rose accent" }).click();
-    await expect(page.locator("html")).toHaveClass(/accent-rose/);
-    expect(await primary()).not.toBe("#f97316");
-    // The default swatch keeps the theme's own colour.
-    expect(await themePrimary()).toBe("#f97316");
-
-    await page.getByRole("button", { name: "Default accent" }).click();
-    await expect(page.locator("html")).not.toHaveClass(/accent-/);
-    expect(await primary()).toBe("#f97316");
-  });
-
-  test("opens the custom accent dialog and applies a brand colour", async ({ page }) => {
-    await page.goto("/settings/appearance");
-
-    await page.getByRole("button", { name: "Custom accent" }).click();
-
-    const dialog = page.getByRole("dialog");
-    await expect(
-      dialog.getByRole("heading", { name: /pick your brand colour/i }),
-    ).toBeVisible();
-    await expect(dialog.getByLabel("Hue")).toBeVisible();
-    await expect(dialog.getByLabel("Saturation")).toBeVisible();
-
-    await dialog.getByRole("button", { name: /apply accent/i }).click();
-    await expect(page.getByRole("dialog")).not.toBeVisible();
-    // The custom accent is now the active swatch.
-    await expect(page.getByRole("button", { name: "Custom accent" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await page.reload();
+    await expect(html).toHaveAttribute("data-text", "largest");
+    await expect(html).toHaveClass(/contrast-high/);
   });
 });

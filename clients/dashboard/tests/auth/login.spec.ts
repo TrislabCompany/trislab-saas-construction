@@ -40,12 +40,12 @@ test.describe("login — page chrome", () => {
     await setConfig(page, true);
   });
 
-  test("renders the Trislab logo lockup with the product caption", async ({ page }) => {
+  test("renders the product's mark, the headline and the language choice", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByText("Trislab").first()).toBeVisible();
-    await expect(page.getByText("Quotes, sites, working hours and invoices for small building firms")).toBeVisible();
+    await expect(page.getByText("Construction").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible();
-    await expect(page.getByText(/sign in to your account/i)).toBeVisible();
+    await expect(page.getByText(/sign in to construction/i)).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Language" })).toBeVisible();
   });
 
   test("renders the email + password fields and no tenant field", async ({ page }) => {

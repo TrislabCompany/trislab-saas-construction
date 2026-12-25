@@ -45,11 +45,11 @@ test("lists the account's tenants with the current one checked, and switches", a
   await page.getByRole("button", { name: /open profile menu/i }).click();
 
   await expect(page.getByText("Organisation", { exact: true })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Acme Corp" })).toBeVisible();
+  await expect(page.getByRole("menuitemcheckbox", { name: "Acme Corp" })).toBeChecked();
 
   const switched = page.waitForRequest((r) => r.url().includes("/api/v1/identity/token/switch") && r.method() === "POST");
   const reread = page.waitForRequest((r) => r.url().endsWith("/api/v1/identity/me"));
-  await page.getByRole("menuitem", { name: "Globex" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Globex" }).click();
   const request = await switched;
   expect(request.postDataJSON()).toEqual({ tenant: "globex", setDefault: false });
   expect(request.headers()["x-csrf"]).toBe("1");

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 // The app on the phone's home screen (a PWA): it installs, opens without a connection (pwa/service-worker.js) and says
-// when a newer version is ready. The service worker is made by the build (vite.config.ts), so none of this runs in the
+// when a newer version is ready. The service worker is made by the build (pwa/vite-plugin.ts), so none of this runs in the
 // dev server.
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -76,7 +76,9 @@ export function startPwa() {
     window.location.reload();
   });
   void navigator.serviceWorker.register("/sw.js").then(
-    (registration) => {
+    (registration: ServiceWorkerRegistration | undefined) => {
+      // A browser set to block service workers can answer with no registration instead of an error.
+      if (!registration) return;
       const ready = (worker: ServiceWorker | null) => {
         if (!worker || !navigator.serviceWorker.controller) return;
         waiting = worker;

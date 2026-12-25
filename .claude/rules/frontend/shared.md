@@ -76,8 +76,8 @@ Login `POST /api/v1/identity/token/issue`: each app's BFF names the app; the pag
 | | admin (product admin) | dashboard (tenant) |
 |---|---|---|
 | Neutrals | cool-cast, hue 240, small non-zero chroma | **chroma 0** (untinted — the warm tint was removed) |
-| Accent | single fixed chartreuse "signal" (`--accent-signal`) | rose brand + **swappable** `.accent-{rose,indigo,violet,sky,emerald,amber}` |
-| Font | Geist / Geist Mono | Figtree (+ saffron secondary) |
+| Accent | single fixed chartreuse "signal" (`--accent-signal`) | blue primary, or the firm's one colour (tenant theme) |
+| Font | Geist / Geist Mono | Atkinson Hyperlegible Next (+ saffron secondary) |
 
 So "neutrals must be chroma 0" is a **dashboard** rule. Admin neutrals are intentionally cool — match the file you're editing.
 

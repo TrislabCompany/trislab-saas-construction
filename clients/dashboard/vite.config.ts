@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 import { readFileSync } from "node:fs";
+import { serviceWorker } from "./pwa/vite-plugin.ts";
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -18,7 +19,7 @@ export default defineConfig(({ command, mode }) => {
   const web = webUpstream ?? `http://localhost:${ports?.app_bff}`;
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), serviceWorker(import.meta.dirname)],
     resolve: {
       alias: {
         "@": path.resolve(import.meta.dirname, "./src"),

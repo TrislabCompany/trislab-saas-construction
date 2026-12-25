@@ -6,7 +6,15 @@
 @import "@trislabcompany/framework-ui/theme.css";
 @import "@trislabcompany/framework-ui/fonts.css";
 @import "./starter/theme.css";
+/* Atkinson Hyperlegible Next, drawn by the Braille Institute for people with low vision: 0 and O, 1, l and I can't be
+   mixed up. Barlow is the other font a tenant may choose (lib/tenant-theme.ts). */
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
 @import "./theme.css";
+/* One size and shape for every control, outside any cascade layer (docs/design-system.md). */
+@import "./components.css";
 /* framework-ui's components and module-identity's pages (the identity pages): their classes, built from
    the packages, and the theme's variables as Tailwind colours. The app's own mapping below has the last word. */
 @import "@trislabcompany/framework-ui/tailwind.css";
@@ -77,6 +85,14 @@
   --color-border-strong:          var(--border-strong);
   --color-input:                  var(--input);
   --color-ring:                   var(--ring);
+  --color-mark:                   var(--mark);
+  --color-mark-foreground:        var(--mark-foreground);
+  --color-mark-soft:              var(--mark-soft);
+  --color-row-hover:              var(--row-hover);
+  --color-sign-do:                var(--sign-do);
+  --color-sign-watch:             var(--sign-watch);
+  --color-sign-safe:              var(--sign-safe);
+  --color-sign-stop:              var(--sign-stop);
 
   --color-surface-1:              var(--surface-1);
   --color-surface-2:              var(--surface-2);
@@ -852,5 +868,33 @@ body {
   height: 6px;
   border-radius: 9999px;
   flex-shrink: 0;
+}
+
+/* The shell is exactly the window and scrolls inside: nothing may scroll the window or the shell itself (a focused field
+   or an anchor can scroll an `overflow: hidden` box, which cut the top of the page off and left white at the bottom). */
+html,
+body,
+#root {
+  height: 100%;
+  overflow: clip;
+}
+
+/* The person's text size (lib/reading.ts), on top of the size their browser is set to. Every size of the app is in rem,
+   so the buttons and the gaps grow with the words. */
+html[data-text="large"] {
+  font-size: 112.5%;
+}
+html[data-text="largest"] {
+  font-size: 131.25%;
+}
+
+/* A dialog on a phone is a sheet on the bottom edge (components/ui/dialog.tsx), so it slides up instead of growing from the middle. */
+@media (max-width: 639px) {
+  [data-slot="dialog-content"][data-state="open"] {
+    animation-name: tl-sheet-in-bottom;
+  }
+  [data-slot="dialog-content"][data-state="closed"] {
+    animation-name: tl-sheet-out-bottom;
+  }
 }
 

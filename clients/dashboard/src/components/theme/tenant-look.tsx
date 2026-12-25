@@ -11,6 +11,8 @@ export function TenantLook() {
   const { resolved } = useTheme();
   const reading = useReading();
   useEffect(() => applyTenantTheme(data), [data]);
+  // Signed out, the sign-in page is the product's again, not the last firm's.
+  useEffect(() => () => applyTenantTheme(undefined), []);
   useEffect(() => {
     const background = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);

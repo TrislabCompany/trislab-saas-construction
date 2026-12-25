@@ -2,9 +2,18 @@
 <html lang="en" class="h-full">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Construction - Dashboard</title>
+    <!-- `viewport-fit=cover` with the safe-area insets of the shell: the bars reach the edges of a phone with a notch. The page can always be zoomed. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <!-- The page's own background; components/theme/tenant-look.tsx keeps it in step with the scheme. -->
+    <meta name="theme-color" content="#ffffff" />
+    <!-- Dates, phone numbers and quantities stay text: a browser must not translate or link them. -->
+    <meta name="format-detection" content="telephone=no" />
+    <title>Construction</title>
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Construction" />
+    <meta name="mobile-web-app-capable" content="yes" />
 
     <!--
       Theme + appearance bootstrap — runs synchronously before React mounts so
@@ -52,7 +61,6 @@
             "family=Sora:wght@100..800",
             "display=swap",
           ].join("&");
-        var ACCENTS = ["rose", "indigo", "violet", "sky", "emerald", "amber"];
 
         try {
           // Theme.
@@ -79,12 +87,10 @@
             }
           }
 
-          // Accent — toggle accent-{id} class on :root. "theme", the
-          // product's own colour, is the default and needs no class.
-          var savedAccent = localStorage.getItem("tl.accent");
-          if (savedAccent && ACCENTS.indexOf(savedAccent) !== -1) {
-            document.documentElement.classList.add("accent-" + savedAccent);
-          }
+          // Text size and contrast, with the keys and attributes of lib/reading.ts.
+          var reading = JSON.parse(localStorage.getItem("tl.reading.v1") || "{}") || {};
+          if (reading.text) document.documentElement.dataset.text = reading.text;
+          if (reading.contrast === "high") document.documentElement.classList.add("contrast-high");
 
           // Density — toggle density-compact class on :root.
           if (localStorage.getItem("tl.density") === "compact") {

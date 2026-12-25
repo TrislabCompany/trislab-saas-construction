@@ -1,503 +1,195 @@
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { TFunction, ParseKeys } from "i18next";
 import { toast } from "sonner";
-import { Loader2, Palette, RotateCcw, Save } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { ErrorBand, Field } from "@/components/list";
+import { Button, Input } from "@trislabcompany/framework-ui";
+import { getTenantTheme, resetTenantTheme, TENANT_THEME_QUERY_KEY, updateTenantTheme } from "@/api/tenants";
+import { ChoiceList } from "@/components/choice-list";
 import { ImageInput } from "@/components/file/image-input";
-import { SettingsSection } from "@/pages/settings/settings-layout";
-import {
-  DEFAULT_DARK_PALETTE,
-  DEFAULT_LIGHT_PALETTE,
-  getTenantTheme,
-  resetTenantTheme,
-  TENANT_THEME_QUERY_KEY,
-  updateTenantTheme,
-  type BrandAssetsDto,
-  type PaletteDto,
-  type TenantThemeDto,
-} from "@/api/tenants";
+import { ErrorBand, Field } from "@/components/list";
 import { ApiRequestError } from "@/lib/api-client";
-import { cn } from "@/lib/cn";
+import { Sign } from "@/components/sign";
+import { SettingsSection } from "@/pages/settings/settings-layout";
+import { applyTenantTheme, BRAND_FONTS, brandTokens, contrast, CORNERS, isHex, type BrandTheme } from "@/lib/tenant-theme";
 
-/**
- * BrandingSettings — tenant-facing theme editor for the *current* tenant.
- *
- * Mirrors the operator's TenantBrandingCard (clients/admin) but drops the
- * tenant targeting: the theme endpoints are current-tenant scoped, so a
- * tenant admin holding Tenants.UpdateTheme edits their own branding with no
- * `tenant:` header. The Branding tab only renders for holders of that
- * permission (see settings-layout TABS); a direct-URL visit without it still
- * mounts this page, and the API answers 403 — surfaced as an error band.
- *
- * Scope: palette (light + dark) + brand asset URLs. Typography and layout
- * fields exist on the server DTO but stay out of the v1 editor, matching the
- * admin card.
- */
-const THEME_QUERY_KEY = TENANT_THEME_QUERY_KEY;
+// The firm's look, for its owner and not for a designer: a name, a logo, one colour, a font and the corners. The
+// dashboard's page asks for eighteen colours; here the app works the others out (lib/tenant-theme.ts), so that no choice
+// makes a text unreadable. The whole app shows the draft while this page is open, which is the preview.
+
+const PRODUCT_COLOUR = "#005387"; // raw-color-allowed: --tenant-primary of styles/theme.css, sent to the server, not styling
+const EXAMPLE = PRODUCT_COLOUR;
+const PAPER = "#ffffff"; // raw-color-allowed: the page the contrast is measured against, not styling
 
 export function BrandingSettings() {
   const { t } = useTranslation("settings");
+  const query = useQuery({ queryKey: TENANT_THEME_QUERY_KEY, queryFn: getTenantTheme, refetchOnWindowFocus: false, refetchOnReconnect: false });
+  if (query.isError) return <ErrorBand message={reason(query.error)} />;
+  if (!query.data) return <p role="status">{t("branding.loading")}</p>;
+  // Saved or reset, the form starts again from what the server keeps.
+  return <BrandingForm key={query.dataUpdatedAt} saved={query.data} />;
+}
+
+/** What the server said went wrong, else the error's own message. */
+const reason = (error: Error) => (error instanceof ApiRequestError ? (error.problem?.detail ?? error.message) : error.message);
+
+/** A firm on the default look sees the product's own colour, font and corners (styles/theme.css). The API's defaults are
+ *  the framework's, so saving them along with a new name or logo would repaint the app. */
+function withProductLook(theme: BrandTheme): BrandTheme {
+  return {
+    ...theme,
+    lightPalette: { ...theme.lightPalette, primary: PRODUCT_COLOUR },
+    darkPalette: { ...theme.darkPalette, primary: brandTokens(PRODUCT_COLOUR).dark.fill },
+    typography: { ...theme.typography, fontFamily: BRAND_FONTS[0].id },
+    layout: { ...theme.layout, borderRadius: "8px" },
+  };
+}
+
+function BrandingForm({ saved }: { saved: BrandTheme }) {
+  const { t } = useTranslation("settings");
+  const { t: tl } = useTranslation("look");
   const queryClient = useQueryClient();
+  const [base] = useState(() => (saved.isDefault ? withProductLook(saved) : saved));
+  const [draft, setDraft] = useState(base);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(base);
 
-  const themeQuery = useQuery({
-    queryKey: THEME_QUERY_KEY,
-    queryFn: getTenantTheme,
-    // Do NOT refetch in the background: a focus/reconnect refetch produces a new
-    // payload that the seed effect below would adopt, silently wiping the user's
-    // unsaved edits mid-form. The data only changes here on initial load and on
-    // our own save/reset invalidations, all of which SHOULD reseed the draft.
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
+  useEffect(() => {
+    applyTenantTheme(dirty ? { ...draft, isDefault: false } : saved);
+    return () => applyTenantTheme(saved);
+  }, [draft, dirty, saved]);
 
-  const [draft, setDraft] = useState<TenantThemeDto | null>(null);
-
-  // Seed the draft from the server payload — fires on initial load and after our
-  // own save/reset invalidations (background refetches are disabled above, so
-  // this never clobbers in-progress edits).
-  // Adjusted during render against the previously seen payload, not in an effect.
-  const [seededFrom, setSeededFrom] = useState<TenantThemeDto | undefined>(undefined);
-  if (seededFrom !== themeQuery.data) {
-    setSeededFrom(themeQuery.data);
-    if (themeQuery.data) {
-      setDraft(themeQuery.data);
-    }
-  }
-
-  const saveMutation = useMutation({
-    mutationFn: (theme: TenantThemeDto) => updateTenantTheme(theme),
+  const refresh = () => queryClient.invalidateQueries({ queryKey: TENANT_THEME_QUERY_KEY });
+  const save = useMutation({
+    mutationFn: (theme: BrandTheme) => updateTenantTheme(theme),
     onSuccess: () => {
       toast.success(t("branding.toastSaved"));
-      void queryClient.invalidateQueries({ queryKey: THEME_QUERY_KEY });
+      void refresh();
     },
-    onError: (err) => toast.error(t("branding.saveFailed"), { description: apiErr(err, t) }),
+    onError: (error) => toast.error(t("branding.saveFailed"), { description: reason(error) }),
   });
-
-  const resetMutation = useMutation({
+  const reset = useMutation({
     mutationFn: resetTenantTheme,
     onSuccess: () => {
       toast.success(t("branding.toastReset"));
-      void queryClient.invalidateQueries({ queryKey: THEME_QUERY_KEY });
+      void refresh();
     },
-    onError: (err) => toast.error(t("branding.resetFailed"), { description: apiErr(err, t) }),
+    onError: (error) => toast.error(t("branding.resetFailed"), { description: reason(error) }),
   });
 
-  if (themeQuery.isLoading) {
-    return (
-      <SettingsSection title={t("branding.title")} icon={Palette} description={t("branding.loadingDescription")}>
-        <div className="flex items-center gap-2 text-[13px] text-[var(--color-muted-foreground)]">
-          <Loader2 className="size-4 animate-spin" aria-hidden />
-          <span>{t("branding.loading")}</span>
+  const colour = draft.lightPalette.primary;
+  const assets = (patch: Partial<BrandTheme["brandAssets"]>) => setDraft((d) => ({ ...d, brandAssets: { ...d.brandAssets, ...patch } }));
+  const type = (patch: Partial<BrandTheme["typography"]>) => setDraft((d) => ({ ...d, typography: { ...d.typography, ...patch } }));
+  const setColour = (primary: string) =>
+    setDraft((d) => ({ ...d, lightPalette: { ...d.lightPalette, primary }, darkPalette: { ...d.darkPalette, primary: isHex(primary) ? brandTokens(primary).dark.fill : d.darkPalette.primary } }));
+
+  return (
+    <>
+      <p className="max-w-prose text-base">{tl("description")}</p>
+
+      <SettingsSection title={tl("name.title")}>
+        <div className="space-y-5">
+          <Field id="brand-name" label={t("branding.assets.displayName")} hint={t("branding.assets.displayNameHint")}>
+            <Input id="brand-name" value={draft.brandAssets.displayName ?? ""} onChange={(e) => assets({ displayName: e.target.value || null })} maxLength={40} autoComplete="organization" />
+          </Field>
+          <Field id="logo-upload" label={t("branding.assets.logo")}>
+            <ImageInput value={draft.brandAssets.logoUrl ?? ""} onChange={(v) => assets({ logoUrl: v || null, deleteLogo: v.length === 0 })} ownerType="Tenant" shape="square" />
+          </Field>
+          <Field id="logo-dark-upload" label={t("branding.assets.logoDark")}>
+            <ImageInput value={draft.brandAssets.logoDarkUrl ?? ""} onChange={(v) => assets({ logoDarkUrl: v || null, deleteLogoDark: v.length === 0 })} ownerType="Tenant" shape="square" />
+          </Field>
         </div>
       </SettingsSection>
-    );
-  }
 
-  if (themeQuery.isError) {
-    return (
-      <SettingsSection title={t("branding.title")} icon={Palette}>
-        <ErrorBand message={apiErr(themeQuery.error, t)} />
+      <SettingsSection title={tl("colour.title")} description={tl("colour.hint")}>
+        <ColourField value={colour} onChange={setColour} />
+        <p className="max-w-prose text-sm text-muted-foreground">{tl("colour.signs")}</p>
       </SettingsSection>
-    );
-  }
 
-  if (!draft) return null;
+      <SettingsSection title={tl("font.title")}>
+        <ChoiceList
+          label={tl("font.title")}
+          value={BRAND_FONTS.some((f) => f.id === draft.typography.fontFamily) ? draft.typography.fontFamily : BRAND_FONTS[0].id}
+          onChange={(fontFamily) => type({ fontFamily })}
+          options={BRAND_FONTS.map((f, i) => ({
+            id: f.id,
+            label: <span style={{ fontFamily: f.family }}>{i === 0 ? tl("font.default", { name: f.id }) : f.id === "system" ? tl("font.system") : f.id}</span>,
+            sample: <span style={{ fontFamily: f.family }}>{tl("font.sample")}</span>,
+          }))}
+        />
+      </SettingsSection>
 
-  const dirty =
-    themeQuery.data && JSON.stringify(themeQuery.data) !== JSON.stringify(draft);
+      <SettingsSection title={tl("corners.title")}>
+        <ChoiceList
+          row
+          label={tl("corners.title")}
+          value={CORNERS.find((c) => c.radius === draft.layout.borderRadius)?.id ?? "soft"}
+          onChange={(id) => setDraft((d) => ({ ...d, layout: { ...d.layout, borderRadius: CORNERS.find((c) => c.id === id)!.radius } }))}
+          options={CORNERS.map((c) => ({ id: c.id, label: tl(`corners.${c.id}`) }))}
+        />
+      </SettingsSection>
 
-  const onLight = (next: Partial<PaletteDto>) =>
-    setDraft((d) => (d ? { ...d, lightPalette: { ...d.lightPalette, ...next } } : d));
-  const onDark = (next: Partial<PaletteDto>) =>
-    setDraft((d) => (d ? { ...d, darkPalette: { ...d.darkPalette, ...next } } : d));
-  const onAssets = (next: Partial<BrandAssetsDto>) =>
-    setDraft((d) => (d ? { ...d, brandAssets: { ...d.brandAssets, ...next } } : d));
+      <SettingsSection title={tl("sample.title")} description={tl("live")}>
+        {/* Drawn, not used: the real buttons are Save and Reset below. */}
+        <div aria-hidden="true" inert className="flex flex-wrap items-center gap-4">
+          <Button tabIndex={-1}>{tl("sample.button")}</Button>
+          <Button tabIndex={-1} variant="outline">
+            {tl("sample.second")}
+          </Button>
+          <span className="font-semibold text-[var(--primary-text)] underline underline-offset-4">{tl("sample.link")}</span>
+          <span className="inline-flex items-center gap-2 font-semibold">
+            <Sign kind="safe" />
+            {tl("sample.status")}
+          </span>
+        </div>
+      </SettingsSection>
 
-  const footer = (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-2">
-        {draft.isDefault && !dirty && (
-          <Badge variant="outline" className="font-mono uppercase tracking-[0.14em]">
-            {t("branding.badgeDefault")}
-          </Badge>
-        )}
-        {dirty && (
-          <Badge variant="warning" className="font-mono uppercase tracking-[0.14em]">
-            {t("branding.badgeUnsaved")}
-          </Badge>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => resetMutation.mutate()}
-          disabled={resetMutation.isPending || saveMutation.isPending}
-          aria-label={t("branding.resetAriaLabel")}
-        >
-          <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-          {resetMutation.isPending ? t("branding.resetting") : t("branding.resetToDefaults")}
+      <div className="flex flex-col gap-3 border-t border-border pt-6 sm:flex-row">
+        <Button type="button" disabled={!dirty || !isHex(colour) || save.isPending} onClick={() => save.mutate(draft)}>
+          {save.isPending ? t("branding.saving") : t("branding.save")}
         </Button>
-        <Button
-          type="button"
-          onClick={() => draft && saveMutation.mutate(draft)}
-          disabled={!dirty || saveMutation.isPending}
-        >
-          {saveMutation.isPending ? (
-            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Save className="mr-1.5 h-3.5 w-3.5" />
-          )}
-          {saveMutation.isPending ? t("branding.saving") : t("branding.save")}
+        <Button type="button" variant="outline" disabled={reset.isPending || (saved.isDefault && !dirty)} onClick={() => reset.mutate()}>
+          {t("branding.resetToDefaults")}
         </Button>
       </div>
-    </div>
+    </>
   );
+}
 
+/** The browser's own colour picker, large, and the code for who has it from a designer. Says at once whether it can be read. */
+function ColourField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t, i18n } = useTranslation("look");
+  const id = useId();
+  const valid = isHex(value);
+  const adjusted = valid && brandTokens(value).light.text.toLowerCase() !== value.toLowerCase();
+  const ratio = valid ? contrast(value, PAPER) : 0;
   return (
-    <SettingsSection
-      title={t("branding.title")}
-      icon={Palette}
-      description={t("branding.description")}
-      footer={footer}
-    >
-      <div className="space-y-6">
-        <ThemePreview palette={draft.lightPalette} label={t("branding.lightPreview")} />
-
-        <div className="grid gap-5 lg:grid-cols-2">
-          <PaletteEditor
-            title={t("branding.lightPalette")}
-            palette={draft.lightPalette}
-            onChange={onLight}
-            defaults={DEFAULT_LIGHT_PALETTE}
-          />
-          <PaletteEditor
-            title={t("branding.darkPalette")}
-            palette={draft.darkPalette}
-            onChange={onDark}
-            defaults={DEFAULT_DARK_PALETTE}
-          />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="space-y-1.5">
+          <label htmlFor={`${id}-pick`} className="block text-base font-semibold">
+            {t("colour.label")}
+          </label>
+          <input id={`${id}-pick`} type="color" value={valid ? value : EXAMPLE} onChange={(e) => onChange(e.target.value)} className="h-[var(--control-h)] w-40 cursor-pointer rounded-[var(--radius)] border border-input bg-background p-1" />
         </div>
-
-        <BrandAssetsEditor assets={draft.brandAssets} onChange={onAssets} />
-      </div>
-    </SettingsSection>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Palette editor — color swatches paired with hex inputs
-// ─────────────────────────────────────────────────────────────────────────
-
-const PALETTE_FIELDS: ReadonlyArray<{ key: keyof PaletteDto; labelKey: ParseKeys<"settings"> }> = [
-  { key: "primary", labelKey: "branding.field.primary" },
-  { key: "secondary", labelKey: "branding.field.secondary" },
-  { key: "tertiary", labelKey: "branding.field.tertiary" },
-  { key: "background", labelKey: "branding.field.background" },
-  { key: "surface", labelKey: "branding.field.surface" },
-  { key: "error", labelKey: "branding.field.error" },
-  { key: "warning", labelKey: "branding.field.warning" },
-  { key: "success", labelKey: "branding.field.success" },
-  { key: "info", labelKey: "branding.field.info" },
-];
-
-function PaletteEditor({
-  title,
-  palette,
-  onChange,
-  defaults,
-}: {
-  title: string;
-  palette: PaletteDto;
-  onChange: (next: Partial<PaletteDto>) => void;
-  defaults: PaletteDto;
-}) {
-  const { t } = useTranslation("settings");
-  return (
-    <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-2)]">
-      <div className="flex items-center justify-between border-b border-border/50 px-4 py-2.5">
-        <h4 className="text-[12.5px] font-semibold tracking-tight text-[var(--color-foreground)]">
-          {title}
-        </h4>
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)]"
-          onClick={() => onChange(defaults)}
-        >
-          <RotateCcw className="h-2.5 w-2.5" aria-hidden />
-          {t("branding.resetPalette")}
-        </button>
-      </div>
-      <div className="grid gap-2 p-4 sm:grid-cols-2">
-        {PALETTE_FIELDS.map(({ key, labelKey }) => (
-          <ColorRow
-            key={key}
-            label={t(labelKey)}
-            value={palette[key]}
-            onChange={(v) => onChange({ [key]: v } as Partial<PaletteDto>)}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ColorRow({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (next: string) => void;
-}) {
-  const { t } = useTranslation("settings");
-  const valid = /^#[0-9a-f]{6}$/i.test(value);
-  return (
-    <div className="flex items-center gap-2.5">
-      {/* Color chip — clicking opens the native color picker */}
-      <label
-        className="relative grid h-8 w-8 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg shadow-sm ring-1 ring-inset ring-[var(--color-border)]"
-        style={{ backgroundColor: valid ? value : undefined }}
-        title={t("branding.pickColor", { label })}
-      >
-        <input
-          type="color"
-          value={valid ? value : "#000000"} // raw-color-allowed: a colour input needs a hex value while the field is invalid
-          onChange={(e) => onChange(e.target.value.toUpperCase())}
-          className="sr-only"
-          aria-label={t("branding.colorAriaLabel", { label })}
-        />
-      </label>
-      <div className="min-w-0 flex-1">
-        <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted-foreground)]">
-          {label}
+        <div className="space-y-1.5">
+          <label htmlFor={`${id}-code`} className="block text-base font-semibold">
+            {t("colour.code")}
+          </label>
+          <Input id={`${id}-code`} value={value} onChange={(e) => onChange(e.target.value.trim())} spellCheck={false} autoComplete="off" autoCapitalize="off" maxLength={7} aria-invalid={!valid} aria-describedby={`${id}-note`} className="w-40" />
         </div>
-        <Input
-          value={value}
-          onChange={(e) => onChange(e.target.value.toUpperCase())}
-          spellCheck={false}
-          autoComplete="off"
-          maxLength={9}
-          aria-invalid={!valid}
-          className={cn(
-            "h-7 px-2 font-mono text-[11.5px]",
-            !valid &&
-              "border-[var(--color-destructive)]/60 focus-visible:ring-[var(--color-destructive)]/40",
-          )}
-        />
       </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Brand assets — URL editors for logo / logo-dark / favicon
-// ─────────────────────────────────────────────────────────────────────────
-
-function BrandAssetsEditor({
-  assets,
-  onChange,
-}: {
-  assets: BrandAssetsDto;
-  onChange: (next: Partial<BrandAssetsDto>) => void;
-}) {
-  const { t } = useTranslation("settings");
-  return (
-    <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-2)]">
-      <div className="border-b border-border/50 px-4 py-2.5">
-        <h4 className="text-[12.5px] font-semibold tracking-tight text-[var(--color-foreground)]">
-          {t("branding.assets.title")}
-        </h4>
-        <p className="mt-0.5 text-[11.5px] leading-relaxed text-[var(--color-muted-foreground)]">
-          {t("branding.assets.description")}
-        </p>
-      </div>
-      <div className="space-y-4 p-4">
-        <Field id="brand-name" label={t("branding.assets.displayName")} hint={t("branding.assets.displayNameHint")}>
-          <Input
-            id="brand-name"
-            value={assets.displayName ?? ""}
-            onChange={(e) => onChange({ displayName: e.target.value || null })}
-            maxLength={40}
-            autoComplete="organization"
-          />
-        </Field>
-        <Field id="logo-upload" label={t("branding.assets.logo")}>
-          <ImageInput
-            value={assets.logoUrl ?? ""}
-            onChange={(v) => onChange({ logoUrl: v || null, deleteLogo: v.length === 0 })}
-            ownerType="Tenant"
-            shape="square"
-          />
-        </Field>
-        <Field id="logo-dark-upload" label={t("branding.assets.logoDark")}>
-          <ImageInput
-            value={assets.logoDarkUrl ?? ""}
-            onChange={(v) => onChange({ logoDarkUrl: v || null, deleteLogoDark: v.length === 0 })}
-            ownerType="Tenant"
-            shape="square"
-          />
-        </Field>
-        <AssetField
-          id="favicon-url"
-          label={t("branding.assets.favicon")}
-          value={assets.faviconUrl ?? ""}
-          onChange={(v) =>
-            onChange({ faviconUrl: v || null, deleteFavicon: v.length === 0 })
-          }
-        />
-      </div>
-    </div>
-  );
-}
-
-function AssetField({
-  id,
-  label,
-  value,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (next: string) => void;
-}) {
-  const { t } = useTranslation("settings");
-  return (
-    <Field id={id} label={label}>
-      <div className="flex items-center gap-2">
-        <Input
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={t("branding.assets.placeholder")}
-          spellCheck={false}
-          autoComplete="off"
-          className="font-mono text-[12.5px]"
-        />
-        {value && (
-          // Tiny inline preview thumbnail — reassures the tenant the URL
-          // points to a loadable image. Failing loads just hide via onError.
-          <img
-            src={value}
-            alt=""
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.display = "none";
-            }}
-            className="h-9 w-9 shrink-0 rounded-lg object-contain ring-1 ring-inset ring-[var(--color-border)] bg-[var(--color-background)]"
-          />
-        )}
-      </div>
-    </Field>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Live preview — shows how primary-action buttons + surface tokens render
-// ─────────────────────────────────────────────────────────────────────────
-
-function ThemePreview({ palette, label }: { palette: PaletteDto; label: string }) {
-  const { t } = useTranslation("settings");
-  return (
-    <div
-      className="overflow-hidden rounded-xl border border-[var(--color-border)]"
-      style={{ backgroundColor: palette.background }}
-    >
-      {/* Preview header bar */}
-      <div
-        className="flex items-center justify-between border-b px-4 py-2"
-        style={{
-          borderColor: `${palette.surface}55`,
-          backgroundColor: palette.surface,
-        }}
-      >
-        <span
-          className="text-[11px] font-semibold uppercase tracking-[0.12em] opacity-60"
-          style={{ color: palette.secondary }}
-        >
-          {label}
-        </span>
-        <span
-          className="rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em]"
-          style={{ backgroundColor: palette.success, color: palette.surface }}
-        >
-          {t("branding.preview.live")}
-        </span>
-      </div>
-
-      {/* Preview body */}
-      <div className="p-4">
-        <div className="rounded-xl p-4" style={{ backgroundColor: palette.surface }}>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <span
-              className="text-[13px] font-semibold"
-              style={{ color: palette.secondary }}
-            >
-              {t("branding.preview.samplePage")}
-            </span>
-            <span
-              className="rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em]"
-              style={{ backgroundColor: palette.success, color: palette.surface }}
-            >
-              {t("branding.preview.active")}
-            </span>
-          </div>
-          <p
-            className="mb-4 text-[12.5px] leading-relaxed"
-            style={{ color: palette.secondary, opacity: 0.72 }}
-          >
-            {t("branding.preview.body")}
+      <div id={`${id}-note`} role="status">
+        {!valid ? (
+          <p className="flex items-start gap-2 text-base text-destructive">
+            <Sign kind="stop" className="mt-0.5" />
+            {t("colour.invalid", { example: EXAMPLE })}
           </p>
-          <div className="flex flex-wrap gap-2">
-            {/* Primary action */}
-            <span
-              className="inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium shadow-sm"
-              style={{ backgroundColor: palette.primary, color: palette.surface }}
-            >
-              {t("branding.preview.primaryAction")}
-            </span>
-            {/* Outline secondary */}
-            <span
-              className="inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-medium"
-              style={{
-                borderColor: palette.primary,
-                color: palette.primary,
-                backgroundColor: "transparent",
-              }}
-            >
-              {t("branding.preview.secondary")}
-            </span>
-            {/* Warning pill */}
-            <span
-              className="inline-flex items-center rounded-lg px-2.5 py-1 text-[10.5px] font-mono font-medium uppercase tracking-[0.1em]"
-              style={{ backgroundColor: palette.warning, color: palette.background }}
-            >
-              {t("branding.preview.warn")}
-            </span>
-            {/* Error pill */}
-            <span
-              className="inline-flex items-center rounded-lg px-2.5 py-1 text-[10.5px] font-mono font-medium uppercase tracking-[0.1em]"
-              style={{ backgroundColor: palette.error, color: palette.surface }}
-            >
-              {t("branding.preview.error")}
-            </span>
-          </div>
-        </div>
+        ) : (
+          <p className="flex items-start gap-2 text-base">
+            <Sign kind={adjusted ? "watch" : "safe"} className="mt-0.5" />
+            {adjusted ? t("colour.adjusted") : t("colour.fine", { ratio: ratio.toLocaleString(i18n.language, { maximumFractionDigits: 1 }) })}
+          </p>
+        )}
       </div>
     </div>
   );
-}
-
-function apiErr(err: unknown, t: TFunction<"settings">): string {
-  if (err instanceof ApiRequestError) {
-    return err.problem?.detail ?? err.problem?.title ?? err.message;
-  }
-  if (err instanceof Error) return err.message;
-  return t("branding.unknownError");
 }

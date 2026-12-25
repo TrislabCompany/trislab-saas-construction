@@ -51,23 +51,55 @@ test.describe("settings/branding — tenant theme editor", () => {
 
     await page.goto("/settings/branding");
 
-    // "Branding" appears in the header, the nav tab, and the section title —
-    // target the section's heading specifically to stay unambiguous.
-    await expect(page.getByRole("heading", { name: "Branding", exact: true })).toBeVisible();
-    await expect(page.getByText("Light palette")).toBeVisible();
-    await expect(page.getByText("Dark palette")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Name and logo" })).toBeVisible();
 
-    // The hex text input sits next to the color chip; target it by its value.
-    // Editing it flips the section to "unsaved" and enables Save.
-    const primaryHex = page.locator('input[value="#2563EB"]').first();
-    await primaryHex.fill("#123ABC");
-    await expect(page.getByText("unsaved")).toBeVisible();
+    // One colour: the app works the others out. Editing it enables Save.
+    await expect(page.getByRole("button", { name: "Save branding" })).toBeDisabled();
+    await page.getByLabel("Colour code").fill("#123ABC");
 
     await page.getByRole("button", { name: "Save branding" }).click();
 
     await expect(page.getByText("Branding saved")).toBeVisible();
     expect(putBody).not.toBeNull();
     expect((putBody as { lightPalette: { primary: string } }).lightPalette.primary).toBe("#123ABC");
+  });
+
+  test("a firm on the default look that saves only a name keeps the product's colour", async ({ page }) => {
+    await grantBrandingPerms(page);
+    await mockJsonResponse(page, "**/api/v1/tenants/theme", THEME);
+
+    let putBody: unknown = null;
+    await page.route("**/api/v1/tenants/theme", async (route) => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      putBody = route.request().postDataJSON();
+      await route.fulfill({ status: 204, body: "" });
+    });
+
+    await page.goto("/settings/branding");
+    await page.locator("#brand-name").fill("Gradnje Example");
+    await page.getByRole("button", { name: "Save branding" }).click();
+
+    await expect(page.getByText("Branding saved")).toBeVisible();
+    expect(putBody).toMatchObject({
+      lightPalette: { primary: "#005387" },
+      typography: { fontFamily: "Atkinson Hyperlegible Next" },
+      layout: { borderRadius: "8px" },
+      brandAssets: { displayName: "Gradnje Example" },
+    });
+  });
+
+  test("the app takes the colour a firm saved", async ({ page }) => {
+    await mockJsonResponse(page, "**/api/v1/tenants/theme", {
+      ...THEME,
+      lightPalette: { ...THEME.lightPalette, primary: "#8a1538" },
+      isDefault: false,
+    });
+
+    await page.goto("/");
+
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--tenant-primary").trim()))
+      .toBe("#8a1538");
   });
 
   test("reset posts to /theme/reset", async ({ page }) => {
@@ -81,7 +113,9 @@ test.describe("settings/branding — tenant theme editor", () => {
     });
 
     await page.goto("/settings/branding");
-    await page.getByRole("button", { name: "Reset branding to defaults" }).click();
+    // The saved theme is the default here, so there is something to reset only after a change.
+    await page.getByLabel("Colour code").fill("#123ABC");
+    await page.getByRole("button", { name: "Reset to defaults" }).click();
 
     await expect(page.getByText("Branding reset to defaults")).toBeVisible();
     expect(resetCalled).toBe(true);
@@ -114,13 +148,12 @@ test.describe("settings/branding — tenant theme editor", () => {
     });
 
     await page.goto("/settings/branding");
-    const primaryHex = page.locator('input[value="#2563EB"]').first();
-    await primaryHex.fill("#123ABC");
+    await page.getByLabel("Colour code").fill("#123ABC");
     await page.getByRole("button", { name: "Save branding" }).click();
 
     await expect(page.getByText("Save failed")).toBeVisible();
     // Draft preserved — the edited value is still in the input.
-    await expect(page.locator('input[value="#123ABC"]').first()).toBeVisible();
+    await expect(page.getByLabel("Colour code")).toHaveValue("#123ABC");
   });
 
   test("shows an error band when the theme fails to load", async ({ page }) => {

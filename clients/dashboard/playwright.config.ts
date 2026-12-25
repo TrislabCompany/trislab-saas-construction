@@ -39,6 +39,8 @@ export default defineConfig({
 
   use: {
     baseURL,
+    // No service worker, so a test never reads a file that an earlier one kept.
+    serviceWorkers: "block",
     trace: "on-first-retry",
     // Disable animations + reduce flake from CSS keyframes / transitions
     // (we have a lot — parallax orbs, tl-enter staggers, btn-shimmer).

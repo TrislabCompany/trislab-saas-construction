@@ -33,7 +33,7 @@ test.describe("lazy sl-SI catalog", () => {
       const w = window as unknown as { __sawEnglish: boolean };
       w.__sawEnglish = false;
       new MutationObserver(() => {
-        if (document.getElementById("root")?.textContent?.includes("Trislab Administration")) {
+        if (document.getElementById("root")?.textContent?.includes("Your connection is encrypted")) {
           w.__sawEnglish = true;
         }
       }).observe(document, { childList: true, subtree: true, characterData: true });
@@ -47,7 +47,7 @@ test.describe("lazy sl-SI catalog", () => {
 
     await page.goto("/login?culture=sl-SI");
 
-    await expect(page.getByText("Administracija Trislab").first()).toBeVisible();
+    await expect(page.getByText("Vaša povezava je šifrirana").first()).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __sawEnglish: boolean }).__sawEnglish)).toBe(false);
   });
 
@@ -77,7 +77,7 @@ test.describe("lazy sl-SI catalog", () => {
 
     await page.goto("/?culture=en-US");
     await page.getByRole("button", { name: /open profile menu/i }).click();
-    await page.getByRole("menuitem", { name: "Slovenščina" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Slovenščina" }).click();
 
     await expect(page.getByText("Language not changed")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
