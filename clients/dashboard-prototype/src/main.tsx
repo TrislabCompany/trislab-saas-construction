@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/App";
+import { ConstructionKit } from "@/components/prototype-kit";
 import { env, loadRuntimeConfig } from "@/env";
 import { initI18n } from "@/i18n";
 import { startPwa } from "@/lib/pwa";
@@ -26,6 +27,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <ConstructionKit>
+      <App />
+    </ConstructionKit>
   </StrictMode>,
 );
