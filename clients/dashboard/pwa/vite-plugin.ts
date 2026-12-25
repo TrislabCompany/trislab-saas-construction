@@ -16,11 +16,13 @@ export function serviceWorker(root: string): Plugin {
     apply: "build",
     generateBundle(_, bundle) {
       const built = Object.keys(bundle).filter(kept);
-      const fixed = ["index.html", "config.json", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
+      // config.json is kept too but not read here: the image is built without it (the web app writes it when it runs),
+      // and the worker asks the network for it first, so it needs no version.
+      const fixed = ["index.html", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
       const hash = createHash("sha256").update(readFileSync(source));
       for (const name of built.sort()) hash.update(name);
       for (const name of fixed) hash.update(readFileSync(path.resolve(root, name === "index.html" ? name : `public/${name}`)));
-      const files = [...new Set([...fixed, ...built])].map((name) => `/${name}`);
+      const files = [...new Set([...fixed, "config.json", ...built])].map((name) => `/${name}`);
       this.emitFile({
         type: "asset",
         fileName: "sw.js",
