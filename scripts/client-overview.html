@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client overview</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d8dbe0, #3a3f47); --soft: light-dark(#f4f5f7, #1e2126);
+    --framework: #2f7de1; --template: #7a8291; --override: #c77700; --own: #1f9d57; }
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 70rem; padding: 1.5rem 1rem 4rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+  p.meta { margin: 0; opacity: .7; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: .3rem .5rem; text-align: left; vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  .bar { position: sticky; top: 0; background: Canvas; padding: .75rem 0; border-bottom: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; }
+  input[type=search] { font: inherit; padding: .3rem .5rem; min-width: 14rem; }
+  details { border: 1px solid var(--line); border-radius: 6px; margin: .4rem 0; }
+  details details { margin: .4rem .6rem; }
+  summary { cursor: pointer; padding: .45rem .7rem; background: var(--soft); }
+  .body { padding: .4rem .7rem .7rem; }
+  .tag { display: inline-block; border: 1px solid currentColor; border-radius: 4px; padding: 0 .35rem; font-size: .78rem;
+    margin-right: .25rem; white-space: nowrap; }
+  .framework { color: var(--framework); } .template { color: var(--template); }
+  .override { color: var(--override); } .own { color: var(--own); }
+  code { font-size: .85rem; overflow-wrap: anywhere; }
+  .meter { display: flex; height: .6rem; min-width: 8rem; border-radius: 3px; overflow: hidden; background: var(--soft); }
+  .meter i { background: currentColor; }
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<p class="meta" id="meta"></p>
+<h2>Lines of code by origin</h2>
+<div class="scroll"><table id="totals"></table></div>
+<p class="meta">A file used by several modules counts in each of them; the last row counts every file once. Framework
+packages are listed by the names used, not by lines.</p>
+
+<div class="bar">
+  <span id="origins"></span>
+  <label>Sharing
+    <select id="sharing">
+      <option value="">all files</option>
+      <option value="generic">generic candidates</option>
+      <option value="domain">domain code</option>
+      <option value="shadows">same name as framework</option>
+    </select>
+  </label>
+  <input type="search" id="search" placeholder="Search file or export">
+</div>
+
+<h2>Modules and features</h2>
+<div id="tree"></div>
+<h2>Files, most used first</h2>
+<div class="scroll"><table id="all"></table></div>
+<h2>Not reached from the menu, a route or the start</h2>
+<div id="unreached"></div>
+
+<script>
+const data = /*DATA*/null;
+const ORIGINS = ["framework", "template", "override", "own"];
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((c) => c !== undefined && c !== ""));
+  return node;
+};
+const row = (cells, head) => el("tr", {}, ...cells.map((c) =>
+  el(head ? "th" : "td", typeof c === "number" ? { className: "n" } : {}, typeof c === "number" ? String(c) : c)));
+const tag = (text, className = "") => el("span", { className: `tag ${className}` }, text);
+
+$("title").textContent = `${data.project}: what it is made of`;
+document.title = `${data.project} overview`;
+$("meta").textContent = `${data.app} · ${Object.entries(data.packages).map(([n, v]) => `${n} ${v}`).join(" · ")}`
+  + (data.templateRef ? ` · compared with ${data.templateRef}` : " · template changes not marked")
+  + (data.frameworkExportsKnown ? "" : " · framework names unknown");
+
+const fileOrigins = ORIGINS.slice(1);
+function totals(ids) {
+  const sum = Object.fromEntries(fileOrigins.map((o) => [o, 0]));
+  for (const id of new Set(ids)) sum[data.files[id].origin] += data.files[id].lines;
+  return sum;
+}
+function totalsRow(name, ids) {
+  const sum = totals(ids);
+  const all = fileOrigins.reduce((n, o) => n + sum[o], 0) || 1;
+  const meter = el("div", { className: "meter" }, ...fileOrigins.map((o) => {
+    const part = el("i", { className: o });
+    part.style.width = `${(sum[o] / all) * 100}%`;
+    part.title = `${o} ${sum[o]}`;
+    return part;
+  }));
+  return row([name, ...fileOrigins.map((o) => sum[o]), meter]);
+}
+$("totals").append(
+  row(["Module", ...fileOrigins, "share"], true),
+  ...data.modules.map((m) => totalsRow(m.id, m.features.flatMap((f) => f.files))),
+  totalsRow("all files, once", Object.keys(data.files)),
+);
+
+$("origins").append(...ORIGINS.map((o) =>
+  el("label", { className: o }, el("input", { type: "checkbox", value: o, checked: o !== "template" }), ` ${o} `)));
+
+function shown(id) {
+  const file = data.files[id];
+  const sharing = $("sharing").value;
+  const text = $("search").value.trim().toLowerCase();
+  return chosen().has(file.origin)
+    && (sharing !== "generic" || file.generic === true)
+    && (sharing !== "domain" || file.generic === false)
+    && (sharing !== "shadows" || file.shadows?.length > 0)
+    && (!text || `${id} ${file.exports.join(" ")}`.toLowerCase().includes(text));
+}
+function chosen() {
+  return new Set([...$("origins").querySelectorAll("input:checked")].map((i) => i.value));
+}
+
+function fileTable(ids, direct) {
+  if (!ids.length) return el("p", { className: "meta" }, "No files match the filters.");
+  return el("div", { className: "scroll" }, el("table", {},
+    row(["File", "Origin", "Kind", "Notes", "Lines", "Used by"], true),
+    ...ids.map((id) => {
+      const f = data.files[id];
+      return row([
+        el("code", {}, id),
+        tag(f.origin, f.origin),
+        f.kind,
+        el("span", {},
+          f.changed ? tag("changed from template", "override") : "",
+          f.generic === true ? tag("generic?") : f.generic === false ? tag("domain") : "",
+          f.shadows?.length ? tag(`framework has ${f.shadows.join(", ")}`, "override") : "",
+          direct?.has(id) ? tag("used by the page") : ""),
+        f.lines,
+        f.usedBy.length,
+      ]);
+    })));
+}
+
+function featureNode(feature) {
+  const ids = feature.files.filter(shown);
+  const used = chosen().has("framework") && $("sharing").value === "" ? feature.framework : [];
+  const text = $("search").value.trim().toLowerCase();
+  const names = used.filter((u) => !text || u.name.toLowerCase().includes(text));
+  if (!ids.length && !names.length && (text || $("sharing").value)) return undefined;
+  const summary = el("summary", {}, `${feature.name} `,
+    feature.routes.length ? el("code", {}, feature.id) : "",
+    feature.planned ? tag("not built") : "",
+    feature.capability ? tag(feature.capability) : "",
+    ` ${ids.length} files`);
+  const byPackage = Map.groupBy(names, (u) => u.package);
+  return el("details", { id: feature.id }, summary, el("div", { className: "body" },
+    ...[...byPackage].map(([pkg, list]) =>
+      el("p", {}, tag(pkg, "framework"), " ", list.map((u) => u.name).sort().join(", "))),
+    fileTable(ids, new Set(feature.direct))));
+}
+
+function render() {
+  const open = new Set([...document.querySelectorAll("details[open]")].map((d) => d.id));
+  $("tree").replaceChildren(...data.modules.map((m) => {
+    const features = m.features.map(featureNode).filter(Boolean);
+    return features.length
+      ? el("details", { id: `module-${m.id}` }, el("summary", {}, `${m.id} (${features.length})`), ...features)
+      : "";
+  }).filter(Boolean));
+  for (const d of document.querySelectorAll("details")) d.open = open.has(d.id);
+  const ids = Object.keys(data.files).filter(shown)
+    .sort((a, b) => data.files[b].usedBy.length - data.files[a].usedBy.length || data.files[b].lines - data.files[a].lines);
+  $("all").replaceChildren(...fileTable(ids).querySelectorAll("tr"));
+  const unreached = data.unreached.filter(shown);
+  $("unreached").replaceChildren(unreached.length ? fileTable(unreached) : el("p", { className: "meta" }, "Nothing."));
+}
+document.querySelector(".bar").addEventListener("input", render);
+render();
+</script>
+</body>
+</html>
