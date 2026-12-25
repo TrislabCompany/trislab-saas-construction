@@ -89,7 +89,7 @@ export function QuotePage() {
               className="divide-y divide-border border-y border-border"
               items={quote.lines}
               render={(line) => (
-                <li className="space-y-2 py-[var(--list-row-py)] sm:px-2">
+                <li className="space-y-2 py-[var(--list-row-py)]">
                   <div className="flex items-start gap-3">
                     <span className="w-9 shrink-0 pt-0.5 font-display text-lg font-semibold tabular-nums text-muted-foreground">{line.number}</span>
                     <p className="min-w-0 flex-1 text-base leading-snug">{line.description}</p>

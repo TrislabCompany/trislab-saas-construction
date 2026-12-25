@@ -3,7 +3,7 @@
 // of the day; it follows their changes by events, and it creates a site when a quote is accepted.
 import { on, publish } from "@/mocks/bus";
 import type { AssetRef, CustomerRef, SiteRef, WorkerRef } from "@/mocks/contracts";
-import { ASSET, CUSTOMER, DELIVERY_SEED, DIARY_SEED, FIRM, INVOICE_SEED, QUOTE, SITE, WORKER, clientPrice, deliveryDate, diaryDate, invoiceNetOf, invoicePaidOn, paidDate, spanOfSite, type JobKey, type SiteKey } from "@/mocks/scenario";
+import { ASSET, CUSTOMER, DELIVERY_SEED, DIARY_SEED, FIRM, INVOICE_SEED, QUOTE, SITE, WORKER, clientPrice, deliveryDate, diaryDate, invoiceNetOf, invoicePaidOn, paidDate, quoteRefOf, spanOfSite, type JobKey, type SiteKey } from "@/mocks/scenario";
 import { bySite, canWriteSite, recordBySite } from "@/mocks/row-access";
 import { addDays, createStore, newId, today } from "@/mocks/util";
 
@@ -191,8 +191,12 @@ const intros: Record<string, Intro> = {
   },
 };
 
+/** The price each job was accepted at (without VAT), by project: the income the firm expects from its site. */
+const contracts: Record<string, number> = Object.fromEntries((["mlinska", "krusnik", "novak", "horvat"] as const).map((key) => [SITE[key].id, quoteRefOf(key).net]));
+
 // Row-level security: a person given sites (an investor, an architect, a supervisor) reads only the rows of those sites.
-const store = createStore({ sites, diary, deliveries, defects, income, measures, intros }, (s) => ({
+const store = createStore({ sites, diary, deliveries, defects, income, measures, intros, contracts }, (s) => ({
+  contracts: recordBySite(s.contracts),
   sites: bySite(s.sites, (x) => x.id),
   diary: bySite(s.diary, (x) => x.siteId),
   deliveries: bySite(s.deliveries, (x) => x.siteId),
@@ -376,6 +380,12 @@ on("schedule.changed", ({ siteId, startOn, endOn }) => {
   store.set({ ...state, sites: state.sites.map((s) => (s.id === siteId ? { ...s, startOn, endOn } : s)) });
 });
 
+/** An approved extra work moves the end of the work by the days it needs. */
+on("extra.approved", ({ siteId, extraDays }) => {
+  const state = store.get();
+  store.set({ ...state, sites: state.sites.map((s) => (s.id === siteId ? { ...s, endOn: addDays(s.endOn, extraDays) } : s)) });
+});
+
 on("asset.changed", ({ asset }) => {
   const state = store.get();
   store.set({ ...state, diary: state.diary.map((d) => ({ ...d, assets: d.assets.map((a) => (a.id === asset.id ? asset : a)) })) });
@@ -383,6 +393,7 @@ on("asset.changed", ({ asset }) => {
 
 /** An accepted quote becomes a site that waits to start: the customer, the address and the name come with it. */
 on("quote.accepted", ({ quote, customer: from }) => {
+  store.set({ ...store.get(), contracts: { ...store.get().contracts, [quote.projectId]: quote.net } });
   const state = store.get();
   if (state.sites.some((s) => s.projectId === quote.projectId)) return;
   const site: Site = { id: quote.projectId, name: quote.projectName, address: from?.address ?? "", customer: from, status: "todo", startOn: addDays(today(), 14), endOn: addDays(today(), 44), projectId: quote.projectId };

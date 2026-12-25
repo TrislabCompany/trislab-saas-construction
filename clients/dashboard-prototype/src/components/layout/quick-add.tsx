@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { ParseKeys } from "i18next";
-import { ClipboardList, Clock, FolderPlus, HardHat, ListChecks, NotebookPen, PackageCheck, Receipt, ShieldAlert, type LucideIcon } from "lucide-react";
+import { ClipboardList, Clock, FilePlus2, FolderPlus, HardHat, ListChecks, NotebookPen, PackageCheck, Receipt, ShieldAlert, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/auth/use-auth";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCanOpen } from "@/hooks/use-can-open";
@@ -9,12 +9,13 @@ import { writePermissionOf } from "@/lib/permissions";
 
 type Action = { to: string; icon: LucideIcon; labelKey: ParseKeys<"common">; /** The form can start with the site the person is looking at. */ onSite?: boolean };
 
-// What a person adds, most often first: what happens on a site every day, then the office.
+// What a person adds, most often first: what happens on a site every day, then the office work.
 const ACTIONS: Action[] = [
   { to: "/construction/diary/new", icon: NotebookPen, labelKey: "add.diary", onSite: true },
   { to: "/hrm/hours", icon: Clock, labelKey: "add.hours" },
   { to: "/construction/defects/new", icon: ShieldAlert, labelKey: "add.defect", onSite: true },
   { to: "/construction/tasks/new", icon: ListChecks, labelKey: "add.task", onSite: true },
+  { to: "/construction/extras/new", icon: FilePlus2, labelKey: "add.extra", onSite: true },
   { to: "/construction/deliveries/new", icon: PackageCheck, labelKey: "add.delivery", onSite: true },
   { to: "/construction/orders/new", icon: ClipboardList, labelKey: "add.order", onSite: true },
   { to: "/quotes/projects/new", icon: FolderPlus, labelKey: "add.project" },

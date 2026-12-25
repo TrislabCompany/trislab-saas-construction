@@ -95,6 +95,9 @@ const DiaryPage = lazyNamed(() => import("@/pages/construction/diary"), "DiaryPa
 const DiaryFormPage = lazyNamed(() => import("@/pages/construction/diary-form"), "DiaryFormPage", ["diary", "attach"]);
 const DeliveriesPage = lazyNamed(() => import("@/pages/construction/deliveries"), "DeliveriesPage", ["construction"]);
 const DeliveryFormPage = lazyNamed(() => import("@/pages/construction/delivery-form"), "DeliveryFormPage", ["construction"]);
+const ExtrasPage = lazyNamed(() => import("@/pages/construction/extras"), "ExtrasPage", ["extras", "construction"]);
+const ExtraFormPage = lazyNamed(() => import("@/pages/construction/extras"), "ExtraFormPage", ["extras", "construction"]);
+const ExtraPage = lazyNamed(() => import("@/pages/construction/extras"), "ExtraPage", ["extras", "construction"]);
 const DefectsPage = lazyNamed(() => import("@/pages/construction/defects"), "DefectsPage", ["construction"]);
 const SiteFilesPage = lazyNamed(() => import("@/pages/construction/site-files"), "SiteFilesPage", ["construction", "attach"]);
 const OrdersPage = lazyNamed(() => import("@/pages/construction/orders"), "OrdersPage", ["procurement", "construction"]);
@@ -234,6 +237,10 @@ export const router = createBrowserRouter([
           { path: "construction/trips", element: guarded(navGate("/construction/trips"), <TripsPage />) },
           { path: "construction/trips/new", element: guarded(navGate("/construction/trips"), <TripFormPage />) },
           { path: "construction/trips/:tripId", element: guarded(navGate("/construction/trips"), <TripFormPage />) },
+          { path: "construction/extras", element: guarded(navGate("/construction/extras"), <ExtrasPage />) },
+          { path: "construction/extras/new", element: guarded(navGate("/construction/extras"), <ExtraFormPage />) },
+          { path: "construction/extras/:extraId", element: guarded(navGate("/construction/extras"), <ExtraPage />) },
+          { path: "construction/extras/:extraId/edit", element: guarded(navGate("/construction/extras"), <ExtraFormPage />) },
           { path: "crm/merchants", element: guarded(navGate("/crm/merchants"), <MerchantsPage />) },
           { path: "crm/merchants/new", element: guarded(navGate("/crm/merchants"), <MerchantFormPage />) },
           { path: "crm/merchants/:merchantId", element: guarded(navGate("/crm/merchants"), <MerchantFormPage />) },

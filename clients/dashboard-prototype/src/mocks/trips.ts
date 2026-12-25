@@ -26,17 +26,23 @@ export type Trip = {
   returnAt: string;
   /** Kilometres driven, there and back; the prototype writes the road distance of the warehouse and the site twice. */
   km: number;
+  /** Tolls, parking and other costs of the trip, on top of the kilometres. */
+  otherCost: number;
   status: TripStatus;
   note: string;
   createdBy: string;
 };
 
+/** The price of a driven kilometre, in euro (the usual Slovenian reimbursement). */
+export const KM_RATE = 0.43;
+export const tripCost = (trip: Pick<Trip, "km" | "otherCost">) => Math.round((trip.km * KM_RATE + trip.otherCost) * 100) / 100;
+
 const day = today();
 const site = (key: keyof typeof SITE): SiteRef => ({ id: SITE[key].id, name: SITE[key].name, address: SITE[key].address });
 
 const trips: Trip[] = [
-  { id: "tr-mlinska-cement", number: "PN-2026-021", site: site("mlinska"), purpose: "Dvig 5 vreč cementa: delavci so ga pozabili naročiti", orderId: "or-mlinska-cement", orderNumber: "N-2026-014", stop: { merchantId: "mc-gc-vipava", merchantName: "Gradbeni center Vipava d.o.o.", warehouseId: "wh-prodajalna-vipava", warehouseName: "Prodajalna Vipava", address: "Glavni trg 2, Vipava", kmToSite: 0.5 }, workers: [WORKER.dejan, WORKER.bojan], vehicle: ASSET.van, date: addDays(day, 1), departAt: "07:00", returnAt: "08:00", km: 1, status: "planned", note: "Naloženo naj bo v kombi še 2 paleti lepila, če jih imajo.", createdBy: "Maja Rupnik" },
-  { id: "tr-mlinska-lepilo", number: "PN-2026-017", site: site("mlinska"), purpose: "Dvig lepila in mrežice iz glavnega skladišča", orderId: "or-mlinska-lepilo", orderNumber: "N-2026-012", stop: { merchantId: "mc-gc-vipava", merchantName: "Gradbeni center Vipava d.o.o.", warehouseId: "wh-glavno", warehouseName: "Glavno skladišče", address: "Tovarniška cesta 14, Ajdovščina", kmToSite: 7.9 }, workers: [WORKER.dejan], vehicle: ASSET.truck, date: addDays(day, -6), departAt: "06:30", returnAt: "09:10", km: 15.8, status: "done", note: "", createdBy: "Luka Kranjc" },
+  { id: "tr-mlinska-cement", number: "PN-2026-021", site: site("mlinska"), purpose: "Dvig 5 vreč cementa: delavci so ga pozabili naročiti", orderId: "or-mlinska-cement", orderNumber: "N-2026-014", stop: { merchantId: "mc-gc-vipava", merchantName: "Gradbeni center Vipava d.o.o.", warehouseId: "wh-prodajalna-vipava", warehouseName: "Prodajalna Vipava", address: "Glavni trg 2, Vipava", kmToSite: 0.5 }, workers: [WORKER.dejan, WORKER.bojan], vehicle: ASSET.van, date: addDays(day, 1), departAt: "07:00", returnAt: "08:00", km: 1, otherCost: 0, status: "planned", note: "Naloženo naj bo v kombi še 2 paleti lepila, če jih imajo.", createdBy: "Maja Rupnik" },
+  { id: "tr-mlinska-lepilo", number: "PN-2026-017", site: site("mlinska"), purpose: "Dvig lepila in mrežice iz glavnega skladišča", orderId: "or-mlinska-lepilo", orderNumber: "N-2026-012", stop: { merchantId: "mc-gc-vipava", merchantName: "Gradbeni center Vipava d.o.o.", warehouseId: "wh-glavno", warehouseName: "Glavno skladišče", address: "Tovarniška cesta 14, Ajdovščina", kmToSite: 7.9 }, workers: [WORKER.dejan], vehicle: ASSET.truck, date: addDays(day, -6), departAt: "06:30", returnAt: "09:10", km: 15.8, otherCost: 0, status: "done", note: "", createdBy: "Luka Kranjc" },
 ];
 
 const store = createStore({ trips }, (s) => ({ trips: bySite(s.trips, (x) => x.site.id) }));

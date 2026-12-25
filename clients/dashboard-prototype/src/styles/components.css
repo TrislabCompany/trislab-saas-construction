@@ -255,6 +255,12 @@ span.inline-flex.rounded-full.border[class*="px-2"] > svg {
 .zebra > tr:hover {
   background-color: var(--row-hover);
 }
+/* A list's text lines up with the heading above it, so the wash of the row under the pointer reaches out past the text. */
+.zebra > li:hover {
+  box-shadow:
+    -0.5rem 0 0 var(--row-hover),
+    0.5rem 0 0 var(--row-hover);
+}
 
 /* "Look at this": a pale wash with the watch colour on its edge, always beside an icon and words. */
 .mark-stroke {
@@ -310,6 +316,10 @@ main div.rounded-xl.border {
 :is(th, td, dd, p) :is(.text-link, a.text-primary-text) {
   min-height: 1.75rem;
   font-weight: inherit;
+}
+/* A fact that is a link starts on the same line as the facts of plain text beside it. */
+dd > :is(.text-link, a.text-primary-text) {
+  align-items: flex-start;
 }
 
 /* ── Toggles, labels and switches ─────────────────────────────────────── */

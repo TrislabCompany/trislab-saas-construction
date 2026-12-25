@@ -1,5 +1,6 @@
 {
   "title": "Fatture",
+  "detail.extra": "Lavori extra: {{name}}, senza IVA",
   "owed": "I clienti devono ancora {{amount}}.",
   "new": "Nuova fattura",
   "search.label": "Cerca fatture",

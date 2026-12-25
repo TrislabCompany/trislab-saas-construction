@@ -69,9 +69,9 @@ export function DiaryPage() {
       {site === "all" ? (
         <p className="text-base text-muted-foreground">{t("intro.choose")}</p>
       ) : (
-        <Link to={`/construction/diary/intro?site=${site}`} className="flex min-h-[var(--control-h)] items-center gap-3 border-y border-border py-[var(--list-row-py)] text-[length:var(--type-row)] font-bold hover:bg-accent sm:px-2">
-          <span className="min-w-0 flex-1">{t("intro.open")}</span>
-          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <Link to={`/construction/diary/intro?site=${site}`} className="text-link gap-2">
+          {t("intro.open")}
+          <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
         </Link>
       )}
 
@@ -103,8 +103,8 @@ export function DiaryPage() {
                         <Icon className="size-5" aria-hidden="true" />
                         {t(`weather.${entry.weather}`)}, {t("temperature", { value: entry.temperature })}
                       </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Users className="size-5 shrink-0" aria-hidden="true" />
+                      <span className="inline-flex items-start gap-1.5">
+                        <Users className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
                         {entry.workers.length === 0 ? t("noWorkers") : entry.workers.map((w) => w.name).join(", ")}
                       </span>
                       {entry.photos > 0 && (

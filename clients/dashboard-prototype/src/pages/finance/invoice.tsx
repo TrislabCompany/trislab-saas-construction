@@ -54,7 +54,7 @@ export function InvoicePage() {
         <tbody className="zebra divide-y divide-border">
           <tr>
             <th scope="row" className="py-2 text-left font-normal text-muted-foreground">
-              {t("detail.share", { percent: invoice.percent, version: invoice.quote.version })}
+              {invoice.extra ? t("detail.extra", { name: invoice.extra }) : t("detail.share", { percent: invoice.percent, version: invoice.quote.version })}
             </th>
             <td className="py-2 text-right tabular-nums">{money(invoiceNet(invoice))}</td>
           </tr>

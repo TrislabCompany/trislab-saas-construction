@@ -1,5 +1,6 @@
 {
   "title": "Rechnungen",
+  "detail.extra": "Zusatzarbeiten: {{name}}, ohne MwSt.",
   "owed": "Kunden schulden noch {{amount}}.",
   "new": "Neue Rechnung",
   "search.label": "Rechnungen suchen",

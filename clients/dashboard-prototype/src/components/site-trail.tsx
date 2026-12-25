@@ -7,7 +7,7 @@ import { useConstruction } from "@/mocks/construction";
 // The way from a site to its diary, tasks, defects, deliveries, orders and trips, and back. The address carries the site
 // (`?site=`) from the site's page to the list and on to the form, so "back", "cancel" and "save" stay with that site.
 
-export type SiteSection = "diary" | "tasks" | "defects" | "deliveries" | "orders" | "trips";
+export type SiteSection = "diary" | "tasks" | "defects" | "deliveries" | "orders" | "trips" | "extras";
 
 const LABEL: Record<SiteSection, ParseKeys<"common">> = {
   diary: "nav.diary",
@@ -16,6 +16,7 @@ const LABEL: Record<SiteSection, ParseKeys<"common">> = {
   deliveries: "nav.deliveries",
   orders: "nav.orders",
   trips: "nav.trips",
+  extras: "nav.extras",
 };
 
 /**

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ChevronRight, Pencil, Plus } from "lucide-react";
 import { Button } from "@trislabcompany/framework-ui";
-import { Panel, StatTile } from "@/components/charts";
+import { Panel, ShareBar, StatTile } from "@/components/charts";
 import { ChatTabs } from "@/components/chat-tabs";
 import { BackLink, Fact } from "@/components/form-kit";
 import { ChoiceBar } from "@/components/list-kit";
@@ -14,14 +14,18 @@ import { useCanOpen } from "@/hooks/use-can-open";
 import { useFormat } from "@/hooks/use-format";
 import { useAssets } from "@/mocks/assets";
 import { ensureSiteChats, type Participant } from "@/mocks/chat";
-import { SITE_STATUSES, setSiteStatus, siteBalance, useConstruction, type SiteStatus } from "@/mocks/construction";
+import { siteMoney } from "@/lib/site-money";
+import { SITE_STATUSES, setSiteStatus, useConstruction, type SiteStatus } from "@/mocks/construction";
+import { extrasOfSite, useExtras } from "@/mocks/extras";
 import { filesAt, useFiles } from "@/mocks/files";
+import { useLeave } from "@/mocks/leave";
 import { hoursOfSite, useHrm } from "@/mocks/hrm";
 import { ordersOfSite, useOrders } from "@/mocks/orders";
 import { useSchedule } from "@/mocks/schedule";
 import { isLate, useTasks } from "@/mocks/tasks";
-import { tripsOfSite, useTrips } from "@/mocks/trips";
+import { KM_RATE, tripsOfSite, useTrips } from "@/mocks/trips";
 import { daysBetween, today } from "@/mocks/util";
+import { currentAccount } from "@/prototype/access";
 import { NotFoundPage } from "@/pages/not-found";
 
 /**
@@ -33,7 +37,7 @@ function Subject({ to, title, count, latest, sign, add }: { to: string; title: s
   if (!can(to)) return null;
   return (
     <li className="flex items-center gap-2">
-      <Link to={to} className="group flex min-h-16 min-w-0 flex-1 items-center gap-3 py-[var(--list-row-py)] focus-visible:-outline-offset-2 sm:px-2">
+      <Link to={to} className="group flex min-h-16 min-w-0 flex-1 items-center gap-3 py-[var(--list-row-py)] focus-visible:-outline-offset-2">
         <span className="min-w-0 flex-1 space-y-0.5">
           <span className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
             <span className="text-[length:var(--type-row)] font-bold">{title}</span>
@@ -77,6 +81,8 @@ export function SitePage() {
   const trips = useTrips();
   const taskState = useTasks();
   const fileState = useFiles();
+  const extras = useExtras();
+  const leave = useLeave();
   const site = sites.find((s) => s.id === siteId);
   // Every site starts with its two conversations: the crew, and the owners with the investor.
   useEffect(() => {
@@ -119,7 +125,9 @@ export function SitePage() {
     );
   }
 
-  const balance = siteBalance(construction, site);
+  const sum = siteMoney(site, { construction, extras, trips, hrm, leave });
+  const siteExtras = extrasOfSite(extras, site.id).sort((a, b) => b.createdOn.localeCompare(a.createdOn));
+  const waiting = siteExtras.filter((x) => x.status === "sent");
   const total = Math.max(1, daysBetween(site.startOn, site.endOn));
   const elapsed = Math.min(total, Math.max(0, daysBetween(site.startOn, today())));
   const percent = Math.round((elapsed / total) * 100);
@@ -164,7 +172,7 @@ export function SitePage() {
           <p className="text-sm text-muted-foreground">{t("sites.progressText", { percent, days: Math.max(0, total - elapsed) })}</p>
         </div>
 
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Fact label={t("sites.form.startOn")}>{date(site.startOn)}</Fact>
           <Fact label={t("sites.form.endOn")}>{date(site.endOn)}</Fact>
           <Fact label={t("sites.form.customer")}>
@@ -176,12 +184,14 @@ export function SitePage() {
               "–"
             )}
           </Fact>
+          {site.projectId && (
+            <Fact label={t("sites.quote")}>
+              <Link plain to={`/quotes/projects/${site.projectId}`} className="text-link">
+                {t("sites.fromQuote")}
+              </Link>
+            </Fact>
+          )}
         </dl>
-        {site.projectId && (
-          <Link to={`/quotes/projects/${site.projectId}`} className="text-link">
-            {t("sites.fromQuote")}
-          </Link>
-        )}
       </div>
 
       <ul className="divide-y divide-border border-y border-border">
@@ -207,6 +217,14 @@ export function SitePage() {
           latest={(worst ?? openDefects[0])?.title}
           sign={worst ? "stop" : openDefects.length > 0 ? "watch" : "safe"}
           add={{ to: `/construction/defects/new${only}`, label: t("sites.block.report") }}
+        />
+        <Subject
+          to={`/construction/extras${only}`}
+          title={t("sites.block.extras")}
+          count={waiting.length > 0 ? t("sites.block.extrasWaiting", { count: waiting.length }) : t("sites.block.extraCount", { count: siteExtras.length })}
+          latest={(waiting[0] ?? siteExtras[0])?.title}
+          sign={waiting.length > 0 ? "watch" : undefined}
+          add={currentAccount().kind === "staff" ? { to: `/construction/extras/new${only}`, label: t("sites.block.addExtra") } : undefined}
         />
         <Subject
           to="/schedule/planner"
@@ -249,11 +267,17 @@ export function SitePage() {
             </Link>
           }
         >
-          <div className="grid gap-3 sm:grid-cols-3 sm:gap-6">
-            <StatTile label={t("sites.money.income")} value={money(balance.incomeTotal)} hint={t("sites.money.incomeHint")} />
-            <StatTile label={t("sites.money.expense")} value={money(balance.expenseTotal)} hint={t("sites.money.expenseHint")} />
-            <StatTile label={t("sites.money.result")} value={`${balance.result > 0 ? "+" : ""}${money(balance.result)}`} hint={balance.result >= 0 ? t("sites.money.good") : t("sites.money.bad")} tone={balance.result >= 0 ? "good" : "warn"} />
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-6">
+            <StatTile label={t("sites.money.expected")} value={money(sum.expected)} hint={sum.contract > 0 ? t("sites.money.expectedHint", { quote: money(sum.contract), extra: money(sum.extra) }) : t("sites.money.noQuote")} />
+            <StatTile label={t("sites.money.income")} value={money(sum.received)} hint={t("sites.money.incomeHint", { open: money(sum.open) })} />
+            <StatTile label={t("sites.money.expense")} value={money(sum.spent)} hint={t("sites.money.expenseHint", { unpaid: money(sum.unpaid) })} />
+            <StatTile label={t("sites.money.result")} value={`${sum.margin > 0 ? "+" : ""}${money(sum.margin)}`} hint={sum.margin >= 0 ? t("sites.money.good") : t("sites.money.bad")} tone={sum.margin >= 0 ? "good" : "warn"} />
           </div>
+          <h3 className="pt-2 text-base font-bold">{t("sites.money.breakdown")}</h3>
+          <ShareBar label={t("sites.money.material")} value={sum.material} total={sum.spent} text={money(sum.material)} />
+          <ShareBar label={t("sites.money.transport")} value={sum.transport} total={sum.spent} text={money(sum.transport)} />
+          <ShareBar label={t("sites.money.labour")} value={sum.labour} total={sum.spent} text={money(sum.labour)} />
+          <p className="text-sm text-muted-foreground">{t("sites.money.costsHint", { rate: moneyOf("construction.sites.finance")(KM_RATE) })}</p>
         </Panel>
       )}
 

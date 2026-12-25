@@ -1,5 +1,6 @@
 {
   "title": "Invoices",
+  "detail.extra": "Extra works: {{name}}, without VAT",
   "owed": "Customers still owe {{amount}}.",
   "new": "New invoice",
   "search.label": "Search invoices",

@@ -29,6 +29,14 @@ export type AppEvent =
   /** Measured work was certified for an interim invoice: Finance prepares it from the net amount. */
   | { type: "measurements.certified"; projectId: string; net: number }
   /** The schedule moved a site: the plan's first and last day. Construction follows with the site's dates. */
-  | { type: "schedule.changed"; siteId: string; startOn: string; endOn: string };
+  | { type: "schedule.changed"; siteId: string; startOn: string; endOn: string }
+  | ExtraEvent;
+
+/** The investor approved an extra work that moves the end of the work: the site's end moves with it. */
+export type ExtraEvent =
+  | { type: "extra.approved"; siteId: string; extraDays: number }
+  /** A finished, approved extra work is to be billed; Finance drafts the invoice and answers with its id. */
+  | { type: "extra.billed"; extraId: string; projectId: string; projectName: string; customer: CustomerRef | null; title: string; net: number }
+  | { type: "extra.invoiced"; extraId: string; invoiceId: string };
 
 export type EventType = AppEvent["type"];

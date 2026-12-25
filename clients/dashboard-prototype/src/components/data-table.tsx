@@ -90,7 +90,7 @@ export function DataTable<T>({ caption, columns, rows, rowKey, resetKey, footer 
                 const active = sort?.key === c.key;
                 const Arrow = !active ? ChevronsUpDown : sort.down ? ArrowDown : ArrowUp;
                 return (
-                  <th key={c.key} scope="col" aria-sort={active ? (sort.down ? "descending" : "ascending") : undefined} className={cn("px-2", c.numeric && "text-right")}>
+                  <th key={c.key} scope="col" aria-sort={active ? (sort.down ? "descending" : "ascending") : undefined} className={cn("px-2 first:pl-0 last:pr-0", c.numeric && "text-right")}>
                     {c.sortBy ? (
                       <button
                         type="button"
@@ -112,11 +112,11 @@ export function DataTable<T>({ caption, columns, rows, rowKey, resetKey, footer 
           <tbody className="zebra divide-y divide-border border-b border-border">
             {page.map((row) => (
               <tr key={rowKey(row)}>
-                <th scope="row" className="px-2 py-[var(--list-row-py)] text-left font-bold">
+                <th scope="row" className="py-[var(--list-row-py)] pr-2 text-left font-bold">
                   {name.cell(row)}
                 </th>
                 {others.map((c) => (
-                  <td key={c.key} className={cn("px-2 py-[var(--list-row-py)]", c.numeric && "text-right tabular-nums", c.strong && "font-bold")}>
+                  <td key={c.key} className={cn("px-2 py-[var(--list-row-py)] last:pr-0", c.numeric && "text-right tabular-nums", c.strong && "font-bold")}>
                     {c.cell(row)}
                   </td>
                 ))}

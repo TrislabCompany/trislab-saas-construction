@@ -1,5 +1,6 @@
 {
   "title": "Računi",
+  "detail.extra": "Dodatna dela: {{name}}, brez DDV",
   "owed": "Stranke so še dolžne {{amount}}.",
   "new": "Nov račun",
   "search.label": "Išči račune",

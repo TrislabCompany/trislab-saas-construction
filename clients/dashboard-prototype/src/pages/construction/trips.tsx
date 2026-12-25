@@ -18,7 +18,7 @@ import { useConstruction } from "@/mocks/construction";
 import { listWorkerRefs, useHrm } from "@/mocks/hrm";
 import { useMerchants, warehouseOf } from "@/mocks/merchants";
 import { orderById, useOrders } from "@/mocks/orders";
-import { TRIP_STATUSES, deleteTrip, saveTrip, tripById, useTrips, type TripStatus, type TripStop } from "@/mocks/trips";
+import { KM_RATE, TRIP_STATUSES, deleteTrip, saveTrip, tripById, tripCost, useTrips, type TripStatus, type TripStop } from "@/mocks/trips";
 import { today } from "@/mocks/util";
 import { currentAccount, fullName } from "@/prototype/access";
 import { NotFoundPage } from "@/pages/not-found";
@@ -104,7 +104,7 @@ export function TripFormPage() {
   const { t } = useTranslation("procurement");
   const { t: tk } = useTranslation("construction");
   const { t: tc } = useTranslation("common");
-  const { number } = useFormat();
+  const { number, money } = useFormat();
   const { tripId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -131,6 +131,7 @@ export function TripFormPage() {
     returnAt: existing?.returnAt ?? "09:00",
     km: existing?.km ?? 0,
     kmTouched: existing !== undefined,
+    otherCost: existing?.otherCost ?? 0,
     status: existing?.status ?? ("planned" as TripStatus),
     note: existing?.note ?? "",
   });
@@ -200,6 +201,7 @@ export function TripFormPage() {
           departAt: form.departAt,
           returnAt: form.returnAt,
           km,
+          otherCost: form.otherCost,
           status: form.status,
           note: form.note.trim(),
           createdBy: existing?.createdBy ?? fullName(currentAccount()),
@@ -238,6 +240,13 @@ export function TripFormPage() {
           <p className="text-sm text-muted-foreground">{t("trips.form.kmHint")}</p>
         </div>
         <SelectField label={t("trips.form.status")} value={form.status} onChange={(status) => setForm({ ...form, status: status as TripStatus })} options={TRIP_STATUSES.map((s) => ({ id: s, label: t(`trips.status.${s}`) }))} />
+      </div>
+      <div className="space-y-1">
+        <p className="text-sm font-medium">{t("trips.form.otherCost")}</p>
+        <NumberInput value={form.otherCost} label={t("trips.form.otherCost")} onCommit={(otherCost) => setForm({ ...form, otherCost })} className="text-left sm:max-w-56" />
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {t("trips.form.cost", { cost: money(tripCost({ km, otherCost: form.otherCost })), rate: money(KM_RATE) })}
+        </p>
       </div>
       <TextAreaField label={t("trips.form.note")} value={form.note} onChange={(note) => setForm({ ...form, note })} />
     </FormPage>

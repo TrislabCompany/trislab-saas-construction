@@ -1,5 +1,6 @@
 {
   "title": "Računi",
+  "detail.extra": "Dodatni radovi: {{name}}, bez PDV-a",
   "owed": "Kupci još duguju {{amount}}.",
   "new": "Novi račun",
   "search.label": "Traži račune",

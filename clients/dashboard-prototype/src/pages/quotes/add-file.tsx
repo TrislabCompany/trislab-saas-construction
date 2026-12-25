@@ -72,7 +72,7 @@ export function AddFilePage() {
               <button
                 type="button"
                 onClick={() => add({ name, sizeKb, kind })}
-                className="flex w-full items-center gap-3 py-[var(--list-row-py)] text-left text-base font-semibold hover:bg-accent sm:px-2"
+                className="flex w-full items-center gap-3 py-[var(--list-row-py)] text-left text-base font-semibold hover:bg-accent"
               >
                 <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{name}</span>

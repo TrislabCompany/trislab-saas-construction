@@ -28,12 +28,12 @@ export function Crumbs({ items }: { items: Crumb[] }) {
   const { t } = useTranslation("common");
   return (
     <nav aria-label={t("crumbs.label")}>
-      <ol className="flex flex-wrap items-center gap-x-1 text-base font-semibold text-muted-foreground">
+      <ol className="-ml-1 flex flex-wrap items-center gap-x-1 text-base font-semibold text-muted-foreground">
         {items.map((crumb, index) => (
           <li key={`${index}-${crumb.label}`} className="flex min-w-0 items-center gap-1">
             {index > 0 && <ChevronRight className="size-4 shrink-0" aria-hidden="true" />}
             {crumb.to ? (
-              <Link to={crumb.to} className="inline-flex min-h-[var(--control-h)] min-w-11 items-center justify-center px-1 underline underline-offset-4 [overflow-wrap:anywhere] hover:text-foreground">
+              <Link to={crumb.to} className="inline-flex min-h-11 min-w-11 items-center px-1 underline underline-offset-4 [overflow-wrap:anywhere] hover:text-foreground">
                 {crumb.label}
               </Link>
             ) : (

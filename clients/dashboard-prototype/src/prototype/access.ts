@@ -59,7 +59,7 @@ export type Group = {
 
 type State = { accounts: Account[]; roles: Role[]; groups: Group[]; currentId: string };
 
-const KEY = "tl.prototype.access.v4";
+const KEY = "tl.prototype.access.v5";
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 const account = (id: string, firstName: string, lastName: string, workerId: string | null, phone: string, job: string, roleIds: string[] = []): Account => {
@@ -134,12 +134,13 @@ const partnerRoles = (): Role[] => [
     description: "Samo svoja gradbišča: pregled gradbišča, dnevnik, terminski plan, obračun količin, ponudba in računi z zneski, svoja pogodba; lahko prijavi napake.",
     permissions: [
       ...read("construction", "sites", "diary", "measurements"),
-      ...write("construction", "defects"),
+      // The investor answers the extra works of their sites: approves or refuses them, with their price.
+      ...write("construction", "defects", "extras"),
       ...read("schedule", "planner", "calendar"),
       ...read("quotes", "projects"),
       ...read("crm", "customers", "contracts"),
       ...read("finance", "invoices"),
-      ...amounts("quotes.projects.price", "crm.contracts.amounts", "construction.measurements.amounts", "finance.invoices.amounts"),
+      ...amounts("quotes.projects.price", "crm.contracts.amounts", "construction.measurements.amounts", "construction.extras.amounts", "finance.invoices.amounts"),
     ],
     isSystem: false,
     rowScope: "assigned",
@@ -162,7 +163,7 @@ const partnerRoles = (): Role[] => [
     name: "Nadzornik",
     description: "Samo dodeljena gradbišča: gradbišče, vpis v gradbeni dnevnik, dobavnice brez zneskov, obračun količin z zneski, naloge in terminski plan; lahko prijavi napake.",
     permissions: [
-      ...read("construction", "sites", "deliveries", "measurements", "orders", "engineers"),
+      ...read("construction", "sites", "deliveries", "measurements", "orders", "engineers", "extras"),
       ...write("construction", "diary", "defects", "tasks"),
       ...read("schedule", "planner", "calendar"),
       ...amounts("construction.measurements.amounts"),
@@ -189,7 +190,7 @@ const staffRoles = (): Omit<Role, "rowScope">[] => [
     permissions: [
       ...write("construction", "*"),
       // Money of the building is the site lead's: a site's income and expenses, delivery notes and measured quantities.
-      ...amounts("construction.sites.finance", "construction.deliveries.amounts", "construction.measurements.amounts"),
+      ...amounts("construction.sites.finance", "construction.deliveries.amounts", "construction.measurements.amounts", "construction.extras.amounts"),
       ...write("schedule", "*"),
       ...write("assets", "*"),
       ...write("quotes", "projects"),
@@ -210,10 +211,10 @@ const staffRoles = (): Omit<Role, "rowScope">[] => [
     permissions: [
       ...write("crm", "*"),
       ...write("finance", "*"),
-      ...amounts("crm.customers.finance", "crm.contracts.amounts", "finance.invoices.amounts", "finance.cashflow.amounts", "finance.balance-sheet.amounts", "hrm.employees.rate", "hrm.hours.everyone", "hrm.leave.everyone", "hrm.employees.documents", "hrm.subcontractors.documents", "hrm.students.documents"),
+      ...amounts("crm.customers.finance", "crm.contracts.amounts", "finance.invoices.amounts", "finance.cashflow.amounts", "finance.balance-sheet.amounts", "hrm.employees.rate", "hrm.hours.everyone", "hrm.leave.everyone", "hrm.employees.documents", "hrm.subcontractors.documents", "hrm.students.documents", "construction.extras.amounts"),
       ...read("hrm", "employees", "timesheets", "leave", "payroll", "announcements"),
       ...write("hrm", "hours", "chat"),
-      ...read("construction", "sites", "diary", "deliveries", "measurements", "orders", "engineers"),
+      ...read("construction", "sites", "diary", "deliveries", "measurements", "orders", "engineers", "extras"),
     ],
     isSystem: false,
   },
@@ -222,7 +223,8 @@ const staffRoles = (): Omit<Role, "rowScope">[] => [
     name: "Delavec",
     description: "Gradbišče, terminski plan in sredstva za branje; svoje ure, dopust, obrazci in klepet. Brez financ, strank in ponudb.",
     permissions: [
-      ...write("construction", "diary", "defects", "tasks", "trips"),
+      // A worker writes down an extra work seen on the site; the price and the sending are the lead's.
+      ...write("construction", "diary", "defects", "tasks", "trips", "extras"),
       ...read("construction", "sites", "deliveries", "measurements", "orders", "engineers"),
       ...read("crm", "merchants"),
       ...read("schedule", "planner", "calendar"),

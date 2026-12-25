@@ -557,7 +557,7 @@ test("an enquiry that is won becomes a customer and a project", async ({ page })
 
 test("chat: a message is written on the level of the firm and shows in the thread", async ({ page }) => {
   await page.goto("/overview");
-  await goTo(page, "HRM", "Chat");
+  await goTo(page, "HRM", "Chats");
   await page.getByPlaceholder("Write a message").first().fill("Jutri ob sedmih na gradbišču.");
   await page.getByRole("button", { name: "Send" }).first().click();
   await expect(page.getByRole("list", { name: /^Messages of/ }).getByText("Jutri ob sedmih na gradbišču.")).toBeVisible();
@@ -566,7 +566,7 @@ test("chat: a message is written on the level of the firm and shows in the threa
 test("chat of a site: a new tab opens, and only people tied to the site can be put in it", async ({ page }) => {
   await page.goto("/construction/sites");
   await page.getByRole("link", { name: /Mlinska/ }).first().click();
-  await page.getByRole("link", { name: "Talk about this site" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Chats", exact: true }).click();
   await page.getByRole("tab", { name: "New chat" }).click();
   const picker = page.getByRole("group", { name: "Who is in it" });
   await expect(picker.getByRole("button").first()).toBeVisible();

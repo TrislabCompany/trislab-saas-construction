@@ -151,7 +151,8 @@ export function DataRow({
       {aside && <div className="shrink-0 text-base font-semibold tabular-nums sm:text-right">{aside}</div>}
     </div>
   );
-  const rowClass = "flex items-center gap-3 py-[var(--list-row-py)] sm:px-2";
+  // No side padding: a row's text starts on the same line as the page's heading (the hover wash reaches out, components.css).
+  const rowClass = "flex items-center gap-3 py-[var(--list-row-py)]";
 
   return (
     <li>

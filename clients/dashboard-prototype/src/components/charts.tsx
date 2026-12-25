@@ -30,9 +30,9 @@ export function BarChart({ title, rows, series, format, height = 176 }: { title:
       {/* A scrolling region must be reachable by keyboard (axe: scrollable-region-focusable). */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
       <div className="overflow-x-auto pb-1" role="region" aria-label={title} tabIndex={0}>
-        <div role="img" aria-label={summary} className="flex min-w-full items-end gap-2 border-b border-border-strong" style={{ height }}>
+        <div role="img" aria-label={summary} className="flex min-w-full items-end gap-1 border-b border-border-strong" style={{ height }}>
           {rows.map((r) => (
-            <div key={r.label} className="flex min-w-6 flex-1 items-end justify-center gap-0.5" style={{ height: "100%" }}>
+            <div key={r.label} className="flex min-w-5 flex-1 items-end justify-center gap-0.5" style={{ height: "100%" }}>
               {series.map((s) => {
                 const value = r.values[s.key] ?? 0;
                 return <span key={s.key} title={`${r.label}, ${s.label}: ${format(value)}`} className={cn("block w-full max-w-6 rounded-t-[2px]", s.className)} style={{ height: `${Math.max(value > 0 ? 2 : 0, (value / max) * 100)}%` }} />;
@@ -40,9 +40,9 @@ export function BarChart({ title, rows, series, format, height = 176 }: { title:
             </div>
           ))}
         </div>
-        <div aria-hidden="true" className="mt-1.5 flex gap-2 text-xs text-muted-foreground">
+        <div aria-hidden="true" className="mt-1.5 flex gap-1 text-xs text-muted-foreground">
           {rows.map((r) => (
-            <span key={r.label} className="min-w-6 flex-1 truncate text-center">
+            <span key={r.label} className="min-w-5 flex-1 truncate text-center">
               {r.label}
             </span>
           ))}

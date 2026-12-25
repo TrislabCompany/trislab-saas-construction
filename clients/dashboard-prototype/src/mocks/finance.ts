@@ -21,6 +21,8 @@ export type Invoice = {
   status: InvoiceStatus;
   /** The day the money arrived: the income of that day. */
   paidOn: string | null;
+  /** An invoice for an extra work (its number and name): its amount is that work's own, not a part of the quote. */
+  extra?: string;
 };
 /** A paid delivery note, as Finance was told of it: the expense of the day it was paid. Not the delivery's lines. */
 export type Expense = { id: string; site: SiteRef; supplier: string; number: string; net: number; paidOn: string };
@@ -81,7 +83,7 @@ export const invoiceById = (state: State, id: string | undefined) => state.invoi
 export const invoiceNet = (i: Invoice) => Math.round(i.quote.net * i.percent) / 100;
 export const invoiceTotal = (i: Invoice) => Math.round(i.quote.total * i.percent) / 100;
 /** The share of a quote already invoiced, in percent. */
-export const invoicedPercent = (state: State, projectId: string) => state.invoices.filter((i) => i.quote.projectId === projectId).reduce((sum, i) => sum + i.percent, 0);
+export const invoicedPercent = (state: State, projectId: string) => state.invoices.filter((i) => i.quote.projectId === projectId && !i.extra).reduce((sum, i) => sum + i.percent, 0);
 export const receivables = (state: State) => state.invoices.filter((i) => i.status === "sent").reduce((sum, i) => sum + invoiceTotal(i), 0);
 export const isOverdue = (i: Invoice) => i.status === "sent" && i.dueOn < today();
 
@@ -94,12 +96,14 @@ export function balanceSheet(state: State) {
   return { owed, assets: lines("assets"), liabilities: lines("liabilities"), assetsTotal, liabilitiesTotal, equity: assetsTotal - liabilitiesTotal };
 }
 
+const nextInvoiceNumber = (state: State) => `${today().slice(0, 4)}-${String(NEXT_INVOICE_NUMBER - INVOICE_SEED.length + state.invoices.length).padStart(4, "0")}`;
+
 export function createInvoice(input: { projectId: string; percent: number; issuedOn: string; dueOn: string }): string | null {
   const state = store.get();
   const billable = state.billable.find((b) => b.quote.projectId === input.projectId);
   if (!billable) return null;
   const id = newId("i");
-  const number = `${today().slice(0, 4)}-${String(NEXT_INVOICE_NUMBER - INVOICE_SEED.length + state.invoices.length).padStart(4, "0")}`;
+  const number = nextInvoiceNumber(state);
   const invoice: Invoice = { id, number, customer: billable.customer, quote: billable.quote, percent: input.percent, issuedOn: input.issuedOn, dueOn: input.dueOn, status: "draft", paidOn: null };
   store.set({ ...state, invoices: [invoice, ...state.invoices] });
   publish({ type: "invoice.created", projectId: input.projectId, invoiceId: id });
@@ -152,6 +156,17 @@ on("measurements.certified", ({ projectId, net }) => {
   if (!billable || billable.quote.net <= 0) return;
   const percent = Math.min(100, Math.round((net / billable.quote.net) * 10000) / 100);
   createInvoice({ projectId, percent, issuedOn: today(), dueOn: addDays(today(), 14) });
+});
+
+/** An approved and finished extra work is a draft invoice of its own. */
+on("extra.billed", ({ extraId, projectId, projectName, customer, title, net }) => {
+  const state = store.get();
+  const id = newId("i");
+  const vat = Math.round(net * VAT * 100) / 100;
+  const quote: QuoteRef = { projectId, projectName, version: 0, net, vat, total: Math.round((net + vat) * 100) / 100 };
+  const invoice: Invoice = { id, number: nextInvoiceNumber(state), customer, quote, percent: 100, extra: title, issuedOn: today(), dueOn: addDays(today(), 14), status: "draft", paidOn: null };
+  store.set({ ...state, invoices: [invoice, ...state.invoices] });
+  publish({ type: "extra.invoiced", extraId, invoiceId: id });
 });
 
 on("site.changed", ({ site }) => {
