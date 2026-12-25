@@ -183,6 +183,7 @@ Check here before writing a new one. These serve this product only: cross-produc
 | `src/components/data-table.tsx` | `DataTable` |
 | `src/components/pager.tsx`, `src/components/paged-list.tsx` | `Pager`, `PagedList` |
 | `src/components/controls.tsx` | `NativeSelect`, `Textarea` |
+| `src/components/prototype-kit.tsx` | `ConstructionKit`: texts and rows per page for the kits of `framework-ui-prototype` |
 | `src/components/number-input.tsx` | `NumberInput` |
 | `src/components/choice-list.tsx` | `ChoiceList` (radio rows) |
 | `src/components/line-rows.tsx` | `LineRows` |
