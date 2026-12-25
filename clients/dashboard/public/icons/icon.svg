@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The sign "wear a hard hat" (ISO 7010, M014), reduced: a blue circle with a white helmet. -->
+  <circle cx="256" cy="256" r="256" fill="#005387"/>
+  <path fill="#fff" d="M134 300c0-72 44-122 98-131v72h48v-72c54 9 98 59 98 131z"/>
+  <rect x="100" y="316" width="312" height="40" rx="20" fill="#fff"/>
+</svg>

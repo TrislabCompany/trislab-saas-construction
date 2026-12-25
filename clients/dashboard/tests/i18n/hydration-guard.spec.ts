@@ -58,7 +58,7 @@ test.describe("language hydration guard", () => {
     await expect(html).toHaveAttribute("lang", "en-US");
 
     await page.getByRole("button", { name: /open profile menu/i }).click();
-    await page.getByRole("menuitem", { name: "Slovenščina" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Slovenščina" }).click();
 
     await expect(html).toHaveAttribute("lang", "sl-SI");
   });

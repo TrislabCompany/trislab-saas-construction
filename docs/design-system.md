@@ -1,6 +1,6 @@
 # The design system
 
-How Construction looks and behaves, and which file decides it. It is built and proven in the dashboard prototype ([prototypes.md](prototypes.md)) and moves into the real apps with it. Paths are relative to `clients/dashboard-prototype`.
+How Construction looks and behaves, and which file decides it. It was built and proven in the dashboard prototype ([prototypes.md](prototypes.md)). The tenant app has it now; the admin app does not yet. Paths are relative to `clients/dashboard`; the prototype reads the same files.
 
 ## Who it is for
 
@@ -102,6 +102,8 @@ It does not run in the dev server; use a build. **Saving without a signal is not
 
 ## The checks
 
+These run in `clients/dashboard-prototype`; `clients/dashboard` has the colour and catalog checks and its own tests of the shell and the settings.
+
 | File | Checks |
 | --- | --- |
 | `tests/design-system.spec.ts` | the contrast of the tokens in four looks, the size of controls, no sideways scroll at 320 px, paging |
@@ -110,14 +112,17 @@ It does not run in the dev server; use a build. **Saving without a signal is not
 | `tests/pwa.spec.ts` | the manifest and icons; the app opens offline |
 | `npm run check:colors`, `check:i18n` | no colour outside `theme.css`; every text in every language |
 
-## Moving it
+## What the tenant app has, and what is still only in the prototype
 
-In step 1.1.6 the look moves with the pages:
+Step 1.1.6 moved the look, the shell, the sign-in frame, the appearance and branding settings and the installed app into `clients/dashboard`, in English and Slovenian. The parts of `list-kit` and `form-kit`, the pages and their data stay in `clients/dashboard-prototype`: each feature step builds its own screen from them. Also still only in the prototype:
 
-1. `styles/theme.css`, `styles/components.css` and the additions of `globals.css` go to `clients/dashboard/src/styles/`, with the font package.
-2. The parts, `lib/{reading,tenant-theme,page-size,pwa}.ts`, `pwa/`, the manifest and the icons go to the same places in the dashboard. The BFF must serve `/sw.js` and `/index.html` without long caching.
-3. The locales merge with the dashboard's, and `locales-shell/` becomes the dashboard's own.
-4. Rules of `components.css` go away one by one as the framework's components read the tokens.
+- **Add** (the top bar and the bottom bar show it once the app has something to add; `components/layout/quick-add.tsx` is empty until then);
+- **rows per page**, because the real lists do not read a chosen size;
+- **a firm's own font file**, because the tenant theme has no `fontUrl`;
+- **notification preferences**, because the API has no endpoint for them;
+- **Serbian, Croatian, Italian and German.**
+
+Rules of `components.css` go away one by one as the framework's components read the tokens.
 
 ## What the framework needs
 

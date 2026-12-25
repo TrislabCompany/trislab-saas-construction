@@ -1,4 +1,4 @@
-// The service worker of the app. The build puts the version and the list of files in (vite.config.ts, `serviceWorker`),
+// The service worker of the app. The build puts the version and the list of files in (vite-plugin.ts),
 // and writes it to /sw.js.
 //
 // What it keeps: the app itself (its page, scripts, styles, fonts, icons and texts), so it opens on a site with no

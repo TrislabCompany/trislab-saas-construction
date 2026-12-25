@@ -49,7 +49,7 @@ Impersonation only reads and needs the user's approval: the framework refuses ev
 
 ## Theme
 
-The Trislab theme of `framework-ui` (dark slate, the orange accent, Inter), with the starter's additions in `src/styles/starter/theme.css` and the product's look in `src/styles/theme.css` ([docs/theme.md](../../../docs/theme.md)). A user may swap the accent: `.accent-{rose,indigo,violet,sky,emerald,amber,custom}` on `<html>` sets the `--brand-*` stops, which replace `--primary` below `<body>`; "Default" is the theme's own colour (`--theme-primary`). Saffron is the warm second accent. No colour anywhere else.
+The theme of `framework-ui`, with the starter's additions in `src/styles/starter/theme.css` and Construction's look in `src/styles/theme.css` ([docs/theme.md](../../../docs/theme.md), [docs/design-system.md](../../../docs/design-system.md)): a blue primary and Atkinson Hyperlegible Next. A user chooses no colour or font; a firm's own colour, font and corners come from its tenant theme (`lib/tenant-theme.ts`). Saffron is the warm second accent. No colour anywhere else.
 
 ## Add-a-page deltas (on top of shared steps)
 

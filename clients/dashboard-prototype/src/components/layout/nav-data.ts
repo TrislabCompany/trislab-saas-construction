@@ -221,8 +221,8 @@ export const API_KEYS_GATE: RouteGate = { perm: "Permissions.ServiceAccounts.Vie
 /** The name in the sidebar until the tenant sets its own (Settings, Branding), and no "Dashboard" caption under it. */
 export const PRODUCT_BRAND = { name: "Construction", caption: false };
 
-/** Construction has its own colour and type: a person chooses the scheme, density and motion, a tenant its brand. */
-export const APPEARANCE_CHOICES = { accent: false, font: false };
+/** The bottom bar of a phone shows the first three of these that the person may open. */
+export const BOTTOM_NAV_PLACES: readonly string[] = ["/overview", "/construction/sites", "/hrm/hours", "/finance/invoices", "/crm/customers", "/construction/defects", "/construction/tasks"];
 
 /** The gate of the page at `to`: its menu item's. Throws for a path without a menu item. */
 export function navGate(to: string): RouteGate {

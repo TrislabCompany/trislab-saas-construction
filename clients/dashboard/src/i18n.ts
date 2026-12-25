@@ -10,6 +10,12 @@ import enNotifications from "@/locales/en-US/notifications.json";
 // They come from framework-ui, which also holds the language rules the API follows (SupportedCultures.Tags).
 export const SUPPORTED = SUPPORTED_LANGUAGES;
 
+/** The languages of the app, each in its own words, for the switchers. */
+export const LANGUAGES = [
+  { tag: "sl-SI", name: "Slovenščina" },
+  { tag: "en-US", name: "English (US)" },
+] as const;
+
 // en-US catalogs the app shell renders with. They ship in the main bundle so the first paint never
 // waits on a catalog.
 const eagerCatalogs = {
@@ -28,6 +34,7 @@ const eagerCatalogs = {
 // through the fallback chain (npm run check:i18n fails on one).
 const lazyCatalogs = {
   settings: () => import("@/locales/en-US/settings.json"),
+  look: () => import("@/locales/en-US/look.json"),
   // module-identity's pages (users, roles, groups, sessions, the sign-in policy, the account's security, the
   // invitation link): its own namespaces, all starting with `identity`, cached like the app's.
   ...identityTranslations["en-US"],

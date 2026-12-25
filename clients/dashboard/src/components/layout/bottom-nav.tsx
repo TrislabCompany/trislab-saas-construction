@@ -4,14 +4,13 @@ import { useTranslation } from "react-i18next";
 import { Menu, Plus } from "lucide-react";
 import { useAuth } from "@/auth/use-auth";
 import { useMobileNav } from "@/components/layout/mobile-nav-context";
-import { allItems, visibleItems, type NavSpec } from "@/components/layout/nav-data";
+import { BOTTOM_NAV_PLACES, sections, topNavTop, visibleItems, type NavSpec } from "@/components/layout/nav-data";
 import { QuickAdd, useQuickActions } from "@/components/layout/quick-add";
 import { cn } from "@/lib/cn";
 
 // The bar at the thumb on a phone and a tablet: the three places a person goes to most, Add in the middle, and the whole
-// menu. Which three follows what the person may open: a worker gets the sites and the hours, an accountant the invoices
-// and the customers.
-const PLACES = ["/overview", "/construction/sites", "/hrm/hours", "/finance/invoices", "/crm/customers", "/construction/defects", "/construction/tasks"];
+// menu. Which three follows what the person may open (BOTTOM_NAV_PLACES in nav-data.ts).
+const ALL_ITEMS: NavSpec[] = [...topNavTop, ...sections.flatMap((s) => s.items)];
 
 // The size of the word follows the width of the screen, so "Baustellen" fits a small phone also with the largest text.
 const CELL = "flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-px text-[min(0.75rem,3.4vw)] font-semibold";
@@ -23,7 +22,7 @@ export function BottomNav() {
   const [adding, setAdding] = useState(false);
   const canAdd = useQuickActions().length > 0;
   const places = visibleItems(
-    PLACES.map((to) => allItems.find((i) => i.to === to)).filter((i): i is NavSpec => i !== undefined),
+    BOTTOM_NAV_PLACES.map((to) => ALL_ITEMS.find((i) => i.to === to)).filter((i): i is NavSpec => i !== undefined),
     user?.permissions ?? [],
   ).slice(0, 3);
   const before = places.slice(0, 2);

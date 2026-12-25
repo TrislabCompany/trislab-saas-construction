@@ -3,8 +3,14 @@ import { createRoot } from "react-dom/client";
 import { App } from "@/App";
 import { env, loadRuntimeConfig } from "@/env";
 import { initI18n } from "@/i18n";
+import { startPwa } from "@/lib/pwa";
+import { startReading } from "@/lib/reading";
 import "@/lib/client-errors";
 import "@/styles/globals.css";
+
+// The person's text size and contrast, and the app on the home screen.
+startReading();
+startPwa();
 
 // Runtime config must resolve before React mounts so env.apiBase reads
 // inside components see the right value on first paint.

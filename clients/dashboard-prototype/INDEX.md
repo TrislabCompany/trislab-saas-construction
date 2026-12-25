@@ -39,7 +39,8 @@ The rules: golden rules 1 and 13 of [AGENTS.md](../../AGENTS.md).
 
 The prototype is `clients/dashboard` with some files laid over it. An import of `@/…` takes the file in this folder's
 `src` when it exists, else the one in `../dashboard/src` (`vite.config.ts`, `tsconfig.app.json`). So `@/App`, `@/env`, `@/auth/*`, `@/pages/login`, the
-profile and API-keys settings and much of the shell come from the dashboard.
+profile and API-keys settings, the shell, the theme and the parts below written as `../dashboard/src/…` come from the
+dashboard (step 1.1.6 moved them there).
 
 ## Where to change what
 
@@ -54,7 +55,7 @@ profile and API-keys settings and much of the shell come from the dashboard.
 | Link between modules | `src/mocks/contracts.ts`, `src/mocks/bus.ts`; skill `module-link` |
 | Example data of the demo | `src/mocks/scenario.ts` |
 | Answer to an `/api` or `/bff` call | `src/prototype/mock-api.ts` |
-| Colour, look | `src/styles/theme.css` |
+| Colour, look | `../dashboard/src/styles/theme.css`, `../dashboard/src/styles/components.css` |
 | Start of the app | `src/main.tsx` |
 
 ## Modules and screens
@@ -165,7 +166,7 @@ Users and groups (`/identity/users`, `/identity/groups`) are the pages of `modul
 | `/business/external` | `src/pages/business/external.tsx` | `src/prototype/access.ts` | `access` |
 | `/business/audit` | `src/pages/business/audit.tsx` | `src/prototype/audit.ts` | `access` |
 | `/business/gdpr` | `src/pages/business/gdpr.tsx` | `src/mocks/privacy.ts` | `access` |
-| `/settings` (tabs) | `src/pages/settings/settings-layout.tsx` | | `settings` |
+| `/settings` (tabs) | `../dashboard/src/pages/settings/settings-layout.tsx` | | `settings` |
 | `/settings/appearance` | `src/pages/settings/appearance.tsx` | | `settings` |
 | `/settings/branding` | `src/pages/settings/branding.tsx` | | `look` |
 | `/settings/notifications` | `src/pages/settings/notifications.tsx` | | `prefs` |
@@ -185,14 +186,14 @@ Check here before writing a new one. These serve this product only: cross-produc
 | `src/components/controls.tsx` | `NativeSelect`, `Textarea` |
 | `src/components/prototype-kit.tsx` | `ConstructionKit`: texts and rows per page for the kits of `framework-ui-prototype` |
 | `src/components/number-input.tsx` | `NumberInput` |
-| `src/components/choice-list.tsx` | `ChoiceList` (radio rows) |
+| `../dashboard/src/components/choice-list.tsx` | `ChoiceList` (radio rows) |
 | `src/components/line-rows.tsx` | `LineRows` |
 | `src/components/review-line.tsx` | `ReviewLine` of a bill of quantities |
-| `src/components/confirm-dialog.tsx`, `src/components/ui/dialog.tsx` | `ConfirmDialog`, `Dialog`, `Sheet` |
+| `src/components/confirm-dialog.tsx`, `../dashboard/src/components/ui/dialog.tsx` | `ConfirmDialog`, `Dialog`, `Sheet` |
 | `src/components/charts.tsx` | `BarChart`, `StatTile`, `ShareBar`, `Panel` |
 | `src/components/hours-grid.tsx` | `HoursGrid` |
 | `src/components/period-bar.tsx` | `PeriodBar` |
-| `src/components/sign.tsx` | `Sign` (ISO 7010 signs) |
+| `../dashboard/src/components/sign.tsx` | `Sign` (ISO 7010 signs) |
 | `src/components/status-badge.tsx` | `StatusBadge` |
 | `src/components/order-status-badge.tsx`, `src/components/site-status-badge.tsx` | Badges of orders and sites |
 | `src/components/next-step.tsx` | `NextStep` of a project |
@@ -205,20 +206,20 @@ Check here before writing a new one. These serve this product only: cross-produc
 | `src/components/site-trail.tsx` | `useSiteTrail` |
 | `src/components/page-frame.tsx` | `PageFrame`: read-only note and guard of a page |
 | `src/components/gated.tsx`, `src/components/forbidden-view.tsx` | `Gate`, `GLink`, `ForbiddenView` |
-| `src/components/install-app.tsx` | `InstallApp`, `ConnectionBar` |
-| `src/components/theme/tenant-look.tsx` | `TenantLook` |
-| `src/components/auth/auth-shell.tsx` | Frame of the sign-in pages |
+| `../dashboard/src/components/install-app.tsx` | `InstallApp`, `ConnectionBar` |
+| `../dashboard/src/components/theme/tenant-look.tsx` | `TenantLook` |
+| `../dashboard/src/components/auth/auth-shell.tsx` | Frame of the sign-in pages |
 
 ### Shell and menu
 
 | File | What it gives |
 | --- | --- |
-| `src/components/layout/app-shell.tsx` | `AppShell` |
-| `src/components/layout/sidebar.tsx`, `src/components/layout/topbar.tsx` | Menu and top bar |
-| `src/components/layout/bottom-nav.tsx`, `src/components/layout/mobile-nav.tsx` | Menu on a phone |
+| `../dashboard/src/components/layout/app-shell.tsx` | `AppShell` |
+| `../dashboard/src/components/layout/sidebar.tsx`, `../dashboard/src/components/layout/topbar.tsx` | Menu and top bar |
+| `../dashboard/src/components/layout/bottom-nav.tsx`, `../dashboard/src/components/layout/mobile-nav.tsx` | Menu on a phone |
 | `src/components/layout/quick-add.tsx` | `QuickAdd`, `useQuickActions` |
 | `src/components/layout/nav-data.ts` | Menu entries, `navGate` |
-| `src/components/list/entity-shell.tsx`, `src/components/list/field.tsx` | `EntityPageHeader`, `Field` |
+| `../dashboard/src/components/list/entity-shell.tsx`, `../dashboard/src/components/list/field.tsx` | `EntityPageHeader`, `Field` |
 
 ### Hooks and helpers
 
@@ -233,8 +234,8 @@ Check here before writing a new one. These serve this product only: cross-produc
 | `src/lib/geo.ts` | Distances, driving time |
 | `src/lib/site-money.ts` | `siteMoney` |
 | `src/lib/chat-access.ts` | `isIn`: who is in a conversation |
-| `src/lib/tenant-theme.ts`, `src/lib/reading.ts` | Brand theme, text size and contrast |
-| `src/lib/pwa.ts` | Install and offline (`pwa/service-worker.js`) |
+| `../dashboard/src/lib/tenant-theme.ts`, `../dashboard/src/lib/reading.ts` | Brand theme, text size and contrast |
+| `../dashboard/src/lib/pwa.ts` | Install and offline (`../dashboard/pwa/`) |
 
 ## Mock data and fake backend
 

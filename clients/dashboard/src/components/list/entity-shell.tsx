@@ -3,12 +3,11 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { ToneIconTile, type ToneIconTileTone } from "./tone-icon-tile";
+import type { ToneIconTileTone } from "./tone-icon-tile";
 
 // ───────────────────────────────────────────────────────────────────────
-//  EntityPageHeader — tone-tinted icon tile + display-face title + count chip
-//  + description on the left, action buttons on the right.
-//  Matches the dentalOS patient-page header rhythm.
+//  EntityPageHeader — the title, one line of help with the count, and the actions.
+//  No icon tile: the menu already shows the icon of the page (docs/design-system.md).
 // ───────────────────────────────────────────────────────────────────────
 
 /** The `unit.*` plural keys common.json declares. A union rather than `string`
@@ -31,18 +30,15 @@ export type EntityUnit =
   | "user";
 
 export function EntityPageHeader({
-  icon,
   title,
-  tone = "primary",
   total,
   unit = "item",
   description,
   children,
 }: {
-  icon: LucideIcon;
+  /** The pages pass an icon and a tone; neither is drawn. */
+  icon?: LucideIcon;
   title: React.ReactNode;
-  /** Icon tile tone. Defaults to `primary` — pick `saffron`/`info`/etc.
-   *  for pages where the rose tile fights the page's own accent. */
   tone?: ToneIconTileTone;
   total?: number | null;
   unit?: EntityUnit;
@@ -52,32 +48,17 @@ export function EntityPageHeader({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex items-start gap-3.5">
-        <ToneIconTile icon={icon} tone={tone} size="lg" />
-        <div className="min-w-0">
-          <div className="flex items-baseline gap-2">
-            <h1 className="font-display text-display-page font-semibold tracking-tight text-[var(--color-foreground)]">
-              {title}
-            </h1>
-            {total !== undefined && total !== null && (
-              <span className="font-mono text-[11px] text-[var(--color-muted-foreground)]">
-                {t(`unit.${unit}`, { count: total })}
-              </span>
-            )}
-          </div>
-          {description && (
-            <p className="mt-0.5 text-[13px] text-[var(--color-muted-foreground)]">
-              {description}
-            </p>
-          )}
-        </div>
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0 space-y-1">
+        <h1 className="font-display text-3xl font-bold">{title}</h1>
+        {description && <p className="max-w-prose text-base text-muted-foreground">{description}</p>}
+        {total !== undefined && total !== null && (
+          <p className="text-sm text-muted-foreground">{t(`unit.${unit}`, { count: total })}</p>
+        )}
       </div>
-
-      {children && (
-        <div className="flex w-full gap-2 sm:w-auto">{children}</div>
-      )}
-    </div>
+      {/* On a phone the actions are as wide as the thumb's reach; on a wide screen they stand at the end of the title. */}
+      {children && <div className="flex w-full shrink-0 flex-wrap gap-2 *:flex-1 sm:w-auto sm:*:flex-none">{children}</div>}
+    </header>
   );
 }
 

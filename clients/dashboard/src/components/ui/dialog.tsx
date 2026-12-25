@@ -2,23 +2,16 @@ import * as React from "react";
 import { useTranslation } from "react-i18next";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { Sign } from "@/components/sign";
 import { cn } from "@/lib/cn";
 
 /**
- * Dialog primitives — Radix-based, styled to the Trislab design system.
- * Usage:
- *   <Dialog open={open} onOpenChange={setOpen}>
- *     <DialogContent>
- *       <DialogHeader>
- *         <DialogTitle>...</DialogTitle>
- *         <DialogDescription>...</DialogDescription>
- *       </DialogHeader>
- *       <DialogFooter>...</DialogFooter>
- *     </DialogContent>
- *   </Dialog>
+ * The dialog of every part of the app, and a candidate for `framework-ui`.
  *
- * Open/close transitions are driven by [data-state] attributes Radix
- * sets on the overlay and content, paired with the keyframes below.
+ * A dialog is three bands that share one left edge: the header (an optional icon tile, the title, one line of help),
+ * the body (the fields, `DialogBody`) and the footer (the answers, on a tinted strip). Fields always sit inside
+ * `DialogBody`, never loose between the header and the footer. On a phone the dialog rises from the bottom edge, so the
+ * thumb reaches the buttons; from `sm` up it is centred.
  */
 
 export const Dialog = DialogPrimitive.Root;
@@ -34,7 +27,7 @@ export const DialogOverlay = React.forwardRef<
     ref={ref}
     data-slot="dialog-overlay"
     className={cn(
-      "fixed inset-0 z-50 bg-[color-mix(in_oklab,var(--shadow-color)_40%,transparent)] backdrop-blur-[6px]",
+      "fixed inset-0 z-50 bg-[var(--overlay)]",
       "data-[state=open]:animate-tl-overlay-in data-[state=closed]:animate-tl-overlay-out",
       className,
     )}
@@ -49,55 +42,64 @@ export const DialogContent = React.forwardRef<
 >(({ className, children, ...props }, ref) => {
   const { t } = useTranslation();
   return (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      data-slot="dialog-content"
-      className={cn(
-        "fixed left-1/2 top-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2",
-        "rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]",
-        "shadow-xl outline-none sm:max-w-lg",
-        "data-[state=open]:animate-tl-dialog-in data-[state=closed]:animate-tl-dialog-out",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      <DialogPrimitive.Close
-        data-slot="dialog-close"
-        aria-label={t("close")}
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        ref={ref}
+        data-slot="dialog-content"
         className={cn(
-          "absolute top-3.5 right-3.5 size-9 rounded-lg flex items-center justify-center",
-          "text-muted-foreground/60 hover:text-[var(--color-foreground)]",
-          "hover:bg-[var(--color-accent)] transition-colors cursor-pointer outline-none",
-          "focus-visible:border-[var(--color-ring)] focus-visible:ring-[3px] focus-visible:ring-ring/50",
-          "[&_svg]:pointer-events-none [&_svg]:shrink-0",
+          // A phone: a sheet on the bottom edge. A larger screen: a card in the middle.
+          "fixed inset-x-0 bottom-0 z-50 grid max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto overscroll-contain rounded-t-2xl",
+          "border border-border-strong bg-card shadow-2xl outline-none",
+          "sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl",
+          "data-[state=open]:animate-tl-dialog-in data-[state=closed]:animate-tl-dialog-out",
+          className,
         )}
+        {...props}
       >
-        <X className="size-4" />
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
-  </DialogPortal>
+        {children}
+        <DialogPrimitive.Close
+          data-slot="dialog-close"
+          aria-label={t("close")}
+          className={cn(
+            "absolute right-2.5 top-2.5 flex size-11 cursor-pointer items-center justify-center rounded-lg",
+            "text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
+            "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            "[&_svg]:pointer-events-none [&_svg]:shrink-0",
+          )}
+        >
+          <X className="size-5" aria-hidden="true" />
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </DialogPortal>
   );
 });
 DialogContent.displayName = "DialogContent";
 
-export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+/** The top band. `icon` (a lucide icon) draws a tile in the brand colour that says what kind of dialog it is. */
+export function DialogHeader({
+  className,
+  icon: Icon,
+  tone = "brand",
+  children,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>; tone?: "brand" | "danger" }) {
   return (
-    <div
-      className={cn("flex flex-col gap-1.5 px-6 pb-3 pt-6 text-left", className)}
-      {...props}
-    />
+    <div className={cn("flex items-start gap-4 px-6 pb-4 pt-6 pr-16 text-left", className)} {...props}>
+      {/* A question that can't be taken back starts with the yellow triangle; any other dialog needs no picture. */}
+      {Icon && tone === "danger" && <Sign kind="watch" className="mt-1 [--sign-size:1.75rem]" />}
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">{children}</div>
+    </div>
   );
 }
 
+/** The bottom band: the answers, on a tinted strip. Cancel first, the main answer last (on a phone: on top). */
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-2 border-t border-[var(--color-border)] px-6 py-4",
-        "sm:flex-row sm:justify-end",
+        "flex flex-col-reverse gap-3 border-t border-border px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4",
+        "sm:flex-row sm:justify-end sm:gap-3",
         className,
       )}
       {...props}
@@ -109,11 +111,7 @@ export const DialogTitle = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title
-    ref={ref}
-    className={cn("text-display text-lg font-semibold leading-tight tracking-tight", className)}
-    {...props}
-  />
+  <DialogPrimitive.Title ref={ref} className={cn("font-display text-xl font-semibold leading-tight", className)} {...props} />
 ));
 DialogTitle.displayName = "DialogTitle";
 
@@ -121,24 +119,17 @@ export const DialogDescription = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description
-    ref={ref}
-    className={cn("text-sm leading-relaxed text-[var(--color-muted-foreground)]", className)}
-    {...props}
-  />
+  <DialogPrimitive.Description ref={ref} className={cn("text-base leading-relaxed text-muted-foreground", className)} {...props} />
 ));
 DialogDescription.displayName = "DialogDescription";
 
+/** The middle band: the fields, on the header's left edge, with an even gap between them. */
 export function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-6 pb-5 pt-1", className)} {...props} />;
+  return <div className={cn("space-y-4 px-6 pb-6 pt-1", className)} {...props} />;
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Sheet — edge-anchored Dialog variant. Same Radix primitive (so it gets
-// focus-trap, scroll-lock, ESC dismissal, overlay click-to-close for free)
-// but slides in from a side instead of centering. Used for the mobile
-// nav drawer; available for any other surface that wants edge-anchored
-// affordances (filter panels, detail drawers, etc.).
+// Sheet: the edge-anchored variant, kept as the dashboard has it (the phone's menu drawer).
 // ─────────────────────────────────────────────────────────────────────────
 
 type SheetSide = "left" | "right" | "top" | "bottom";
@@ -160,40 +151,37 @@ export const SheetContent = React.forwardRef<
 >(({ className, children, side = "right", showClose = true, ...props }, ref) => {
   const { t } = useTranslation();
   return (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed z-50 flex flex-col bg-[var(--color-surface-1)] border-[var(--color-border)] shadow-[var(--shadow-lift)]",
-        sheetSideClasses[side],
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      {showClose && (
-        <DialogPrimitive.Close
-          aria-label={t("close")}
-          className={cn(
-            "absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-md",
-            "text-[var(--color-muted-foreground)] transition-colors",
-            "hover:bg-[var(--color-accent)] hover:text-[var(--color-foreground)]",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]",
-          )}
-        >
-          <X className="h-4 w-4" />
-        </DialogPrimitive.Close>
-      )}
-    </DialogPrimitive.Content>
-  </DialogPortal>
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        ref={ref}
+        className={cn(
+          "fixed z-50 flex flex-col bg-[var(--color-surface-1)] border-[var(--color-border)] shadow-[var(--shadow-lift)]",
+          sheetSideClasses[side],
+          className,
+        )}
+        {...props}
+      >
+        {children}
+        {showClose && (
+          <DialogPrimitive.Close
+            aria-label={t("close")}
+            className={cn(
+              "absolute right-2 top-2 grid size-[var(--control-h)] place-items-center rounded-[var(--radius)]",
+              "text-[var(--color-muted-foreground)] transition-colors",
+              "hover:bg-[var(--color-accent)] hover:text-[var(--color-foreground)]",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]",
+            )}
+          >
+            <X className="size-5" aria-hidden="true" />
+          </DialogPrimitive.Close>
+        )}
+      </DialogPrimitive.Content>
+    </DialogPortal>
   );
 });
 SheetContent.displayName = "SheetContent";
 
-// Aliases — when authors prefer reading <Sheet>/<SheetTrigger>/<SheetClose>
-// over <Dialog>/<DialogTrigger>/<DialogClose> for sheet usage. The runtime
-// is identical; this is purely about call-site clarity.
 export const Sheet = DialogPrimitive.Root;
 export const SheetTrigger = DialogPrimitive.Trigger;
 export const SheetClose = DialogPrimitive.Close;

@@ -39,6 +39,8 @@ These come from the framework packages the repository is set up with. They are w
 | Plans and usage | Plans and usage limits per firm. |
 | Translations | Texts that an admin changes without a release. |
 
+The tenant app has Construction's own look and shell: its colours and type, a menu at the side or a bar at the bottom of a phone, text size and contrast for reading outdoors, and a firm's own name, logo, colour, font and corners. It can be installed on the home screen; push notifications are not built.
+
 ## Features
 
 All planned. Priority P0 is the first version; P1 and P2 come later.

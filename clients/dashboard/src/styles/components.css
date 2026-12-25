@@ -1,12 +1,12 @@
 /* One look for every control, wherever it comes from.
 
-   The screens are drawn with components of three owners: this prototype, the dashboard it lies over, and the packages
-   framework-ui and module-identity. Their buttons, fields and badges came in 28, 32, 36, 40 and 44 px, in four radii and
+   The screens are drawn with components of more than one owner: the app and the packages framework-ui and
+   module-identity (and, in the prototype, its own parts). Their buttons, fields and badges came in 28, 32, 36, 40 and 44 px, in four radii and
    eleven text sizes. These rules are outside any cascade layer, so they win over the utilities of all three, and every
    button of the app is the same button. No page sets the size, the radius or the type of a control.
 
-   They read tokens only (theme.css). When the design moves into the real product, the same values belong in
-   framework-ui's components and this file goes away (docs/design-system.md, "Moving it"). */
+   They read tokens only (theme.css). The same values belong in framework-ui's components; this file goes away rule by
+   rule as they read the tokens (docs/design-system.md). */
 
 /* ── Page ─────────────────────────────────────────────────────────────── */
 
