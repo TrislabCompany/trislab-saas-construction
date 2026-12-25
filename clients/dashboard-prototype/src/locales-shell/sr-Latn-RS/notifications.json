@@ -1,0 +1,18 @@
+{
+  "bell.aria": "Obaveštenja",
+  "bell.ariaUnread": "Obaveštenja, nepročitano: {{count, number}}",
+  "bell.title": "Obaveštenja",
+  "header.title": "Obaveštenja",
+  "header.allCaughtUp": "Sve je pročitano",
+  "header.summary": "Nepročitano: {{unread}}, učitano: {{loaded}}",
+  "markAllRead": "Označi sve kao pročitano",
+  "recent": "Nedavno",
+  "loading": "Učitavanje…",
+  "empty": "Još ništa. Ovde će se pojaviti ono što se tiče vas.",
+  "settings": "Podešavanja",
+  "rel.justNow": "upravo sada",
+  "rel.minutes": "{{n}} min",
+  "rel.hours": "{{n}} h",
+  "rel.days": "{{n}} d",
+  "rel.weeks": "{{n}} ned."
+}

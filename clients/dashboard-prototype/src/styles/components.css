@@ -1,0 +1,449 @@
+/* One look for every control, wherever it comes from.
+
+   The screens are drawn with components of three owners: this prototype, the dashboard it lies over, and the packages
+   framework-ui and module-identity. Their buttons, fields and badges came in 28, 32, 36, 40 and 44 px, in four radii and
+   eleven text sizes. These rules are outside any cascade layer, so they win over the utilities of all three, and every
+   button of the app is the same button. No page sets the size, the radius or the type of a control.
+
+   They read tokens only (theme.css). When the design moves into the real product, the same values belong in
+   framework-ui's components and this file goes away (docs/design-system.md, "Moving it"). */
+
+/* ── Page ─────────────────────────────────────────────────────────────── */
+
+html {
+  font-family: var(--font-ui);
+  hyphens: manual;
+}
+body {
+  font-size: var(--type-body);
+  line-height: 1.5;
+  background-image: none;
+}
+.dark body {
+  background-image: none;
+}
+/* The dashboard's paper grain: noise under every text. */
+body::before {
+  display: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  letter-spacing: -0.01em;
+}
+/* German and Italian words are long: they break in a heading before they push the page sideways. */
+h1,
+h2,
+h3 {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
+/* ── Type: no text under 13 px, whoever wrote it ──────────────────────── */
+
+[class*="text-[9"],
+[class*="text-[10"],
+[class*="text-[11"],
+.text-xs {
+  font-size: var(--type-caption);
+  line-height: 1.4;
+}
+[class*="text-[12"],
+[class*="text-[13"],
+[class*="text-[14"],
+[class*="text-[15"],
+.text-sm {
+  font-size: var(--type-small);
+  line-height: 1.45;
+}
+.text-base {
+  font-size: var(--type-body);
+  line-height: 1.5;
+}
+.text-lg,
+.text-xl,
+.text-2xl {
+  font-size: var(--type-section);
+  line-height: 1.3;
+}
+.text-3xl,
+.text-display-page {
+  font-size: var(--type-title);
+  line-height: 1.2;
+}
+/* Capitals with wide spacing are slow to read, and worst for a person with dyslexia. */
+.uppercase {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────────── */
+
+[data-slot="button"] {
+  min-height: var(--control-h);
+  height: auto;
+  max-width: 100%;
+  padding: 0.5rem 1.125rem;
+  border-radius: var(--radius);
+  font-size: var(--type-body);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: normal;
+  white-space: normal;
+  text-align: center;
+  box-shadow: none;
+  filter: none;
+}
+[data-slot="button"] > svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  margin: 0;
+}
+[data-slot="button"][data-size^="icon"] {
+  min-width: var(--control-h);
+  padding: 0;
+}
+[data-slot="button"][data-variant="default"]:hover {
+  background-color: var(--primary-hover);
+}
+[data-slot="button"][data-variant="outline"] {
+  border-color: var(--input);
+  background-color: transparent;
+}
+[data-slot="button"][data-variant="outline"]:hover,
+[data-slot="button"][data-variant="ghost"]:hover {
+  background-color: var(--accent);
+}
+
+/* ── Fields ───────────────────────────────────────────────────────────── */
+
+[data-slot="input"],
+select,
+textarea,
+input[type="text"],
+input[type="search"],
+input[type="email"],
+input[type="password"],
+input[type="tel"],
+input[type="number"],
+input[type="date"] {
+  min-height: var(--control-h);
+  border-radius: var(--radius);
+  /* At least 16 px, or a phone zooms into the field. */
+  font-size: max(16px, var(--type-body));
+  box-shadow: none;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.375rem;
+  height: 1.375rem;
+  accent-color: var(--primary);
+}
+/* A field with a mistake: the edge is thicker as well as red, and the message has the stop sign. */
+[aria-invalid="true"]:is(input, select, textarea) {
+  border-width: 2px;
+  border-color: var(--destructive);
+}
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--destructive);
+  font-size: var(--type-small);
+  font-weight: 600;
+}
+
+/* ── Focus: the same strong ring everywhere ───────────────────────────── */
+
+:is(a, button, input, select, textarea, summary, [tabindex], [role="button"], [role="tab"], [role="switch"]):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+main:focus-visible {
+  outline: none;
+}
+
+/* ── Signs: the shapes of the safety signs ────────────────────────────── */
+
+.sign,
+span.inline-flex.rounded-full.border[class*="px-2"]::before {
+  content: "";
+  flex: none;
+  width: var(--sign-size);
+  height: var(--sign-size);
+  background-color: var(--sign-none);
+  forced-color-adjust: none;
+}
+.sign {
+  display: inline-grid;
+  place-items: center;
+  color: var(--sign-glyph);
+}
+.sign > svg {
+  width: 70%;
+  height: 70%;
+  stroke-width: 3;
+}
+
+/* Blue circle: do this, in progress. */
+.sign-do,
+span.inline-flex.rounded-full.border[class*="--color-info"]::before,
+span.inline-flex.rounded-full.border[class*="--color-primary-text"]::before {
+  border-radius: 50%;
+  background-color: var(--sign-do);
+}
+/* Yellow triangle: watch out. */
+.sign-watch,
+span.inline-flex.rounded-full.border[class*="--color-warning-text"]::before {
+  clip-path: polygon(50% 4%, 100% 94%, 0 94%);
+  background-color: var(--sign-watch);
+  color: var(--sign-watch-glyph);
+}
+.sign-watch > svg {
+  width: 56%;
+  height: 56%;
+  transform: translateY(18%);
+}
+/* Green square: safe, done. */
+.sign-safe,
+span.inline-flex.rounded-full.border[class*="--color-success-text"]::before {
+  border-radius: 15%;
+  background-color: var(--sign-safe);
+}
+/* Red octagon: stop. */
+.sign-stop,
+span.inline-flex.rounded-full.border[class*="--color-destructive"]::before {
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+  background-color: var(--sign-stop);
+}
+/* An open ring: nothing has happened yet. */
+.sign-none,
+span.inline-flex.rounded-full.border[class*="--color-foreground"]::before,
+span.inline-flex.rounded-full.border[class*="--color-muted-foreground"]::before {
+  border-radius: 50%;
+  background-color: transparent;
+  border: 2.5px solid var(--sign-none);
+}
+
+/* A badge is its sign and its word, with no pill around it. framework-ui's Badge has no data-slot, so it is found by its
+   shape (a candidate for framework-ui: data-slot="badge"). An icon of the caller gives way to the sign. */
+span.inline-flex.rounded-full.border[class*="px-2"] {
+  gap: 0.4375rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--foreground);
+  font-size: var(--type-small);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+span.inline-flex.rounded-full.border[class*="px-2"] > svg {
+  display: none;
+}
+
+/* ── Lists and tables ─────────────────────────────────────────────────── */
+
+/* Rows are told apart by a hairline and by space, never by stripes: a colour in a list always means something. */
+.zebra > li:hover,
+.zebra > tr:hover {
+  background-color: var(--row-hover);
+}
+/* A list's text lines up with the heading above it, so the wash of the row under the pointer reaches out past the text. */
+.zebra > li:hover {
+  box-shadow:
+    -0.5rem 0 0 var(--row-hover),
+    0.5rem 0 0 var(--row-hover);
+}
+
+/* "Look at this": a pale wash with the watch colour on its edge, always beside an icon and words. */
+.mark-stroke {
+  background-color: var(--mark-soft);
+  box-shadow: inset 4px 0 0 var(--mark);
+}
+
+table th[scope="col"] {
+  color: var(--muted-foreground);
+  font-size: var(--type-small);
+  font-weight: 600;
+}
+
+/* ── Surfaces of the dashboard and the packages, made flat ────────────── */
+
+[data-slot="card"],
+main section.rounded-xl,
+main div.rounded-xl.border {
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.brand-mark {
+  box-shadow: none;
+}
+/* The packages put a text and its button on one line; on a phone the button goes below, so nothing is cut. */
+@media (max-width: 639.98px) {
+  [data-slot="card"] .flex.justify-between,
+  main div.rounded-xl.border .flex.justify-between {
+    flex-wrap: wrap;
+  }
+}
+
+/* ── Links in a page ──────────────────────────────────────────────────── */
+
+/* Underlined, because colour alone does not say "link", and as tall as a thumb. */
+.text-link,
+:where(#main) a.text-primary-text {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  color: var(--primary-text);
+  font-size: var(--type-body);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.text-link:hover,
+:where(#main) a.text-primary-text:hover {
+  text-decoration-thickness: 2px;
+}
+/* The name of a row in a table, a fact, a link inside a sentence: the text around it has the height. */
+:is(th, td, dd, p) :is(.text-link, a.text-primary-text) {
+  min-height: 1.75rem;
+  font-weight: inherit;
+}
+/* A fact that is a link starts on the same line as the facts of plain text beside it. */
+dd > :is(.text-link, a.text-primary-text) {
+  align-items: flex-start;
+}
+
+/* ── Toggles, labels and switches ─────────────────────────────────────── */
+
+/* A button that is on: dark, like the choice bar (components/list-kit.tsx), so that blue stays the colour of "do this". */
+button[aria-pressed] {
+  border-radius: var(--radius);
+}
+button[aria-pressed="true"].bg-primary:not([data-day]) {
+  border-color: var(--foreground);
+  background-color: var(--foreground);
+  color: var(--background);
+}
+/* The small pills of the packages' pages (the people list's filters, the image field): the same choice bar as everywhere. */
+main button.h-7.rounded-full {
+  height: auto;
+  min-height: var(--control-h);
+  padding-inline: 1rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: var(--type-small);
+  letter-spacing: normal;
+  text-transform: none;
+}
+main button.h-7.rounded-full[class~="bg-[var(--color-primary)]"] {
+  border-color: var(--foreground);
+  background-color: var(--foreground);
+  color: var(--background);
+}
+main button.h-7.rounded-full > span {
+  font-size: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+}
+/* One typeface: the app's own letters already tell 0 from O and 1 from l. */
+main .font-mono {
+  font-family: inherit;
+  font-size: var(--type-small);
+}
+main :has(> button.h-7.rounded-full) {
+  height: auto;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* A field's label, in a page that writes its own. */
+label.font-medium,
+legend.font-medium,
+p.font-medium:has(+ [data-slot="input"]) {
+  color: var(--foreground);
+  font-size: var(--type-body);
+  font-weight: 600;
+}
+button[role="switch"] {
+  position: relative;
+  width: 3.25rem;
+  height: 2rem;
+}
+button[role="switch"] > span {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+button[role="switch"][aria-checked="true"] > span {
+  transform: translateX(1.5rem);
+  translate: none;
+}
+button[role="switch"][aria-checked="false"] > span {
+  transform: translateX(0.25rem);
+  translate: none;
+}
+/* The rest of the 48 px a thumb needs, without drawing it. */
+button[role="switch"]::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+
+/* ── A wide grid that scrolls sideways (hours per day, the calendar) ──── */
+
+.data-grid table {
+  border-block: 1px solid var(--border);
+}
+.data-grid :is(th, td) {
+  background-color: var(--background);
+}
+.data-grid thead :is(th, td),
+.data-grid tfoot :is(th, td) {
+  background-color: var(--secondary);
+}
+
+.data-grid td.day-off {
+  background-color: var(--surface-4);
+}
+/* A day the firm is closed: hatched like a drawing, so it needs no colour of its own. */
+.hatch {
+  background-image: repeating-linear-gradient(-45deg, var(--border-strong) 0 1px, transparent 1px 6px);
+}
+
+/* ── The bell and its panel (the dashboard's) ─────────────────────────── */
+
+[data-app-chrome] button.relative.grid.h-9 {
+  width: var(--control-h);
+  height: var(--control-h);
+}
+[role="menu"][class*="w-[380px]"] {
+  width: min(24rem, calc(100vw - 1.5rem));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  [data-app-chrome] {
+    display: none !important;
+  }
+}

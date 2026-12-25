@@ -1,0 +1,18 @@
+{
+  "description": "Scegli quali eventi ricevere, nell'app e per e-mail.",
+  "channel.app": "Nell'app",
+  "channel.email": "Per e-mail",
+  "event.reviewReady.title": "Un computo metrico è controllato",
+  "event.reviewReady.hint": "Quando le righe lette da un file sono pronte da guardare.",
+  "event.quoteAnswered.title": "Un cliente risponde a un preventivo",
+  "event.quoteAnswered.hint": "Quando un cliente accetta o rifiuta un preventivo inviato.",
+  "event.priceListChanged.title": "Cambiano i prezzi del tuo listino",
+  "event.priceListChanged.hint": "Quando un prezzo che usi cambia rispetto al mese scorso.",
+  "event.hoursReminder.title": "Mancano delle ore",
+  "event.hoursReminder.hint": "Un promemoria il venerdì se un giorno della settimana è senza ore.",
+  "saved": "La tua scelta è salvata.",
+  "test.title": "Prova",
+  "test.description": "Invia una notifica alla tua casella, così vedi com'è.",
+  "test.button": "Invia una notifica di prova",
+  "test.sent": "Una notifica di prova è nella tua casella."
+}

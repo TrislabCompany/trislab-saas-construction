@@ -27,7 +27,12 @@ export type PaletteDto = {
   info: string;
 };
 
+/** The query key of the current tenant's theme: the sidebar's brand row and the Branding tab share it. */
+export const TENANT_THEME_QUERY_KEY = ["tenant", "theme"] as const;
+
 export type BrandAssetsDto = {
+  /** The company name in the sidebar's brand row. Empty: the product's own name. (Needs the field in the API's theme.) */
+  displayName?: string | null;
   logoUrl?: string | null;
   logoDarkUrl?: string | null;
   faviconUrl?: string | null;

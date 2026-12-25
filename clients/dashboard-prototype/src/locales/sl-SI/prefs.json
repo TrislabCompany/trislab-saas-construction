@@ -1,0 +1,18 @@
+{
+  "description": "Izberite, kateri dogodki pridejo do vas, v aplikaciji in po e-pošti.",
+  "channel.app": "V aplikaciji",
+  "channel.email": "Po e-pošti",
+  "event.reviewReady.title": "Popis del je pregledan",
+  "event.reviewReady.hint": "Ko so postavke, prebrane iz datoteke, pripravljene za vaš pregled.",
+  "event.quoteAnswered.title": "Naročnik odgovori na ponudbo",
+  "event.quoteAnswered.hint": "Ko naročnik sprejme ali zavrne ponudbo, ki ste jo poslali.",
+  "event.priceListChanged.title": "Cene v vašem ceniku se spremenijo",
+  "event.priceListChanged.hint": "Ko se cena, ki jo uporabljate, spremeni od prejšnjega meseca.",
+  "event.hoursReminder.title": "Ure manjkajo",
+  "event.hoursReminder.hint": "Opomnik v petek, ko ima dan v tednu brez vnesenih ur.",
+  "saved": "Vaša izbira je shranjena.",
+  "test.title": "Preizkusite",
+  "test.description": "Pošlje obvestilo v vaš nabiralnik, da vidite, kako je videti.",
+  "test.button": "Pošlji preizkusno obvestilo",
+  "test.sent": "Preizkusno obvestilo je v vašem nabiralniku."
+}

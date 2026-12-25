@@ -1,0 +1,18 @@
+{
+  "description": "Wählen Sie, worüber Sie informiert werden, in der App und per E-Mail.",
+  "channel.app": "In der App",
+  "channel.email": "Per E-Mail",
+  "event.reviewReady.title": "Ein Leistungsverzeichnis ist geprüft",
+  "event.reviewReady.hint": "Wenn die aus einer Datei gelesenen Positionen für Sie bereitstehen.",
+  "event.quoteAnswered.title": "Ein Kunde antwortet auf ein Angebot",
+  "event.quoteAnswered.hint": "Wenn ein Kunde Ihr Angebot annimmt oder ablehnt.",
+  "event.priceListChanged.title": "Preise in Ihrer Liste ändern sich",
+  "event.priceListChanged.hint": "Wenn sich ein von Ihnen genutzter Preis seit dem letzten Monat ändert.",
+  "event.hoursReminder.title": "Stunden fehlen",
+  "event.hoursReminder.hint": "Eine Erinnerung am Freitag, wenn ein Wochentag keine Stunden hat.",
+  "saved": "Ihre Auswahl ist gespeichert.",
+  "test.title": "Ausprobieren",
+  "test.description": "Sendet eine Mitteilung an Ihren Posteingang, damit Sie sehen, wie sie aussieht.",
+  "test.button": "Testmitteilung senden",
+  "test.sent": "Eine Testmitteilung ist in Ihrem Posteingang."
+}

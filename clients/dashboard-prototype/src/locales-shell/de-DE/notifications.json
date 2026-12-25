@@ -1,0 +1,18 @@
+{
+  "bell.aria": "Mitteilungen",
+  "bell.ariaUnread": "Mitteilungen, {{count, number}} ungelesen",
+  "bell.title": "Mitteilungen",
+  "header.title": "Mitteilungen",
+  "header.allCaughtUp": "Alles gelesen",
+  "header.summary": "{{unread}} ungelesen, {{loaded}} geladen",
+  "markAllRead": "Alle als gelesen markieren",
+  "recent": "Neueste",
+  "loading": "Wird geladen…",
+  "empty": "Noch nichts. Hier erscheint, was Sie betrifft.",
+  "settings": "Einstellungen",
+  "rel.justNow": "gerade eben",
+  "rel.minutes": "{{n}} Min.",
+  "rel.hours": "{{n}} Std.",
+  "rel.days": "{{n}} T.",
+  "rel.weeks": "{{n}} Wo."
+}

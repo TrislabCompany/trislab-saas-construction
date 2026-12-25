@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- `viewport-fit=cover` with the safe-area insets of the shell: the bars reach the edges of a phone with a notch. The page can always be zoomed. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <!-- The page's own background; components/theme/tenant-look.tsx keeps it in step with the scheme. -->
+    <meta name="theme-color" content="#ffffff" />
+    <!-- Dates, phone numbers and quantities stay text: a browser must not translate or link them. -->
+    <meta name="format-detection" content="telephone=no" />
+    <title>Construction</title>
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Construction" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- The scheme, the text size and the contrast before React mounts, so the first paint matches the stored choice (lib/reading.ts). -->
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var stored = localStorage.getItem("tl.theme");
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (stored === "dark" || (stored !== "light" && prefersDark)) root.classList.add("dark");
+          var reading = JSON.parse(localStorage.getItem("tl.reading.v1") || "{}") || {};
+          if (reading.text) root.dataset.text = reading.text;
+          if (reading.contrast === "high") root.classList.add("contrast-high");
+        } catch (_) {
+          /* localStorage may be unavailable (privacy mode). Fall back to light. */
+        }
+      })();
+    </script>
+  </head>
+  <body class="h-full bg-background text-foreground antialiased">
+    <div id="root" class="h-full"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

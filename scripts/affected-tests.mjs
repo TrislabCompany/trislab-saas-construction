@@ -33,6 +33,8 @@ export const PARTS = {
   contract: ['node scripts/api-contract.mjs --check'],
   admin: ['bash scripts/test-clients.sh admin'],
   dashboard: ['bash scripts/test-clients.sh dashboard'],
+  // The UI prototypes of step 1.1.5 (docs/prototypes.md): the same checks, on mock data.
+  'dashboard-prototype': ['bash scripts/test-clients.sh dashboard-prototype'],
   smoke: ['bash scripts/smoke-test.sh'],
   scripts: [`node --test ${SCRIPT_TESTS.join(' ')}`],
 };
@@ -95,13 +97,16 @@ export const RULES = [
   // The contract: the document, each app's generated types, and the generator's version in each app.
   ['clients/openapi/**', ['contract']],
   ['clients/admin/src/api/generated/**', ['contract', 'admin']],
-  ['clients/dashboard/src/api/generated/**', ['contract', 'dashboard']],
+  ['clients/dashboard/src/api/generated/**', ['contract', 'dashboard', 'dashboard-prototype']],
   ['clients/admin/package*.json', ['ports', 'contract', 'admin']],
-  ['clients/dashboard/package*.json', ['ports', 'contract', 'dashboard']],
+  ['clients/dashboard/package*.json', ['ports', 'contract', 'dashboard', 'dashboard-prototype']],
   // Each React app on its own. Their Playwright tests mock the API, so an API change doesn't run them.
   ['clients/admin/**', ['ports', 'admin']],
-  ['clients/dashboard/**', ['ports', 'dashboard']],
-  ['scripts/test-clients.sh', ['admin', 'dashboard']],
+  // The dashboard prototype is the dashboard's own source with a few files laid over it (docs/prototypes.md): a change to
+  // the dashboard changes the prototype too.
+  ['clients/dashboard/**', ['ports', 'dashboard', 'dashboard-prototype']],
+  ['clients/dashboard-prototype/**', ['ports', 'dashboard-prototype']],
+  ['scripts/test-clients.sh', ['admin', 'dashboard', 'dashboard-prototype']],
 ];
 
 const toRegex = (pattern) =>

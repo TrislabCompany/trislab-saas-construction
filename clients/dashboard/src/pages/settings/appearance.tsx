@@ -32,6 +32,8 @@ import {
   type FontOption,
 } from "@/components/theme/appearance-options";
 import { cn } from "@/lib/cn";
+import { APPEARANCE_CHOICES } from "@/components/layout/nav-data";
+import { AppearanceExtras } from "@/components/appearance-extras";
 
 const themeOptions: Array<{
   value: ThemeMode;
@@ -104,7 +106,8 @@ export function AppearanceSettings() {
         </CardContent>
       </Card>
 
-      {/* Accent — six brand palettes */}
+      {/* Accent — six brand palettes (a product with its own identity turns this off: APPEARANCE_CHOICES) */}
+      {APPEARANCE_CHOICES.accent && (
       <Card>
         <CardHeader>
           <CardTitle>{t("appearance.accent.title")}</CardTitle>
@@ -130,7 +133,9 @@ export function AppearanceSettings() {
           />
         </CardContent>
       </Card>
+      )}
 
+      {APPEARANCE_CHOICES.accent && (
       <CustomAccentDialog
         open={customOpen}
         onOpenChange={setCustomOpen}
@@ -140,8 +145,10 @@ export function AppearanceSettings() {
           setAccent(CUSTOM_ACCENT_ID);
         }}
       />
+      )}
 
-      {/* Font — four selectable families */}
+      {/* Font — selectable families */}
+      {APPEARANCE_CHOICES.font && (
       <Card>
         <CardHeader>
           <CardTitle>{t("appearance.font.title")}</CardTitle>
@@ -160,6 +167,7 @@ export function AppearanceSettings() {
           ))}
         </CardContent>
       </Card>
+      )}
 
       {/* Density */}
       <Card>
@@ -180,6 +188,9 @@ export function AppearanceSettings() {
           />
         </CardContent>
       </Card>
+
+      {/* A product's own personal choices (the prototype adds the rows per page); the dashboard has none. */}
+      <AppearanceExtras />
 
       {/* Motion */}
       <Card>

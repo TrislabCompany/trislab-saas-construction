@@ -1,0 +1,18 @@
+{
+  "description": "Odaberite o čemu vas obaveštavamo, u aplikaciji i e-poštom.",
+  "channel.app": "U aplikaciji",
+  "channel.email": "E-poštom",
+  "event.reviewReady.title": "Predmer je proveren",
+  "event.reviewReady.hint": "Kad su stavke pročitane iz datoteke spremne za pregled.",
+  "event.quoteAnswered.title": "Kupac odgovori na ponudu",
+  "event.quoteAnswered.hint": "Kad kupac prihvati ili odbije ponudu koju ste poslali.",
+  "event.priceListChanged.title": "Promene se cene u vašem cenovniku",
+  "event.priceListChanged.hint": "Kad se cena koju koristite promeni od prošlog meseca.",
+  "event.hoursReminder.title": "Nedostaju sati",
+  "event.hoursReminder.hint": "Podsetnik u petak ako neki dan u nedelji nema sati.",
+  "saved": "Vaš izbor je sačuvan.",
+  "test.title": "Isprobaj",
+  "test.description": "Šalje obaveštenje u vaš sandučić da vidite kako izgleda.",
+  "test.button": "Pošalji probno obaveštenje",
+  "test.sent": "Probno obaveštenje je u vašem sandučiću."
+}

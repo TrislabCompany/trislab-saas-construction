@@ -200,7 +200,8 @@ This repository's own skills. An update never reads, changes or deletes them. A 
 
 | Skill | Use when |
 | --- | --- |
-| — | None yet |
+| [`add-screen`](.agents/skills/add-screen/SKILL.md) | Adding or changing a screen of the dashboard prototype, to be copied into the real client app once approved |
+| [`module-link`](.agents/skills/module-link/SKILL.md) | A screen or entity of one module shows data of another: keep the id and the needed snapshot, follow it by events |
 
 ## Working here
 

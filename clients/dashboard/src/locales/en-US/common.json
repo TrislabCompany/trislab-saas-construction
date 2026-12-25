@@ -116,6 +116,8 @@
   "list.noMatches": "No matches.",
   "routeError.title": "Something went wrong",
   "routeError.reload": "Reload",
+  "routeError.copy": "Copy the error",
+  "routeError.copied": "Copied",
   "routeError.goHome": "Go home",
   "routeError.unexpected": "Unexpected error",
   "list.loading": "Loading…",

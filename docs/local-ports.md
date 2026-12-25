@@ -40,6 +40,8 @@ Block `n` owns the ports `20000 + 100n` to `20099 + 100n` on `127.0.0.1`, and a 
 | AppHost telemetry intake | `apphost_otlp` | 20218 | `App.AppHost/Properties/launchSettings.json`; the API's OTLP endpoint in `appsettings.Development.json` |
 | AppHost MCP endpoint | `apphost_mcp` | 20219 | `App.AppHost/Properties/launchSettings.json` |
 | AppHost resource service | `apphost_resources` | 20220 | `App.AppHost/Properties/launchSettings.json` |
+| The app's UI prototype, Vite dev server and browser tests | `app_prototype` | 20226 | `clients/dashboard-prototype/vite.config.ts` and `playwright.config.ts` read `ports.json`; `E2E_PORT` overrides |
+| The admin console's UI prototype, Vite dev server and browser tests | `admin_prototype` | 20227 | Reserved; its folder `clients/admin-prototype` and its configuration come with the admin prototype (step 1.1.5) |
 
 The smoke test and the integration tests take random free ports. Ports inside containers don't change. Two checkouts of one product share its block, so one runs the app at a time.
 

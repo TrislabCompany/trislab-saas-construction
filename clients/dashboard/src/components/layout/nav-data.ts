@@ -135,6 +135,16 @@ function isNavItemVisible(item: NavSpec, permissions: readonly string[]): boolea
   return isGranted(item, permissions);
 }
 
+/** The name in the sidebar until the tenant sets its own (Settings → Branding), and whether "Dashboard" sits under it. */
+export const PRODUCT_BRAND: { name: string; caption: boolean } = { name: "Trislab", caption: true };
+
+/**
+ * What a person may choose on the Appearance tab besides the scheme, density and motion. A product with an identity
+ * of its own (Construction) turns accent and font off in its own nav-data.ts: its colour and type are the product's,
+ * and a tenant's own colours go through the Branding tab.
+ */
+export const APPEARANCE_CHOICES: { accent: boolean; font: boolean } = { accent: true, font: true };
+
 /** The Branding tab of Settings: the permission the tenant /theme endpoints enforce. */
 export const BRANDING_GATE: RouteGate = { perm: "Permissions.Tenants.UpdateTheme" };
 

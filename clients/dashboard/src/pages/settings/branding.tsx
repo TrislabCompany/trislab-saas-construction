@@ -8,12 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ErrorBand, Field } from "@/components/list";
+import { ImageInput } from "@/components/file/image-input";
 import { SettingsSection } from "@/pages/settings/settings-layout";
 import {
   DEFAULT_DARK_PALETTE,
   DEFAULT_LIGHT_PALETTE,
   getTenantTheme,
   resetTenantTheme,
+  TENANT_THEME_QUERY_KEY,
   updateTenantTheme,
   type BrandAssetsDto,
   type PaletteDto,
@@ -36,7 +38,7 @@ import { cn } from "@/lib/cn";
  * fields exist on the server DTO but stay out of the v1 editor, matching the
  * admin card.
  */
-const THEME_QUERY_KEY = ["tenant", "theme"] as const;
+const THEME_QUERY_KEY = TENANT_THEME_QUERY_KEY;
 
 export function BrandingSettings() {
   const { t } = useTranslation("settings");
@@ -317,22 +319,31 @@ function BrandAssetsEditor({
         </p>
       </div>
       <div className="space-y-4 p-4">
-        <AssetField
-          id="logo-url"
-          label={t("branding.assets.logo")}
-          value={assets.logoUrl ?? ""}
-          onChange={(v) =>
-            onChange({ logoUrl: v || null, deleteLogo: v.length === 0 })
-          }
-        />
-        <AssetField
-          id="logo-dark-url"
-          label={t("branding.assets.logoDark")}
-          value={assets.logoDarkUrl ?? ""}
-          onChange={(v) =>
-            onChange({ logoDarkUrl: v || null, deleteLogoDark: v.length === 0 })
-          }
-        />
+        <Field id="brand-name" label={t("branding.assets.displayName")} hint={t("branding.assets.displayNameHint")}>
+          <Input
+            id="brand-name"
+            value={assets.displayName ?? ""}
+            onChange={(e) => onChange({ displayName: e.target.value || null })}
+            maxLength={40}
+            autoComplete="organization"
+          />
+        </Field>
+        <Field id="logo-upload" label={t("branding.assets.logo")}>
+          <ImageInput
+            value={assets.logoUrl ?? ""}
+            onChange={(v) => onChange({ logoUrl: v || null, deleteLogo: v.length === 0 })}
+            ownerType="Tenant"
+            shape="square"
+          />
+        </Field>
+        <Field id="logo-dark-upload" label={t("branding.assets.logoDark")}>
+          <ImageInput
+            value={assets.logoDarkUrl ?? ""}
+            onChange={(v) => onChange({ logoDarkUrl: v || null, deleteLogoDark: v.length === 0 })}
+            ownerType="Tenant"
+            shape="square"
+          />
+        </Field>
         <AssetField
           id="favicon-url"
           label={t("branding.assets.favicon")}

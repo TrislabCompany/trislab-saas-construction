@@ -120,6 +120,8 @@
   "list.noMatches": "Ni zadetkov.",
   "routeError.title": "Nekaj je šlo narobe",
   "routeError.reload": "Znova naloži",
+  "routeError.copy": "Kopiraj napako",
+  "routeError.copied": "Kopirano",
   "routeError.goHome": "Na začetek",
   "routeError.unexpected": "Nepričakovana napaka",
   "list.loading": "Nalaganje …",

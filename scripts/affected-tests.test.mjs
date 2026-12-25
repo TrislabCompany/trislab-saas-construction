@@ -19,14 +19,15 @@ test('a change to the contract checks it, and runs the app whose types changed',
   assert.deepEqual(parts('clients/openapi/App.Api.json'), ['contract']);
   assert.deepEqual(parts('scripts/api-contract.mjs'), ['contract']);
   assert.deepEqual(parts('clients/admin/src/api/generated/schema.d.ts'), ['contract', 'admin']);
-  assert.deepEqual(parts('clients/dashboard/src/api/generated/enums.ts'), ['contract', 'dashboard']);
+  assert.deepEqual(parts('clients/dashboard/src/api/generated/enums.ts'), ['contract', 'dashboard', 'dashboard-prototype']);
 });
 
 test('a change to one React app runs only its tests', () => {
   assert.deepEqual(parts('clients/admin/src/App.tsx'), ['ports', 'admin']);
-  assert.deepEqual(parts('clients/dashboard/src/api/tickets.ts'), ['ports', 'dashboard']);
-  assert.deepEqual(parts('clients/dashboard/package.json'), ['ports', 'contract', 'dashboard']);
-  assert.deepEqual(parts('scripts/test-clients.sh'), ['admin', 'dashboard']);
+  assert.deepEqual(parts('clients/dashboard/src/api/tickets.ts'), ['ports', 'dashboard', 'dashboard-prototype']);
+  assert.deepEqual(parts('clients/dashboard/package.json'), ['ports', 'contract', 'dashboard', 'dashboard-prototype']);
+  assert.deepEqual(parts('clients/dashboard-prototype/src/pages/review.tsx'), ['ports', 'dashboard-prototype']);
+  assert.deepEqual(parts('scripts/test-clients.sh'), ['admin', 'dashboard', 'dashboard-prototype']);
 });
 
 test('the parts run in PARTS order', () => {
@@ -37,6 +38,7 @@ test('the parts run in PARTS order', () => {
     'contract',
     'admin',
     'dashboard',
+    'dashboard-prototype',
     'smoke',
   ]);
 });
