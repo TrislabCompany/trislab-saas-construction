@@ -44,7 +44,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import type { ParseKeys } from "i18next";
+import type { ParseKeys, TFunction } from "i18next";
 import { isGranted, type RouteGate } from "@/auth/route-gate";
 import { permissionName, permissionOf } from "@/lib/permissions";
 
@@ -62,6 +62,8 @@ export type NavSpec = {
   to: string;
   /** `common` namespace key resolved at render time (labels localize live). */
   labelKey: ParseKeys<"common">;
+  /** Set on the items the dashboard's modules bring; the prototype's own are all in `common`. */
+  ns?: "modules";
   icon: LucideIcon;
   perm?: string;
   anyPerm?: readonly string[];
@@ -73,9 +75,16 @@ export type NavSpec = {
 export type NavSection = {
   id: string;
   captionKey: ParseKeys<"common">;
+  ns?: "modules";
   icon: LucideIcon;
   items: NavSpec[];
 };
+
+/** The dashboard's `navText`, which its sidebar and bottom bar call: every text of the prototype's menu is in `common`. */
+export function navText(t: TFunction<"common">, key: ParseKeys<"common">, ns?: "modules"): string {
+  if (ns) return (t as unknown as (k: string, o: { ns: string }) => string)(key, { ns });
+  return t(key);
+}
 
 /** The owner's dashboard: not a module, the view over all of them. */
 export const topNavTop: NavSpec[] = [{ to: "/overview", labelKey: "nav.overview", icon: LayoutDashboard }];
