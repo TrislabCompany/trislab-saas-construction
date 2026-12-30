@@ -33,14 +33,10 @@ export const PARTS = {
   // The committed OpenAPI document and the apps' generated types are what the API builds today.
   contract: ['node scripts/api-contract.mjs --check'],
   admin: ['bash scripts/test-clients.sh admin'],
-<<<<<<< this repository
-  dashboard: ['bash scripts/test-clients.sh dashboard'],
-  // The UI prototypes of step 1.1.5 (docs/prototypes.md): the same checks, on mock data.
-  'dashboard-prototype': ['bash scripts/test-clients.sh dashboard-prototype'],
-=======
   // The dashboard's menu, pages and texts of the modules are generated from src/modules/*/module.ts: stale = a module missing.
   dashboard: ['python3 scripts/generate-modules.py --check', 'bash scripts/test-clients.sh dashboard'],
->>>>>>> v0.3.1
+  // The UI prototypes of step 1.1.5 (docs/prototypes.md): the same checks, on mock data.
+  'dashboard-prototype': ['bash scripts/test-clients.sh dashboard-prototype'],
   smoke: ['bash scripts/smoke-test.sh'],
   scripts: [`node --test ${SCRIPT_TESTS.join(' ')}`],
 };

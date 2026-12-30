@@ -35,12 +35,6 @@ internal static class GeneratedModules
                 typeof(Trislab.Modules.Translations.TranslationsModule),
                 typeof(Trislab.Modules.Webhooks.Contracts.v1.CreateWebhookSubscription.CreateWebhookSubscriptionCommand),
                 typeof(Trislab.Modules.Webhooks.WebhooksModule),
-                typeof(Trislab.Modules.Catalog.Contracts.CatalogContractsMarker),
-                typeof(Trislab.Modules.Catalog.CatalogModule),
-                typeof(Trislab.Modules.Chat.Contracts.v1.Commands.CreateChannelCommand),
-                typeof(Trislab.Modules.Chat.ChatModule),
-                typeof(Trislab.Modules.Tickets.Contracts.TicketsContractsMarker),
-                typeof(Trislab.Modules.Tickets.TicketsModule),
             ];
         });
     }
@@ -65,8 +59,5 @@ internal static class GeneratedModules
         typeof(Trislab.Modules.SubscriptionsUsage.SubscriptionsUsageModule).Assembly,
         typeof(Trislab.Modules.Translations.TranslationsModule).Assembly,
         typeof(Trislab.Modules.Webhooks.WebhooksModule).Assembly,
-        typeof(Trislab.Modules.Catalog.CatalogModule).Assembly,
-        typeof(Trislab.Modules.Chat.ChatModule).Assembly,
-        typeof(Trislab.Modules.Tickets.TicketsModule).Assembly,
     ];
 }

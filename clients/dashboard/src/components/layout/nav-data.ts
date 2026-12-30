@@ -5,11 +5,6 @@ import {
   HeartPulse,
   KeyRound,
   LayoutDashboard,
-<<<<<<< this repository
-  Contact,
-  FileText,
-=======
->>>>>>> v0.3.1
   Receipt,
   ScrollText,
   ShieldCheck,
@@ -60,15 +55,10 @@ export type NavSection = {
   items: NavSpec[];
 };
 
-<<<<<<< this repository
-// Top-level items live OUTSIDE any section. Overview opens the app. Settings is
-// not in the menu: it is in the profile menu of the top bar, the one place for it.
-=======
 // The menu entries of the modules come from src/modules/<module>/module.ts, collected by
 // scripts/generate-modules.py into modules.g.ts: adding a module edits no line of this file. The keys are in
-// the module's own texts (the `modules` namespace).
-// A module's item or section is a NavSpec / NavSection whose text is in that namespace; the cast is the one place
-// where a module's key (a plain string in its module.ts) is typed as the menu's.
+// the module's own texts (the `modules` namespace); the cast is the one place where a module's key (a plain string)
+// is typed as the menu's.
 const moduleItem = (i: ModuleNavItem): NavSpec => ({ ...i, labelKey: i.labelKey as ParseKeys<"common">, ns: "modules" });
 const moduleSection = (s: ModuleNavSection): NavSection => ({
   ...s,
@@ -83,18 +73,14 @@ export function navText(t: TFunction<"common">, key: ParseKeys<"common">, ns?: "
   return t(key);
 }
 
-// Top-level items live OUTSIDE any section. Overview opens the app;
-// Settings is account-scoped and lives at the very bottom.
->>>>>>> v0.3.1
+// Top-level items live OUTSIDE any section. Overview opens the app. Settings is
+// not in the menu: it is in the profile menu of the top bar, the one place for it.
 export const topNavTop: NavSpec[] = [
   { to: "/", labelKey: "nav.overview", icon: LayoutDashboard },
   // Each gate mirrors the permission the page's primary list endpoint enforces
   // server-side (Chat → channels list, Files → /files/mine). Same convention
   // as trash-permissions.ts: if the endpoint's permission changes, mirror it.
-<<<<<<< this repository
-=======
   ...dashboardModules.flatMap((m) => m.topNav).map(moduleItem),
->>>>>>> v0.3.1
   { to: "/files", labelKey: "nav.myFiles", icon: FolderOpen, perm: "Permissions.Files.Upload" },
 ];
 
@@ -117,23 +103,8 @@ export const sections: NavSection[] = [
       { to: "/invoices", labelKey: "nav.invoices", icon: Receipt, perm: "Permissions.Billing.View" },
     ],
   },
-<<<<<<< this repository
-  {
-    id: "parties",
-    captionKey: "nav.section.parties",
-    icon: Contact,
-    items: [
-      { to: "/parties", labelKey: "nav.parties", icon: Contact, perm: "Permissions.Parties.Parties.View" },
-    ],
-  },
-  {
-    id: "invoicing",
-    captionKey: "nav.section.invoicing",
-    icon: FileText,
-    items: [
-      { to: "/invoicing", labelKey: "nav.invoicing", icon: FileText, perm: "Permissions.InvoiceDocuments.Documents.View" },
-    ],
-  },
+  // The sections of the modules, in the modules' order (src/modules/<module>/module.ts).
+  ...dashboardModules.flatMap((m) => m.sections).map(moduleSection),
   {
     id: "system",
     captionKey: "nav.section.system",
@@ -149,10 +120,6 @@ export const sections: NavSection[] = [
     ],
   },
   // The running of the firm: who is in the company, in which groups, and what each role may do.
-=======
-  // The sections of the modules, in the modules' order (src/modules/<module>/module.ts).
-  ...dashboardModules.flatMap((m) => m.sections).map(moduleSection),
->>>>>>> v0.3.1
   {
     id: "identity",
     captionKey: "nav.section.identity",

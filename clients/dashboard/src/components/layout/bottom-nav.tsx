@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Menu, Plus } from "lucide-react";
 import { useAuth } from "@/auth/use-auth";
 import { useMobileNav } from "@/components/layout/mobile-nav-context";
-import { BOTTOM_NAV_PLACES, sections, topNavTop, visibleItems, type NavSpec } from "@/components/layout/nav-data";
+import { BOTTOM_NAV_PLACES, navText, sections,topNavTop, visibleItems, type NavSpec } from "@/components/layout/nav-data";
 import { QuickAdd, useQuickActions } from "@/components/layout/quick-add";
 import { cn } from "@/lib/cn";
 
@@ -67,7 +67,7 @@ function Place({ item }: { item: NavSpec }) {
           <span className={cn("grid h-8 w-14 place-items-center rounded-full", isActive && "bg-primary-soft")}>
             <Icon className="size-6" aria-hidden="true" />
           </span>
-          <span className="max-w-full truncate">{t(item.labelKey)}</span>
+          <span className="max-w-full truncate">{navText(t, item.labelKey, item.ns)}</span>
         </>
       )}
     </NavLink>

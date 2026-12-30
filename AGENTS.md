@@ -30,17 +30,7 @@ Every Trislab repository states its role in this block, so an agent knows where 
 
 **Before you push:** run the precheck, `node scripts/precheck.mjs`, and fix every failure, also an older one in a file you touched.
 
-<<<<<<< this repository
-1. Read this `AGENTS.md`.
-2. Open [`clients/dashboard-prototype/INDEX.md`](clients/dashboard-prototype/INDEX.md) and use it to find files before you search. This applies to every task and every skill. Shared functionality must be part of the framework (`tl-framework`), not of this repository (golden rules 1 and 13).
-3. Read each file in `.claude/rules/` whose `paths:` front matter matches a file you will change, and each rule without `paths:`.
-4. When the task matches a skill in `.agents/skills/`, read its `SKILL.md` and follow it.
-5. A rule or skill that no longer matches the code is fixed in the same pull request.
-
-**Before you open a pull request,** and before you push to one that is open, run this repository's precheck: `node scripts/precheck.mjs`. It runs what this repository's CI runs on your changes without building or testing them, Markdown lint included. Fix every failure, also an older one in a file you touched, because CI checks the whole file. Then run this repository's tests. Anything it reports as not run, run another way or name in the pull request. When CI gains or changes a check of this kind, change the precheck in the same pull request.
-=======
 `factory` below is short for `python .factory/factory.py`.
->>>>>>> v0.3.1
 
 | Topic | Rule |
 | --- | --- |
@@ -68,6 +58,8 @@ This file is the canonical guide for **all** AI coding tools (Claude Code, Curso
 
 This file is the map. Detailed conventions live in `.claude/rules/`. Each rule has `paths:` front matter, so Claude Code loads it by itself when you touch a matching file; other tools: **read the relevant rule file before working in that area** (see the index below). Keep this file lean.
 
+**Find files with the prototype's index.** Open [`clients/dashboard-prototype/INDEX.md`](clients/dashboard-prototype/INDEX.md) and use it before you search; this applies to every task and every skill. Shared functionality belongs in the framework (`tl-framework`), not in this repository (golden rules 1 and 13).
+
 ## What this is
 
 A **multi-tenant modular monolith** (Vertical Slice Architecture) backend with two **React + Vite** front ends, built on the framework's packages. The host references `Trislab.Framework.*` and `Trislab.Modules.*` at one version, `TrislabFrameworkVersion` in `src/Directory.Packages.props`; nothing of the framework is copied here ([docs/packages.md](docs/packages.md)).
@@ -86,17 +78,10 @@ A **multi-tenant modular monolith** (Vertical Slice Architecture) backend with t
 | `src/Modules/{Name}` | The product's own modules (none yet), each a runtime project, its `.Contracts` and its tests, added with `node scripts/add-module.mjs <Name>`. |
 | `src/Tests/` | `Architecture.Tests` (NetArchTest) and `Integration.Tests` (Testcontainers, needs Docker). |
 | `clients/admin`, `clients/dashboard` | The two React apps, each with its Dockerfile, which builds the app and the web app with the repository root as context. |
-<<<<<<< this repository
 | `clients/dashboard-prototype` | The UI prototype of the tenant app on mock data: `clients/dashboard` with files laid over it. Start at its [`INDEX.md`](clients/dashboard-prototype/INDEX.md). |
-| `scripts/` | `add-module.mjs`, `affected-tests.mjs`, `smoke-test.sh`, `test-clients.sh`, `check-template-manifest.ps1`, `update-from-template.mjs` ([scripts/README.md](scripts/README.md)). |
+| `scripts/` | `add-module.mjs`, `generate-modules.py`, `affected-tests.mjs`, `smoke-test.sh`, `test-clients.sh`, `check-template-manifest.ps1`, `update-from-template.mjs` ([scripts/README.md](scripts/README.md)). |
 | `docs/` | Getting started, architecture, configuration, deployment, modules, packages, theme and local ports. |
-| `platform.yaml`, `.github/workflows/` | The images and app sizing for the platform; `ci.yml` (the check `ci / ci`), `deploy.yml`, `release.yml`, `audit.yml`, and `template-update.yml`, which opens the next template update every day. |
-=======
-| `scripts/` | `add-module.mjs`, `generate-modules.py`, `init-repo-setup.ps1`, `affected-tests.mjs`, `smoke-test.sh`, `test-clients.sh`, `check-template-manifest.ps1`, `update-from-template.mjs` ([scripts/README.md](scripts/README.md)). |
-| `template-manifest.yaml` | The ownership of every path, for `update-from-template` ([docs/template-releases.md](docs/template-releases.md)). Deleted by `init-repo-setup`. |
-| `docs/` | Getting started, architecture, configuration, deployment, modules, packages, template releases. |
 | `platform.yaml`, `.github/workflows/` | The images and app sizing for the platform; `ci.yml` (the check `ci / ci`), `deploy.yml`, `release.yml`, and `audit.yml`. The factory, not a workflow, opens the next template update. |
->>>>>>> v0.3.1
 
 ## Build & run
 
@@ -141,13 +126,8 @@ Migrations and seed (the migrator, a separate step): `DATABASE_URL=... dotnet ru
 9. **Frontend:** pass per-call data through `mutate(arg)`, never through state the mutation callbacks close over. Every text is in both languages, from `@trislabcompany/framework-ui`.
 10. **Colours only in a `theme.css`.** The front ends use the theme's variables; a product restyles itself in `clients/<app>/src/styles/theme.css`, and `scripts/test-clients.sh` fails on a raw colour ([docs/theme.md](docs/theme.md)).
 11. **Docs travel with the change**: a change to a setting, a module, an endpoint the front ends use or the way the product runs isn't done until `README.md` and `docs/` match it.
-<<<<<<< this repository
 12. **No `[module:<Name>]` tags.** Setup removed them: a module the product no longer wants is taken out by hand, as [docs/modules.md](docs/modules.md) says.
 13. **Reuse first, share at three (D-45).** Look in the framework before you write a new entity, module or page. A need a second product has too is a marked candidate; at the third, stop and report what could be shared and what moving it affects (`architecture.md`). Features never import each other; the app composes them.
-=======
-12. **Tags `[module:<Name>]`** in code mark what `init-repo-setup` removes with a module. Keep them on the lines of a module's seed and UI that are not generated; a new line that belongs to a removable module gets the tag. A module's registration, references, solution folders and menu are not tagged: they are generated from the module's files, which the removal deletes.
-13. **Reuse first, share at three.** Look in the framework before you write a new entity, module or page. A need a second product has too is a marked candidate; at the third, stop and report what could be shared and what moving it affects (`architecture.md`). Features never import each other; the app composes them.
->>>>>>> v0.3.1
 14. **Ports come from `ports.json`.** A pull request that adds or changes a local port or a service updates `ports.json`, the configuration that uses it, `scripts/ports.mjs` and `docs/local-ports.md`; `node scripts/ports.mjs` fails on any other fixed port (the precheck, and `ci / ci` except on a pull request of only documentation).
 15. **Run tests sparingly.** The affected tests once before the push, only what failed after a fix, never a re-run without an edit, never the whole suite locally, at most two heavy runs at once on the machine: .NET integration tests, Playwright suites, image builds, `docker compose up --build`; unit tests, lint and type checks run freely (`testing.md`).
 

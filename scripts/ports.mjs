@@ -36,10 +36,7 @@ export const SERVICES = {
   apphost_mcp: 19,
   apphost_resources: 20,
   app_prototype: 26,
-<<<<<<< this repository
   admin_prototype: 27,
-=======
->>>>>>> v0.3.1
 };
 
 export const portsOf = (block) =>
