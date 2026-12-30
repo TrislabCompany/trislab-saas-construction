@@ -23,7 +23,7 @@ cp "$here/src/App.slnx" "$repo/src/"
 cp "$here/src/Host/Modules.g.props" "$repo/src/Host/"
 cp "$here/src/Host/App.Api/Modules.g.cs" "$repo/src/Host/App.Api/"
 cp -r "$here/clients/dashboard/src/modules" "$repo/clients/dashboard/src/modules"
-(cd "$here/src" && find Samples Host/PackageModules \( -name '*.csproj' -o -name module.json -o -name '*.json' \) -not -path '*/bin/*' -not -path '*/obj/*' -print0 \
+(cd "$here/src" && mkdir -p "$repo/src" && find $([ -d Samples ] && echo Samples) Host/PackageModules \( -name '*.csproj' -o -name module.json -o -name '*.json' \) -not -path '*/bin/*' -not -path '*/obj/*' -print0 \
   | tar --null -cf - -T -) | tar -xf - -C "$repo/src"
 mkdir -p "$repo/src/Modules"
 cd "$repo"
