@@ -18,6 +18,7 @@ Block `n` owns the ports `20000 + 100n` to `20099 + 100n` on `127.0.0.1`, and a 
 
 | Service | Key | Port | Set in |
 | --- | --- | --- | --- |
+<<<<<<< this repository
 | The app (dashboard), Docker Compose | `app` | 20200 | `WEB_PORT` in `.env.example` and `docker-compose.yml`; `S3_PUBLIC_ENDPOINT`, `PUBLIC_DASHBOARD_URL` |
 | The admin console, Docker Compose | `admin` | 20201 | `ADMIN_PORT` in `.env.example` and `docker-compose.yml` |
 | Aspire dashboard, Docker Compose | `aspire` | 20215 | `ASPIRE_PORT` in `.env.example` and `docker-compose.yml` |
@@ -42,6 +43,31 @@ Block `n` owns the ports `20000 + 100n` to `20099 + 100n` on `127.0.0.1`, and a 
 | AppHost resource service | `apphost_resources` | 20220 | `App.AppHost/Properties/launchSettings.json` |
 | The app's UI prototype, Vite dev server and browser tests | `app_prototype` | 20226 | `clients/dashboard-prototype/vite.config.ts` and `playwright.config.ts` read `ports.json`; `E2E_PORT` overrides |
 | The admin console's UI prototype, Vite dev server and browser tests | `admin_prototype` | 20227 | Reserved; its folder `clients/admin-prototype` and its configuration come with the admin prototype (step 1.1.5) |
+=======
+| The app (dashboard), Docker Compose | `app` | 20100 | `WEB_PORT` in `.env.example` and `docker-compose.yml`; `S3_PUBLIC_ENDPOINT`, `PUBLIC_DASHBOARD_URL` |
+| The admin console, Docker Compose | `admin` | 20101 | `ADMIN_PORT` in `.env.example` and `docker-compose.yml` |
+| Aspire dashboard, Docker Compose | `aspire` | 20115 | `ASPIRE_PORT` in `.env.example` and `docker-compose.yml` |
+| Postgres, Docker Compose | `postgres` | 20122 | `POSTGRES_PORT` in `.env.example` and `docker-compose.yml` |
+| API, AppHost, `dotnet run` or VS Code | `api` | 20102 | `App.Api/Properties/launchSettings.json`, `.vscode/launch.json` |
+| API over HTTPS | `api_https` | 20103 | `App.Api/Properties/launchSettings.json`, `appsettings.Development.json`, the `.http` files |
+| The app's web host (BFF) | `app_bff` | 20104 | `App.Web/Properties/launchSettings.json` |
+| The admin console's web host (BFF) | `admin_bff` | 20105 | `App.Web/Properties/launchSettings.json` |
+| The app's Vite dev server | `app_dev` | 20106 | `clients/dashboard/vite.config.ts` and the AppHost read `ports.json`; the API's origins, the admin's `config.json` and `env.ts` |
+| The admin console's Vite dev server | `admin_dev` | 20107 | `clients/admin/vite.config.ts` and the AppHost read `ports.json`; the API's origins |
+| The app's built files, browser tests | `app_preview` | 20108 | `vite.config.ts` and `playwright.config.ts` read `ports.json`; `E2E_PORT` overrides |
+| The admin console's built files, browser tests | `admin_preview` | 20109 | The same, in `clients/admin` |
+| Postgres, AppHost | `apphost_postgres` | 20110 | `AppHost.cs` reads `ports.json` |
+| Valkey cache, AppHost | `cache` | 20111 | `AppHost.cs` reads `ports.json` |
+| File storage, AppHost | `storage` | 20112 | `AppHost.cs` reads `ports.json`; `STORAGE_UPSTREAM` in `App.Web/Properties/launchSettings.json` |
+| pgAdmin, AppHost | `pgadmin` | 20113 | `AppHost.cs` reads `ports.json` |
+| RedisInsight, AppHost | `redisinsight` | 20114 | `AppHost.cs` reads `ports.json` |
+| AppHost dashboard over HTTPS | `apphost_https` | 20116 | `App.AppHost/Properties/launchSettings.json` |
+| AppHost dashboard | `apphost_http` | 20117 | `App.AppHost/Properties/launchSettings.json` |
+| AppHost telemetry intake | `apphost_otlp` | 20118 | `App.AppHost/Properties/launchSettings.json`; the API's OTLP endpoint in `appsettings.Development.json` |
+| AppHost MCP endpoint | `apphost_mcp` | 20119 | `App.AppHost/Properties/launchSettings.json` |
+| AppHost resource service | `apphost_resources` | 20120 | `App.AppHost/Properties/launchSettings.json` |
+| The dashboard's UI prototype, while there is one | `app_prototype` | 20126 | `clients/dashboard-prototype` reads `ports.json` ([packages.md](packages.md#the-ui-prototype-tool)) |
+>>>>>>> v0.3.1
 
 The smoke test and the integration tests take random free ports. Ports inside containers don't change. Two checkouts of one product share its block, so one runs the app at a time.
 

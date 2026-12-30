@@ -33,6 +33,7 @@
     <PackageReference Include="Trislab.Modules.Auditing" />
     <PackageReference Include="Trislab.Modules.Identity" />
     <PackageReference Include="Trislab.Modules.Multitenancy" />
+<<<<<<< this repository
     <PackageReference Include="Trislab.Modules.Webhooks" />
     <PackageReference Include="Trislab.Modules.Notifications" />
     <PackageReference Include="Trislab.Modules.Translations" />
@@ -46,7 +47,12 @@
     <PackageReference Include="Trislab.Modules.Files" />
     <PackageReference Include="Trislab.Modules.Files.Contracts" />
     <!-- [product-modules] scripts/add-module.mjs adds a product module's two project references above this line -->
+=======
+>>>>>>> v0.3.1
   </ItemGroup>
+
+  <!-- The other modules: generated from their descriptions by scripts/generate-modules.py. -->
+  <Import Project="..\Modules.g.props" />
 
   <ItemGroup>
     <Folder Include="wwwroot\uploads\" />

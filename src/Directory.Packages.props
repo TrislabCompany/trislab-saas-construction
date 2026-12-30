@@ -167,6 +167,7 @@
          AccessViolation). Transitive pinning is enabled, so this entry alone bumps it.
          Remove once the SignalR backplane package depends on a patched version itself. -->
     <PackageVersion Include="MessagePack" Version="2.5.307" />
+<<<<<<< this repository
   </ItemGroup>
   <ItemGroup Label="Security fixes of packages that others bring in; drop one when its parent asks for it">
     <!-- CVE-2026-128145 -->
@@ -174,6 +175,10 @@
     <!-- GHSA-47j5-f64q-w7xc: the framework's Identity module brings 11.0.0 -->
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.1" />
     <!-- GHSA-r5w3-c3gf-w53h: Aspire.Hosting brings 18.1.0 -->
+=======
+    <!-- Pulled transitively by the Aspire hosting packages; versions below 18.1.2 fail NuGet audit
+         (GHSA-r5w3-c3gf-w53h). Remove once Aspire depends on a patched version itself. -->
+>>>>>>> v0.3.1
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>

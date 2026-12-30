@@ -1,7 +1,12 @@
 import { createFrameworkI18n, namespacesFromGlob, SUPPORTED_LANGUAGES, type Catalog } from "@trislabcompany/framework-ui";
 import { identityTranslations } from "@trislabcompany/module-identity";
+<<<<<<< this repository
 import { partiesTranslations } from "@trislabcompany/module-parties";
 import { env } from "@/env";
+=======
+import { env } from "@/env"; // [module:Translations]
+import { moduleCatalogs, moduleSlCatalogs, moduleTexts } from "@/modules/modules.g";
+>>>>>>> v0.3.1
 import enCommon from "@/locales/en-US/common.json";
 import enAuth from "@/locales/en-US/auth.json";
 import enNotifications from "@/locales/en-US/notifications.json";
@@ -22,6 +27,8 @@ const eagerCatalogs = {
   common: enCommon,
   auth: enAuth,
   notifications: enNotifications,
+  // The menu texts of the modules (src/modules/<module>/module.ts), merged by scripts/generate-modules.py.
+  modules: moduleTexts["en-US"],
 } satisfies Record<string, Catalog>;
 
 // en-US catalogs only route pages use. Each is its own small chunk, loaded by loadNamespaces() in
@@ -38,12 +45,20 @@ const lazyCatalogs = {
   // module-identity's pages (users, roles, groups, sessions, the sign-in policy, the account's security, the
   // invitation link): its own namespaces, all starting with `identity`, cached like the app's.
   ...identityTranslations["en-US"],
+<<<<<<< this repository
   // module-parties' namespace `parties`, cached like the app's.
   ...partiesTranslations["en-US"],
   overview: () => import("@/locales/en-US/overview.json"),
   subscription: () => import("@/locales/en-US/subscription.json"),
   activity: () => import("@/locales/en-US/activity.json"),
   invoiceDocuments: () => import("@/locales/en-US/invoiceDocuments.json"),
+=======
+  // The catalogs of the modules' pages (src/modules/<module>/module.ts), merged by scripts/generate-modules.py.
+  ...moduleCatalogs,
+  overview: () => import("@/locales/en-US/overview.json"),
+  subscription: () => import("@/locales/en-US/subscription.json"),
+  activity: () => import("@/locales/en-US/activity.json"),
+>>>>>>> v0.3.1
   files: () => import("@/locales/en-US/files.json"),
   audits: () => import("@/locales/en-US/audits.json"),
   commandPalette: () => import("@/locales/en-US/commandPalette.json"),
@@ -71,7 +86,13 @@ const framework = createFrameworkI18n<LazyNamespace>({
     "sl-SI": {
       ...namespacesFromGlob(import.meta.glob("./locales/sl-SI/*.json")),
       ...identityTranslations["sl-SI"],
+<<<<<<< this repository
       ...partiesTranslations["sl-SI"],
+=======
+      ...moduleSlCatalogs,
+      // The modules' menu texts are not a file: the namespace is built from their module.ts files.
+      modules: async () => ({ default: moduleTexts["sl-SI"] }),
+>>>>>>> v0.3.1
     },
   },
   // The texts the root operator changed without a release (the framework's Translations module), over each

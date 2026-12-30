@@ -1,7 +1,10 @@
 import { lazy, Suspense, type ComponentType } from "react";
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
 import { IDENTITY_ROUTES, type IdentityRouteId } from "@trislabcompany/module-identity";
+<<<<<<< this repository
 import { PARTIES_ROUTES, type PartiesRouteId } from "@trislabcompany/module-parties";
+=======
+>>>>>>> v0.3.1
 import { AppShell } from "@/components/layout/app-shell";
 import { ProtectedRoute } from "@/auth/protected-route";
 import { RouteGuard } from "@/auth/route-guard";
@@ -10,6 +13,8 @@ import { API_KEYS_GATE, BRANDING_GATE, navGate } from "@/components/layout/nav-d
 import { RouteError } from "@/components/route-error";
 import { RouteFallback } from "@/components/route-fallback";
 import { loadNamespaces, type LazyNamespace } from "@/i18n";
+import { dashboardModules } from "@/modules/modules.g";
+import type { ModuleRoute } from "@/modules/types";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Lazy route boundaries
@@ -37,6 +42,7 @@ function identityPage(id: IdentityRouteId) {
   });
 }
 
+<<<<<<< this repository
 // module-parties' pages (the register of the tenant's people and organizations), loaded with their texts like the
 function partiesPage(id: PartiesRouteId) {
   const route = PARTIES_ROUTES.find((r) => r.id === id);
@@ -47,6 +53,8 @@ function partiesPage(id: PartiesRouteId) {
   });
 }
 
+=======
+>>>>>>> v0.3.1
 function lazyNamed<T extends Record<string, unknown>, K extends keyof T>(
   importer: () => Promise<T>,
   name: K,
@@ -108,10 +116,25 @@ const RoleDetailPage = identityPage("role");
 const GroupsPage = identityPage("groups");
 const GroupDetailPage = identityPage("group");
 const SignInPolicyPage = identityPage("signInPolicy");
+<<<<<<< this repository
 const PartiesPage = partiesPage("parties");
 const PartyDetailPage = partiesPage("party");
 const InvoiceDocumentsPage = lazyNamed(() => import("@/pages/invoice-documents/invoice-documents"), "InvoiceDocumentsPage", ["invoiceDocuments"]);
 const MyFilesPage = lazyNamed(() => import("@/pages/files/my-files"), "MyFilesPage", ["files"]);
+=======
+const MyFilesPage = lazyNamed(() => import("@/pages/files/my-files"), "MyFilesPage", ["files"]);
+
+// The pages of the modules (Catalog, Tickets, Parties, …) come from src/modules/<module>/module.ts, collected by
+// scripts/generate-modules.py: adding a module edits no line of this file. Each opens behind the gate of its menu item.
+function moduleRoute(r: ModuleRoute): RouteObject {
+  if ("redirect" in r) return { path: r.path, element: <Navigate to={r.redirect} replace /> };
+  const Page = lazy(async () => {
+    const [mod] = await Promise.all([r.load(), loadNamespaces(r.namespaces as readonly LazyNamespace[])]);
+    return mod;
+  });
+  return { path: r.path, element: guarded(navGate(r.gate), <Page />) };
+}
+>>>>>>> v0.3.1
 
 /**
  * Wrap a lazy route element in Suspense so each route boundary has its
@@ -131,6 +154,8 @@ function withSuspense(node: React.ReactNode) {
 function guarded(gate: RouteGate, node: React.ReactNode) {
   return <RouteGuard {...gate}>{withSuspense(node)}</RouteGuard>;
 }
+
+const moduleRoutes = dashboardModules.flatMap((m) => m.routes).map(moduleRoute);
 
 export const router = createBrowserRouter([
   {
@@ -198,9 +223,13 @@ export const router = createBrowserRouter([
           // The sessions page moved under /identity with module-identity; an old link still lands there.
           { path: "system/sessions", element: <Navigate to="/identity/sessions" replace /> },
           { path: "files", element: guarded(navGate("/files"), <MyFilesPage />) },
+<<<<<<< this repository
           { path: "parties", element: guarded(navGate("/parties"), <PartiesPage />) },
           { path: "parties/:partyId", element: guarded(navGate("/parties"), <PartyDetailPage />) },
           { path: "invoicing", element: guarded(navGate("/invoicing"), <InvoiceDocumentsPage />) },
+=======
+          ...moduleRoutes,
+>>>>>>> v0.3.1
           { path: "identity", element: <Navigate to="/identity/users" replace /> },
           { path: "identity/users", element: guarded(navGate("/identity/users"), <UsersPage />) },
           { path: "identity/users/:userId", element: guarded(navGate("/identity/users"), <UserDetailPage />) },

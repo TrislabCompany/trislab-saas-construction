@@ -9,19 +9,24 @@ using Trislab.Framework.Shared.Multitenancy;
 using Trislab.Framework.Tenancy;
 using Trislab.Framework.Web;
 using Trislab.Framework.Web.Modules;
+<<<<<<< this repository
 using Trislab.Modules.Auditing;
 using Trislab.Modules.SubscriptionsUsage;
 using Trislab.Modules.Identity;
 using Trislab.Modules.Identity.Contracts.v1.Tokens.TokenGeneration;
 using Trislab.Modules.Identity.Features.v1.Tokens.TokenGeneration;
+=======
+>>>>>>> v0.3.1
 using Trislab.Modules.Multitenancy;
-using Trislab.Modules.Multitenancy.Contracts.v1.GetTenantStatus;
 using Trislab.Modules.Multitenancy.Data;
+<<<<<<< this repository
 using Trislab.Modules.Multitenancy.Features.v1.GetTenantStatus;
 using Trislab.Modules.Webhooks;
 using Trislab.Modules.Parties;
 using Trislab.Modules.InvoiceDocuments;
 using Trislab.Modules.InvoiceDocuments.Si;
+=======
+>>>>>>> v0.3.1
 using App.DbMigrator;
 using App.DbMigrator.DemoSeed;
 using Finbuckle.MultiTenant.Abstractions;
@@ -84,6 +89,7 @@ if (string.IsNullOrWhiteSpace(builder.Configuration["DatabaseOptions:ConnectionS
 
 // Mirror the API's mediator registration so module handlers wire correctly —
 // some module DbInitializers depend on services that mediator pipelines build.
+<<<<<<< this repository
 builder.Services.AddMediator(o =>
 {
     o.ServiceLifetime = ServiceLifetime.Scoped;
@@ -127,6 +133,10 @@ var moduleAssemblies = new Assembly[]
     typeof(InvoiceDocumentsModule).Assembly,
     // [product-modules:assemblies] scripts/add-module.mjs adds a product module's assembly above this line
 };
+=======
+// The module list is the API's, generated (src/Host/App.Api/Modules.g.cs, linked into this project).
+builder.Services.AddGeneratedMediator();
+>>>>>>> v0.3.1
 
 // Tenancy first: multi-tenant, like the API. The tenant catalog of the Multitenancy module lists the tenants to
 // migrate. Every module registered above supports multi-tenant mode.
@@ -155,9 +165,15 @@ builder.AddTrislabPlatform(o =>
 // creates the framework outbox/inbox schema alongside every module's (issue #1349).
 builder.Services.AddEventingCore(builder.Configuration);
 
+<<<<<<< this repository
 builder.AddModules(moduleAssemblies);
 // The Slovenian rule pack of InvoiceDocuments; a product adds the packs of the countries it serves.
 builder.Services.AddInvoiceDocumentsSi();
+=======
+builder.AddModules(GeneratedModules.Assemblies);
+// What a module registers beyond its module class (a country's rule pack, for one): the "services" of its description.
+builder.Services.AddGeneratedModuleServices();
+>>>>>>> v0.3.1
 
 // TenantProvisioningService needs IJobService, but Hangfire's is gated behind EnableJobs (off here).
 // Provide a throwing no-op so the DI graph resolves; the migration code paths don't enqueue jobs.
