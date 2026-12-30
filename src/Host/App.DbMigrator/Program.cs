@@ -9,19 +9,8 @@ using Trislab.Framework.Shared.Multitenancy;
 using Trislab.Framework.Tenancy;
 using Trislab.Framework.Web;
 using Trislab.Framework.Web.Modules;
-using Trislab.Modules.Auditing;
-using Trislab.Modules.SubscriptionsUsage;
-using Trislab.Modules.Identity;
-using Trislab.Modules.Identity.Contracts.v1.Tokens.TokenGeneration;
-using Trislab.Modules.Identity.Features.v1.Tokens.TokenGeneration;
 using Trislab.Modules.Multitenancy;
-using Trislab.Modules.Multitenancy.Contracts.v1.GetTenantStatus;
 using Trislab.Modules.Multitenancy.Data;
-using Trislab.Modules.Multitenancy.Features.v1.GetTenantStatus;
-using Trislab.Modules.Webhooks;
-using Trislab.Modules.Parties;
-using Trislab.Modules.InvoiceDocuments;
-using Trislab.Modules.InvoiceDocuments.Si;
 using App.DbMigrator;
 using App.DbMigrator.DemoSeed;
 using Finbuckle.MultiTenant.Abstractions;
@@ -84,49 +73,8 @@ if (string.IsNullOrWhiteSpace(builder.Configuration["DatabaseOptions:ConnectionS
 
 // Mirror the API's mediator registration so module handlers wire correctly —
 // some module DbInitializers depend on services that mediator pipelines build.
-builder.Services.AddMediator(o =>
-{
-    o.ServiceLifetime = ServiceLifetime.Scoped;
-    o.Assemblies =
-    [
-        typeof(GenerateTokenCommand),
-        typeof(GenerateTokenCommandHandler),
-        typeof(GetTenantStatusQuery),
-        typeof(GetTenantStatusQueryHandler),
-        typeof(Trislab.Modules.Auditing.Contracts.AuditEnvelope),
-        typeof(Trislab.Modules.Auditing.Persistence.AuditDbContext),
-        typeof(Trislab.Modules.Webhooks.Contracts.v1.CreateWebhookSubscription.CreateWebhookSubscriptionCommand),
-        typeof(Trislab.Modules.Webhooks.WebhooksModule),
-        typeof(Trislab.Modules.SubscriptionsUsage.Contracts.BillingContractsMarker),
-        typeof(Trislab.Modules.SubscriptionsUsage.SubscriptionsUsageModule),
-        typeof(Trislab.Modules.Files.Contracts.v1.Commands.RequestUploadUrlCommand),
-        typeof(Trislab.Modules.Files.FilesModule),
-        typeof(Trislab.Modules.Notifications.Contracts.v1.Commands.MarkNotificationReadCommand),
-        typeof(Trislab.Modules.Notifications.NotificationsModule),
-        typeof(Trislab.Modules.Translations.Contracts.TranslationsContractsMarker),
-        typeof(Trislab.Modules.Translations.TranslationsModule),
-        typeof(Trislab.Modules.Parties.Contracts.PartiesContractsMarker),
-        typeof(Trislab.Modules.Parties.PartiesModule),
-        typeof(Trislab.Modules.InvoiceDocuments.Contracts.InvoiceDocumentsContractsMarker),
-        typeof(Trislab.Modules.InvoiceDocuments.InvoiceDocumentsModule),
-        // [product-modules:mediator] scripts/add-module.mjs adds a product module's two markers above this line
-    ];
-});
-
-var moduleAssemblies = new Assembly[]
-{
-    typeof(IdentityModule).Assembly,
-    typeof(MultitenancyModule).Assembly,
-    typeof(AuditingModule).Assembly,
-    typeof(Trislab.Modules.Files.FilesModule).Assembly,
-    typeof(WebhooksModule).Assembly,
-    typeof(SubscriptionsUsageModule).Assembly,
-    typeof(Trislab.Modules.Notifications.NotificationsModule).Assembly,
-    typeof(Trislab.Modules.Translations.TranslationsModule).Assembly,
-    typeof(PartiesModule).Assembly,
-    typeof(InvoiceDocumentsModule).Assembly,
-    // [product-modules:assemblies] scripts/add-module.mjs adds a product module's assembly above this line
-};
+// The module list is the API's, generated (src/Host/App.Api/Modules.g.cs, linked into this project).
+builder.Services.AddGeneratedMediator();
 
 // Tenancy first: multi-tenant, like the API. The tenant catalog of the Multitenancy module lists the tenants to
 // migrate. Every module registered above supports multi-tenant mode.
@@ -155,9 +103,9 @@ builder.AddTrislabPlatform(o =>
 // creates the framework outbox/inbox schema alongside every module's (issue #1349).
 builder.Services.AddEventingCore(builder.Configuration);
 
-builder.AddModules(moduleAssemblies);
-// The Slovenian rule pack of InvoiceDocuments; a product adds the packs of the countries it serves.
-builder.Services.AddInvoiceDocumentsSi();
+builder.AddModules(GeneratedModules.Assemblies);
+// What a module registers beyond its module class (a country's rule pack, for one): the "services" of its description.
+builder.Services.AddGeneratedModuleServices();
 
 // TenantProvisioningService needs IJobService, but Hangfire's is gated behind EnableJobs (off here).
 // Provide a throwing no-op so the DI graph resolves; the migration code paths don't enqueue jobs.

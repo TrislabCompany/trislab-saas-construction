@@ -28,11 +28,13 @@ export const PARTS = {
   api: ['dotnet build src/App.slnx', 'dotnet test src/App.slnx'],
   // A sample module is added with the add-module script, built and tested, with Architecture.Tests (module boundaries
   // included), then every file is put back (docs/modules.md). It needs the migration tool, so it runs after the build.
-  addmodule: ['node scripts/add-module.mjs Sample --verify'],
+  // Before it, the generated module files are current and two modules added in parallel merge without a conflict.
+  addmodule: ['python3 scripts/generate-modules.py --check', 'bash scripts/generate-modules.test.sh', 'node scripts/add-module.mjs Sample --verify'],
   // The committed OpenAPI document and the apps' generated types are what the API builds today.
   contract: ['node scripts/api-contract.mjs --check'],
   admin: ['bash scripts/test-clients.sh admin'],
-  dashboard: ['bash scripts/test-clients.sh dashboard'],
+  // The dashboard's menu, pages and texts of the modules are generated from src/modules/*/module.ts: stale = a module missing.
+  dashboard: ['python3 scripts/generate-modules.py --check', 'bash scripts/test-clients.sh dashboard'],
   // The UI prototypes of step 1.1.5 (docs/prototypes.md): the same checks, on mock data.
   'dashboard-prototype': ['bash scripts/test-clients.sh dashboard-prototype'],
   smoke: ['bash scripts/smoke-test.sh'],
@@ -69,7 +71,6 @@ export const RULES = [
   ['.github/workflows/release.yml', []],
   ['.github/workflows/audit.yml', []],
   ['.github/workflows/template-release.yml', []],
-  ['.github/workflows/template-update.yml', []],
   ['template-manifest.yaml', []],
   ['scripts/check-template-manifest.ps1', []],
   ['scripts/init-repo-setup.ps1', ['scripts']],
@@ -87,6 +88,8 @@ export const RULES = [
   // the contract the React apps are typed from.
   ['src/**', ['ports', 'api', 'addmodule', 'contract', 'smoke']],
   ['scripts/add-module.mjs', ['addmodule', 'scripts']],
+  ['scripts/generate-modules.py', ['addmodule', 'dashboard']],
+  ['scripts/generate-modules.test.sh', ['addmodule']],
   ['scripts/add-module.test.mjs', ['scripts']],
   ['global.json', ['api', 'contract', 'smoke']],
   ['nuget.config', ['api', 'contract', 'smoke']],

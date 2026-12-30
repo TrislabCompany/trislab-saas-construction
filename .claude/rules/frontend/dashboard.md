@@ -8,7 +8,7 @@ paths:
 Tenant-facing application. Read `frontend/shared.md` first; this file is only the divergences.
 
 - **Port** `app_dev` of `ports.json` (dev server; the e2e tests serve the build on `app_preview`) · dev proxy target: the dashboard's web app (`WEB_UPSTREAM`, else `http://localhost:20204`) for `/api` (with `ws: true` for the SignalR hub), `/bff`, `/storage` and, when `WEB_UPSTREAM` is set, `/config.json` · localStorage prefix `tl.dashboard.*` (no token in it).
-- **No token in the browser (D-46):** the web app's BFF keeps the session and names the app (`X-Trislab-App: dashboard`). `src/auth/session-store.ts` holds who is signed in, in memory; `AuthProvider` reads `GET /bff/session`, then `/identity/me` and `/identity/permissions`. Sign-out is `signOut()` from framework-ui (`POST /bff/logout`). SSO: `ssoLoginUrl(provider)` for each of `env.ssoProviders`, and `pendingSso` for the code or the tenant after it.
+- **No token in the browser (ADR-015):** the web app's BFF keeps the session and names the app (`X-Trislab-App: dashboard`). `src/auth/session-store.ts` holds who is signed in, in memory; `AuthProvider` reads `GET /bff/session`, then `/identity/me` and `/identity/permissions`. Sign-out is `signOut()` from framework-ui (`POST /bff/logout`). SSO: `ssoLoginUrl(provider)` for each of `env.ssoProviders`, and `pendingSso` for the code or the tenant after it.
 - **Env** (`src/env.ts`): `{ apiBase, defaultTenant, demoMode, ssoProviders, … }`.
 
 ## No RHF/zod — hand-rolled forms
@@ -55,5 +55,6 @@ The theme of `framework-ui`, with the starter's additions in `src/styles/starter
 
 - Hand-roll forms (no RHF/zod).
 - Wrap the route element in `withSuspense(<X/>)`; if the page needs a permission, give its menu item the gate in `nav-data.ts` and wrap the route in `guarded(navGate("/path"), <X/>)`.
+- **A page of a module** (Catalog, Tickets, a product's own) is not added to `routes.tsx`, `nav-data.ts` or `i18n.ts`: its menu item or section, its route (`gate` names the menu item's `to`), the menu texts in both languages and the catalogs of its page go in `src/modules/<module>/module.ts` (copy `catalog/module.ts`), and `python3 scripts/generate-modules.py` collects them into `modules.g.ts`. Two modules built in parallel then edit no common file ([docs/modules.md](../../../docs/modules.md)).
 - If it consumes pushes: `useRealtimeEvent("EventName", handler)` (register the name in `realtime-context.tsx`) or `useSseEvents()` for SSE.
 - Use `react-virtual` for long lists; keep neutrals chroma 0.

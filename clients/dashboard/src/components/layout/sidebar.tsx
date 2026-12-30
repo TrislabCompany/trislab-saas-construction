@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/auth/use-auth";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
-import { findSectionForPath, topNavBottom, topNavTop, visibleItems, visibleSections, type NavSection, type NavSpec } from "@/components/layout/nav-data";
+import { findSectionForPath, navText, topNavBottom, topNavTop, visibleItems, visibleSections, type NavSection, type NavSpec } from "@/components/layout/nav-data";
 import { cn } from "@/lib/cn";
 
 // The menu of a wide screen. A module has
@@ -86,13 +86,13 @@ function CollapsedNav({ current, onOpen }: { current: string | null; onOpen: (id
   const cell = "grid min-h-[var(--control-h)] w-full place-items-center rounded-[var(--radius)]";
   return (
     <nav aria-label={t("nav.primary")} className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
-      {visibleItems(topNavTop, permissions).map(({ to, labelKey, icon: Icon }) => (
-        <NavLink key={to} to={to} aria-label={t(labelKey)} title={t(labelKey)} className={({ isActive }) => cn(cell, isActive ? ACTIVE : IDLE)}>
+      {visibleItems(topNavTop, permissions).map(({ to, labelKey, ns, icon: Icon }) => (
+        <NavLink key={to} to={to} aria-label={navText(t, labelKey, ns)} title={navText(t, labelKey, ns)} className={({ isActive }) => cn(cell, isActive ? ACTIVE : IDLE)}>
           <Icon className="size-5" aria-hidden="true" />
         </NavLink>
       ))}
-      {visibleSections(permissions).map(({ id, captionKey, icon: Icon }) => (
-        <button key={id} type="button" aria-label={t(captionKey)} title={t(captionKey)} onClick={() => onOpen(id)} className={cn(cell, current === id ? ACTIVE : IDLE)}>
+      {visibleSections(permissions).map(({ id, captionKey, ns, icon: Icon }) => (
+        <button key={id} type="button" aria-label={navText(t, captionKey, ns)} title={navText(t, captionKey, ns)} onClick={() => onOpen(id)} className={cn(cell, current === id ? ACTIVE : IDLE)}>
           <Icon className="size-5" aria-hidden="true" />
         </button>
       ))}
@@ -126,7 +126,7 @@ function TopLink({ item, onNavigate }: { item: NavSpec; onNavigate?: () => void 
   return (
     <NavLink to={item.to} onClick={onNavigate} className={({ isActive }) => cn(ROW, "font-semibold", isActive ? ACTIVE : IDLE)}>
       <Icon className="size-5 shrink-0" aria-hidden="true" />
-      {t(item.labelKey)}
+      {navText(t, item.labelKey, item.ns)}
     </NavLink>
   );
 }
@@ -139,14 +139,14 @@ function Section({ section, isOpen, onToggle, onNavigate }: { section: NavSectio
     <div>
       <button type="button" onClick={onToggle} aria-expanded={isOpen} aria-controls={panel} className={cn(ROW, IDLE, "font-semibold")}>
         <Icon className="size-5 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1">{t(section.captionKey)}</span>
+        <span className="min-w-0 flex-1">{navText(t, section.captionKey, section.ns)}</span>
         <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-hidden="true" />
       </button>
       <ul id={panel} hidden={!isOpen} className="pb-2 pl-8">
         {section.items.map((item) => (
           <li key={item.to}>
             <NavLink to={item.to} onClick={onNavigate} className={({ isActive }) => cn(ROW, "min-h-[calc(var(--control-h)-0.25rem)]", isActive ? ACTIVE : IDLE)}>
-              {t(item.labelKey)}
+              {navText(t, item.labelKey, item.ns)}
             </NavLink>
           </li>
         ))}

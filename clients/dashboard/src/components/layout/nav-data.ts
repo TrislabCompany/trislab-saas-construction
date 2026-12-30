@@ -5,8 +5,6 @@ import {
   HeartPulse,
   KeyRound,
   LayoutDashboard,
-  Contact,
-  FileText,
   Receipt,
   ScrollText,
   ShieldCheck,
@@ -16,14 +14,18 @@ import {
   Wallet,
   Wifi,
 } from "lucide-react";
-import type { ParseKeys } from "i18next";
+import type { ParseKeys, TFunction } from "i18next";
 import { ALL_TRASH_PERMISSIONS } from "@/lib/trash-permissions";
 import { isGranted, type RouteGate } from "@/auth/route-gate";
+import { dashboardModules } from "@/modules/modules.g";
+import type { ModuleNavItem, ModuleNavSection } from "@/modules/types";
 
 export type NavSpec = {
   to: string;
-  /** `common` namespace key resolved at render time (labels localize live). */
+  /** `common` namespace key resolved at render time (labels localize live); a module's items carry `ns: "modules"`. */
   labelKey: ParseKeys<"common">;
+  /** The namespace of `labelKey` when it is not `common`: the menu texts the modules bring (src/modules/*). */
+  ns?: "modules";
   icon: React.ComponentType<{ className?: string }>;
   /**
    * Permission required to see this item. Items without a `perm` are visible to
@@ -45,11 +47,31 @@ export type NavSection = {
   id: string;
   /** `common` namespace key resolved at render time. */
   captionKey: ParseKeys<"common">;
+  /** The namespace of `captionKey` when it is not `common`. */
+  ns?: "modules";
   /** Section-level icon used as a fallback when the sidebar is
    *  collapsed and the section is rendered as a stack of item icons. */
   icon: React.ComponentType<{ className?: string }>;
   items: NavSpec[];
 };
+
+// The menu entries of the modules come from src/modules/<module>/module.ts, collected by
+// scripts/generate-modules.py into modules.g.ts: adding a module edits no line of this file. The keys are in
+// the module's own texts (the `modules` namespace); the cast is the one place where a module's key (a plain string)
+// is typed as the menu's.
+const moduleItem = (i: ModuleNavItem): NavSpec => ({ ...i, labelKey: i.labelKey as ParseKeys<"common">, ns: "modules" });
+const moduleSection = (s: ModuleNavSection): NavSection => ({
+  ...s,
+  captionKey: s.captionKey as ParseKeys<"common">,
+  ns: "modules",
+  items: s.items.map(moduleItem),
+});
+
+/** The text of a menu item or section caption: in `common`, or in the `modules` namespace for a module's. */
+export function navText(t: TFunction<"common">, key: ParseKeys<"common">, ns?: "modules"): string {
+  if (ns) return (t as unknown as (k: string, o: { ns: string }) => string)(key, { ns });
+  return t(key);
+}
 
 // Top-level items live OUTSIDE any section. Overview opens the app. Settings is
 // not in the menu: it is in the profile menu of the top bar, the one place for it.
@@ -58,6 +80,7 @@ export const topNavTop: NavSpec[] = [
   // Each gate mirrors the permission the page's primary list endpoint enforces
   // server-side (Chat → channels list, Files → /files/mine). Same convention
   // as trash-permissions.ts: if the endpoint's permission changes, mirror it.
+  ...dashboardModules.flatMap((m) => m.topNav).map(moduleItem),
   { to: "/files", labelKey: "nav.myFiles", icon: FolderOpen, perm: "Permissions.Files.Upload" },
 ];
 
@@ -80,22 +103,8 @@ export const sections: NavSection[] = [
       { to: "/invoices", labelKey: "nav.invoices", icon: Receipt, perm: "Permissions.Billing.View" },
     ],
   },
-  {
-    id: "parties",
-    captionKey: "nav.section.parties",
-    icon: Contact,
-    items: [
-      { to: "/parties", labelKey: "nav.parties", icon: Contact, perm: "Permissions.Parties.Parties.View" },
-    ],
-  },
-  {
-    id: "invoicing",
-    captionKey: "nav.section.invoicing",
-    icon: FileText,
-    items: [
-      { to: "/invoicing", labelKey: "nav.invoicing", icon: FileText, perm: "Permissions.InvoiceDocuments.Documents.View" },
-    ],
-  },
+  // The sections of the modules, in the modules' order (src/modules/<module>/module.ts).
+  ...dashboardModules.flatMap((m) => m.sections).map(moduleSection),
   {
     id: "system",
     captionKey: "nav.section.system",

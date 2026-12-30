@@ -137,7 +137,7 @@ What the prototype leaves out on purpose: the pickers of the firm's own people (
 
 ## 8. Where each part goes
 
-- **`tl-framework`** (a reusable building block): `IScopedToSite`, `IScopedToCustomer`, `IStaffOnly`, `IRowScopeAccessor`, the named `RowAccess` filter in `BaseDbContext`, the save interceptor, the PostgreSQL connection interceptor and the architecture test base class. It reaches this repository as a version bump. Several products need it (D-45: the second product is a candidate), so it is a building block and not product code.
+- **`tl-framework`** (a reusable building block): `IScopedToSite`, `IScopedToCustomer`, `IStaffOnly`, `IRowScopeAccessor`, the named `RowAccess` filter in `BaseDbContext`, the save interceptor, the PostgreSQL connection interceptor and the architecture test base class. It reaches this repository as a version bump. Several products need it (ADR-012: the second product is a candidate), so it is a building block and not product code.
 - **Identity module** (framework): `Role.RowScope`, the `SiteGrant` entity with its endpoints and the `site-grant.changed` event, so every product gets the same grants.
 - **This repository**: which entities are scoped by site, by customer or staff-only (`Construction`, `Quotes`, `Invoicing`, … each module marks its own), the three roles, the *Outside partners* page, and the tests per role. The `Customers and investors` row of the planned roles in `docs/product/README.md` changes in the pull request that builds it: the investor today has no account, only a signed link to the quote; an invited investor with an account is a new role.
 
