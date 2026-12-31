@@ -1,7 +1,6 @@
 ---
 paths:
   - "src/Host/App.Api/**"
-  - "src/Samples/**"
   - "src/Modules/**"  # a product's own modules
   - "clients/**/src/auth/**"
 ---

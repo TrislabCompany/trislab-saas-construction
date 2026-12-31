@@ -1,11 +1,9 @@
 ---
 paths:
   - "src/Modules/**/Data/**"  # a product's own modules
-  - "src/Samples/**/Data/**"
   - "src/Modules/**/Persistence/**"  # a product's own modules
   - "src/Modules/**/Domain/**"  # a product's own modules
-  - "src/Samples/**/Domain/**"
-  - "src/**/Migrations/**"
+  - "src/Modules/**/Migrations/**"  # a product's own modules
   - "src/Host/App.DbMigrator/**"
 ---
 

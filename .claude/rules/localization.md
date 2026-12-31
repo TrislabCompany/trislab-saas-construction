@@ -1,8 +1,6 @@
 ---
 paths:
   - "src/Modules/*/Modules.*/Localization/**"  # a product's own modules
-  - "src/Samples/*/Modules.*/Localization/**"
-  - "**/Localization/*/*.json"
   - "clients/*/src/i18n.ts"
 ---
 # Localization (i18n)

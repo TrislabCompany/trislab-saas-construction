@@ -1,7 +1,6 @@
 ---
 paths:
   - "src/Tests/**"
-  - "src/Samples/**/*.Tests/**"
   - "src/Modules/**/*.Tests/**"  # a product's own modules
 ---
 

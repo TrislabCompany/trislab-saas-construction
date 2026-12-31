@@ -1,9 +1,7 @@
 ---
 paths:
   - "src/Modules/**/Features/**/*.cs"  # a product's own modules
-  - "src/Samples/**/Features/**/*.cs"
   - "src/Modules/*/Modules.*.Contracts/**/*.cs"  # a product's own modules
-  - "src/Samples/*/Modules.*.Contracts/**/*.cs"
 ---
 
 # API conventions

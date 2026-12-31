@@ -1,7 +1,6 @@
 ---
 paths:
   - "src/Modules/**/*.cs"  # a product's own modules
-  - "src/Samples/**/*.cs"
 ---
 
 # Storage & file uploads

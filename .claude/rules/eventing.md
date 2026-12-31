@@ -1,9 +1,7 @@
 ---
 paths:
   - "src/Modules/**/IntegrationEventHandlers/**"  # a product's own modules
-  - "src/Samples/**/IntegrationEventHandlers/**"
   - "src/Modules/**/Events/**"  # a product's own modules
-  - "src/Samples/**/Events/**"
 ---
 
 # Eventing — domain events, integration events, Outbox/Inbox
