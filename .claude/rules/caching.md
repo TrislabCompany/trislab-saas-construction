@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/**/*Cache*.cs"  # a product's own cache keys
-  - "src/Samples/**/Features/**"
+  - "src/Modules/**/Features/**"  # a product's own modules
 ---
 
 # Caching

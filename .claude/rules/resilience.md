@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/**/*Module.cs"
+  - "src/Modules/**/*Module.cs"  # a product's own modules
 ---
 
 # HTTP resilience
