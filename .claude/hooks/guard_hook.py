@@ -740,15 +740,17 @@ def _said(args):
 
 def api_refusal(cmd):
     """A refusal when cmd holds a `gh api` call that is not in the plain form that `_api_call` reads, else None. The hook
-    does not guess what `gh` and the shell would make of another spelling: every check of a call relies on this one."""
+    does not guess what `gh` and the shell would make of another spelling: every check of a call relies on this one. The
+    help passes only by itself: a `--help=false` behind it makes the call run after all."""
     for words in simple_commands(cmd):
         for i, w in enumerate(words):
             args = words[i + 1:]
             if _makes_gh(w) and "api" in _said(words[i:]):
                 return API_FORM
-            if _name(w) == "gh" and "api" in _said(args) and _command(args)[0] in ("api", None) \
-                    and args[:2] not in (["api", "--help"], ["api", "-h"]) and (not _api_call(args) or _gets_more(words[:i])):
-                return API_FORM
+            if _name(w) == "gh" and "api" in _said(args) and _command(args)[0] in ("api", None):
+                known = args in (["api", "--help"], ["api", "-h"]) or _api_call(args)
+                if not known or _gets_more(words[:i]):
+                    return API_FORM
     return None
 
 
