@@ -180,7 +180,7 @@ The rules were written inside the framework and mention its `src/BuildingBlocks`
 
 ## Git and review
 
-- Branch from `main` with a short kebab-case topic (`billing-proration`). Related work travels in one PR, as *Pull requests* above says; a workflow change goes in its own PR.
+- Branch from `main` with a short kebab-case topic (`billing-proration`). One change per PR; a workflow change goes in its own PR.
 - **Worktrees and cleanup** follow [Working on a change](#working-on-a-change): one worktree per parallel change, removed with its branches as soon as it is merged.
 - The PR title is an imperative plain sentence of 72 characters or fewer; it becomes the squash commit. The body follows `.github/pull_request_template.md`.
 - A PR merges with the check `ci / ci` green and one code owner's approval, never your own. The author resolves the threads.

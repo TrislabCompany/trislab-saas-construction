@@ -63,6 +63,7 @@ def without_own_slot(cmd):
 MERGE = re.compile(r"\bgh\s+pr\s+merge\b")
 # a line that finish_lib reads as an answer; one that is only mentioned in a sentence is none
 UAT_COMMENT = re.compile(r"^\s*uat-(?:accept|reject|reverted|round|void):", re.M)
+HEREDOC_TEXT = re.compile(r"\$\(\s*cat\s*<<-?[ \t]*['\"\\]?\w+['\"]?[ \t]*\n")
 ISSUE_COMMENTS = re.compile(r"issues/(?:comments/|[^/\s]+/comments\b)")
 ISSUE = re.compile(r"(?:repos/([\w.-]+/[\w.-]+)/)?issues/(\d+|[^/]*[$`][^/]*)/?$")
 LABELS_OFF = re.compile(r"issues/[^/]+/labels/?$|/labels/(?:uat|[^/]*[$`][^/]*)/?$", re.I)
@@ -308,7 +309,7 @@ class _Shell:
     ARITHMETIC = re.compile(r"\$?\(\((?:[^()]|\([^()]*\))*\)\)")
     ANSI = re.compile(r"\$'((?:\\.|[^'\\])*)'", re.S)
     BEFORE_COMMAND = {"if", "then", "elif", "else", "while", "until", "do", "{", "!", "time", "-p", "--", "coproc"}
-    ESCAPE = r"\\(x[0-9a-fA-F]{1,2}|[0-7]{1,3}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8}|.)"
+    ESCAPE = r"\\(x\{[0-9a-fA-F]{1,8}\}|x[0-9a-fA-F]{1,2}|[0-7]{1,3}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8}|.)"
     BACKTICKS = re.compile(r"`((?:\\.|[^`\\])*)`", re.S)
     NAME = re.compile(r"\$(?:\w+|[@*#?$!-])")
 
@@ -445,7 +446,7 @@ class _Shell:
                 filled = filled or bool(re.search(rf"(?<!{ESCAPED})[$`]", text))
                 loose = loose or bool(re.search(rf"(?<!{ESCAPED})\$(?:@|\{{[^}}]*@)", text))
             elif ansi:
-                out.append(re.sub(self.ESCAPE, self.escaped, ansi[1], flags=re.S))
+                out.append(re.sub(self.ESCAPE, self.escaped, ansi[1], flags=re.S).split("\0")[0])  # bash ends it at a NUL
                 solid, i = True, ansi.end()
             elif s.startswith('$"', i):
                 i += 1
@@ -470,7 +471,7 @@ class _Shell:
     def escaped(m):
         code = m[1]
         if code[0] in "xuU" and len(code) > 1:
-            return chr(int(code[1:], 16))
+            return chr(int(code[1:].strip("{}"), 16) & (255 if code[0] == "x" else -1))
         if code[0] in "01234567":
             return chr(int(code, 8) & 255)
         return {"n": "\n", "t": "\t", "r": "\r", "a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "v": "\v"}.get(
@@ -527,6 +528,8 @@ class _Shell:
                     i = s.index("'", i + 1) + 1
                 elif s[i] in "$`":
                     i = self.expansion(i, in_quotes)[1]
+                elif s.startswith(("<(", ">("), i) and not in_quotes:
+                    i = self.substitution(i + 2)
                 else:
                     i += 1
             return s[start:i + 1], i + 1
@@ -538,13 +541,14 @@ def _bare(cmd):
     How many quotes stand around a part is not known here. So a character written as a number is read wherever it stands,
     and a line that ends in a backslash is joined with the next one in several ways: after up to 1, 2, ... backslashes, never,
     after an odd number of them, and the same but not in a comment. `\\n` is a new line where none is joined."""
-    cmd = re.sub(r"\\+(x[0-9a-fA-F]{1,2}|[0-7]{1,3}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8})", _number, cmd)
+    cmd = re.sub(r"\\+(x\{[0-9a-fA-F]{1,8}\}|x[0-9a-fA-F]{1,2}|[0-7]{1,3}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8})", _number, cmd)
+    cut = re.sub(r"\0[^'\n]*", "", cmd)  # `$'...'` ends at a NUL
     joined = re.sub(r"(?<!\\)((?:\\\\)*)\\\n", r"\1", cmd)
     no_comments = re.sub(r"(?m)(^|[\s;|&(])#.*$", r"\1", cmd)
     runs = sorted({len(m) for m in re.findall(r"(\\+)\n", cmd)})[:20]  # each level of quotes doubles the backslashes
     return list(dict.fromkeys(re.sub(r"\$(?=['\"\\])|[\\'\"\r]", "", text) for text in (
         *(re.sub(r"(?<!\\)\\{1,%d}\n" % n, "", cmd) for n in runs), re.sub(r"\\+[nrt]", "\n", cmd), joined,
-        re.sub(r"(?<!\\)((?:\\\\)*)\\\n", r"\1", no_comments))))
+        re.sub(r"(?<!\\)((?:\\\\)*)\\\n", r"\1", no_comments), cut)))
 
 
 def _number(m):
@@ -618,10 +622,16 @@ def _writes(cmd, path):
 
 
 def _file_text(path, cmd, base):
-    """What a body file holds, or None when that cannot be known now. The standard input is known only from a heredoc in
-    cmd."""
+    """What a body file holds, or None when that cannot be known now. The standard input is known only from a heredoc or a
+    here-string in cmd."""
     if path == "-" or path.startswith(("/dev/", "/proc/")):
-        return cmd if "<<" in cmd else None
+        try:
+            texts = [text for _, text in _Shell(cmd).inputs]
+        except (ValueError, IndexError, RecursionError):
+            texts = []
+        if texts:
+            return "\n".join([*texts, cmd])
+        return cmd if "<<" in cmd and "<<<" not in cmd else None  # such as a heredoc inside `bash -c`
     if _writes(cmd, path):
         return None
     path = _abs(path, base)
@@ -886,7 +896,8 @@ def _hides_label(args):
 def _gh_answers(args, cmd, base):
     """Whether `gh <args>` writes, or could write, an answer on an issue, or hides one. A text that cannot be read counts
     as one."""
-    unread = lambda text: text.lstrip().startswith(("$", "`")) and "<<" not in text  # a variable or another command
+    # a variable or another command; only a `cat` of a heredoc alone can be read
+    unread = lambda text: text.lstrip().startswith(("$", "`")) and not HEREDOC_TEXT.match(text.lstrip())
     verb = next((a for a in args[args.index("issue") + 1:] if a in ISSUE_VERBS), "") if "issue" in args else ""
     if _hides_label(args) or _hides_issue(verb, args, base):
         return True
@@ -1356,6 +1367,36 @@ def merges_or_tags(cmd, base="."):
     return tag
 
 
+REVIEW_MUTATION = re.compile(r"\b(?:add|submit|update)PullRequestReview\b")
+REVIEW_API = re.compile(r"(?:^|/)pulls/[^/]+/reviews(?:/|$)")
+
+
+def approves(cmd, base="."):
+    """Whether a `gh` command approves a pull request, or could: a person's approval releases what a person owns. A review
+    that only comments or asks for changes passes."""
+    for words in simple_commands(cmd):
+        for i, w in enumerate(words):
+            args = words[i + 1:]
+            if _name(w) != "gh":
+                continue
+            (group, verb), said = _command(args), _said(args)
+            if group in ("pr", None) and "pr" in said and (verb == "review" or verb is None and "review" in said):
+                if _gets_more(words[:i]) or _filled(words[:i], args) or any(
+                        re.match(r"--approve|-[a-z]*a", a) or a.surely != "one" or a.loose for a in args):
+                    return True
+            call = _api_call(args)
+            if not call:
+                continue  # no call of the API, or `api_refusal` has refused it
+            method, fields, inputs, end = call
+            if GRAPHQL.fullmatch(_path(end)):
+                if any(t is None or REVIEW_MUTATION.search(t) for t in _queries(fields, inputs, cmd, base)):
+                    return True
+            elif method != "GET" and REVIEW_API.search(_path(end)) and (inputs or any(
+                    f.startswith("event") and f not in ("event=COMMENT", "event=REQUEST_CHANGES") for f in fields)):
+                return True
+    return False
+
+
 _REPO = r"(?:\s+(?:-R\s*|--repo(?:=|\s+))\S+)*"  # one way to read each word, or many of them take for ever
 MERGE_WORDS = re.compile(rf"\bgh{_REPO}\s+pr{_REPO}\s+merge\b")
 
@@ -1429,6 +1470,9 @@ def decide(call, slots_held=None, public_check=None):
                     "changes its text or takes its label off. Give them the command. In another `uat` command the action "
                     "comes right after `uat`, as a plain word. For "
                     "another comment use `gh issue comment` with the text in --body, or in a file that is there already.")
+        if approves(cmd, _base(cmd, cwd)):
+            return ("Only a person approves a pull request: an approval releases what a person owns. A review that comments or "
+                    "asks for changes may pass: `gh pr review <n> --comment --body \"...\"`, each option by itself.")
         if pushes_main(cmd):
             return "An agent never pushes to main: push your branch and open a pull request."
         m = CD.match(cmd) or DASH_C.search(cmd)
@@ -1561,4 +1605,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except TooLong as e:  # the alarm went off while `main` wrote another refusal
+        print(f"The guard hook failed, so this call is refused ({e}). Report it.", file=sys.stderr)
+        sys.exit(2)
