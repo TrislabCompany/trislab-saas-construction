@@ -10,7 +10,8 @@ writes a file (sed -i, >, >>, tee) where an edit would be refused; a heavy run (
 docker compose up --build) while the session holds no slot, see `product.py slot`. The slot rule applies only in a
 workspace that has the tl-product-ideas clone next to the repository; a clone elsewhere runs heavy freely.
 A call that the hook cannot check, because it fails itself, is refused too.
-v3 of the software factory adds: a merge by `gh api`, from every session; a tag or release by `gh api` or `gh release`
+v3 of the software factory adds: a `gh api` call that is not in its plain form (API_FORM), and a merge by `gh api`, both
+from every session; a tag or release by `gh api` or `gh release`
 from a role or the factory app; `factory merge`,
 `release`, `tick` or `timer` from a builder; an agent started by a role that may not start it (MAY_START).
 v3 (ADR-034, docs/v3/quality-gates.md) adds: a push to `main` is refused; `factory token verifier`, reading an app's key
@@ -72,13 +73,12 @@ LABEL_VALUES = ("-R", "--repo", "-n", "--name", "-c", "--color", "-d", "--descri
 ISSUE_VALUES = ("-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--title", "-m", "--milestone", "--add-label",
                 "--remove-label", "--add-assignee", "--remove-assignee", "--add-project", "--remove-project",
                 "--type", "-c", "--comment", "-r", "--reason", "--duplicate-of")
-MERGE_VALUES = ("-R", "--repo", "-t", "--subject", "-b", "--body", "-F", "--body-file", "-A", "--author-email",
-                "--match-head-commit")
-FIELD_OPTIONS = ("-f", "-F", "--field", "--raw-field")
-PR_VERBS = ("create", "list", "status", "checkout", "checks", "close", "comment", "diff", "edit", "lock", "merge",
-            "ready", "reopen", "review", "unlock", "update-branch", "view", "revert")
-RELEASE_VERBS = ("create", "new", "edit", "delete", "delete-asset", "upload", "view", "list", "download", "verify",
-                 "verify-asset")
+API_FLAGS = ("-i", "--include", "--paginate", "--silent", "--slurp", "--verbose")  # those that take none
+API_FORM = ("The hook lets a `gh api` call through only in its plain form, which it can read exactly: `gh api <endpoint> "
+            "[options]`, with `api` right after `gh`, one endpoint, known options each by itself (`-i -X PUT`, not "
+            "`-iXPUT`), at most one method, written out, and no comment on the same line. Put the answer of another command "
+            "in a variable first. Write the call that way; do not look for another way around.")
+RELEASE_WRITES = {"create", "new", "edit", "delete", "upload"}
 SUBSTITUTION = re.compile(r"\$\(([^()\"'<]*)\)")
 VARIABLE = re.compile(r"[$`]")  # what a variable or another command gives is not known here
 ISSUE_MUTATION = re.compile(r"\baddComment\b|IssueComment\b|\b(?:delete|transfer|update)Issue\b"
@@ -312,7 +312,8 @@ def simple_commands(cmd):
             more = [x for x in found[i + 1:] if re.search(r"\s", x)]
             if _name(w) in SHELLS:
                 bodies += more
-            elif _name(w) in INTERPRETERS:
+            elif _name(w) in INTERPRETERS and not (_name("".join(found[i + 1:i + 2])) == "factory.py"
+                                                   and found[i + 2:i + 3] == ["gh"]):  # that hands its words to `gh` as they are
                 bodies += [CODE_MARKS.sub(" ", x) for x in more]
             bodies += re.findall(r"\$\(\s*((?:gh|python3?)\s.*)\)", w, re.S)
     return [c for c in out if c] + [c for body in bodies for c in simple_commands(body)]
@@ -421,58 +422,105 @@ def goes_on(cmd, base="."):
 
 def _api_goes_on(args, cmd, base):
     """The same for `gh api`. An issue that GraphQL closes has an id that is not known here, so any counts."""
-    method, fields, inputs, ends = _api_call(args)
-    paths = _paths(ends)
-    if _is_graphql(paths) \
-            and any(t is None or re.search(r"\bcloseIssue\b", t) for t in _queries(fields, inputs, cmd, base)):
-        return True
+    call = _api_call(args)
+    if not call:
+        return False  # `api_refusal` has refused it
+    method, fields, inputs, end = call
+    whole = _path(end)
+    if GRAPHQL.fullmatch(whole):
+        return any(t is None or re.search(r"\bcloseIssue\b", t) for t in _queries(fields, inputs, cmd, base))
     if method == "GET":
         return False
-    for a in paths:
-        path, _, label = a.partition("/labels")
-        label = label.strip("/")
-        if label and not ISSUE.search(path) and (_is_stop(label) or VARIABLE.search(label)):
-            return True  # the label itself, so every stop at once
-        if path != a and (method == "POST" or label and not _is_stop(label) and not VARIABLE.search(label)):
-            continue  # a label more, or another one off
-        m = ISSUE.search(path)
-        if m and (VARIABLE.search(a) or _has(m.group(2), m.group(1), base, _is_stop)):
-            return True
-    return False
+    path, _, label = whole.partition("/labels")
+    label = label.strip("/")
+    if label and not ISSUE.search(path) and (_is_stop(label) or VARIABLE.search(label)):
+        return True  # the label itself, so every stop at once
+    if path != whole and (method == "POST" or label and not _is_stop(label) and not VARIABLE.search(label)):
+        return False  # a label more, or another one off
+    m = ISSUE.search(path)
+    return bool(m) and bool(VARIABLE.search(whole) or _has(m.group(2), m.group(1), base, _is_stop))
+
+
+def _command(args):
+    """(group, verb): the first two plain words after `gh`, such as `pr` and `view` in `gh -R o/r pr view`. None where that
+    is not sure: another option stands before them, which `gh` may skip together with the next word, or a variable."""
+    out, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif a in ("-R", "--repo") or re.fullmatch(r"\d*[<>]+", a):
+            skip = True
+        elif re.match(r"-R|--repo=|\d*[<>]", a):
+            continue
+        elif a.startswith("-") or EXPANDS.search(a):
+            break
+        else:
+            out.append(re.split(r"[<>]", a)[0])
+            skip = a.endswith(("<", ">"))
+            if len(out) == 2:
+                break
+    return tuple((out + [None, None])[:2])
+
+
+def _said(args):
+    """Every word of args, without a redirect that is written against it."""
+    return {re.split(r"[<>]", a)[0] for a in args}
+
+
+def api_refusal(cmd):
+    """A refusal when cmd holds a `gh api` call that is not in the plain form that `_api_call` reads, else None. The hook
+    does not guess what `gh` and the shell would make of another spelling: every check of a call relies on this one."""
+    for words in simple_commands(cmd):
+        for i, w in enumerate(words):
+            args = words[i + 1:]
+            if _name(w) == "gh" and "api" in _said(args) and _command(args)[0] in ("api", None) \
+                    and args[:2] not in (["api", "--help"], ["api", "-h"]) and not _api_call(args):
+                return API_FORM
+    return None
 
 
 def _api_call(args):
-    """(method, fields, body files, endpoint words) of the `gh api` call in args, the words after `gh`: options may stand
-    before `api` too. With fields or a body and no method, `gh` sends a POST.
+    """(method, fields, body files, endpoint) of the `gh api` call in args, the words after `gh`, or None when it is not in
+    the plain form. Quotes are already off, so a word that could be a quoted text as well as a redirect or a comment, and
+    would be read differently, is not plain. With fields or a body and no method, `gh` sends a POST."""
+    if args[:1] != ["api"] or args[-1].endswith(("$", "<", ">")):  # `$(` or `<(` begins there: the call goes on behind it
+        return None
+    methods, fields, inputs, ends, words = [], [], [], [], iter(args[1:])
+    for a in words:
+        redirect = re.fullmatch(r"\d*[<>]+(.*)", a, re.S)
+        if redirect:
+            if (redirect.group(1) or next(words)).startswith(("-", "<", ">")):  # a quoted `>` would hide this option
+                return None
+        elif a.startswith("-"):
+            name, attached, value = a.partition("=") if a.startswith("--") else (a[:2], a[2:], a[2:])
+            if name in API_FLAGS and not attached:
+                continue
+            if name not in API_VALUES:
+                return None
+            if not attached:
+                value = next(words, None)
+            if value is None or re.match(r"\d*[<>]", value) or not a.startswith("--") and attached.startswith("="):
+                return None
+            if re.fullmatch(r"\{\S*[{,]-\S*", value):  # without quotes, the shell makes an option of it
+                return None
+            if name in ("-X", "--method"):
+                methods.append(value.upper())
+            elif name in ("-f", "-F", "--field", "--raw-field"):
+                fields.append(value)
+            elif name == "--input":
+                inputs.append(value)
+        else:
+            ends.append(re.sub(r"\$\{\w+[#%][^{}$`]*\}", "$_", a))  # `${p#*:}` is a variable, and its `#` no fragment
+    if len(ends) != 1 or len(methods) > 1 or not all(re.fullmatch("[A-Z]+", m) for m in methods):
+        return None
+    if re.search(r"[\\<>#`]|\{[^}]*(?:,|\.\.)", ends[0]) or re.search(r"(?:^|/)\.\.?(?:/|$)", _path(ends[0])):
+        return None
+    return methods[0] if methods else "POST" if fields or inputs else "GET", fields, inputs, ends[0]
 
-    The call is read twice and both readings count: as `gh`'s option parser would, and by looking for each option and word
-    wherever it stands. The quotes and redirects are already gone or look like text here, so neither reading is sure."""
-    values, ends = _api_words(args)
-    words = _plain_words(args, API_VALUES)
-    ends, words = [x[x.index("api") + 1:] if "api" in x else x for x in (ends, words)]
-    ends = ends + words + (["graphql"] if "graphql" in args else [])
-    fields = [v for name in FIELD_OPTIONS for v in values.get(name, [])] + _options(args, *FIELD_OPTIONS)
-    inputs = values.get("--input", []) + _options(args, "--input")
-    typed = lambda words: [re.split(r"[<>]", m)[0].upper() for m in _api_words(words)[0].get("-X", [])]
-    # a `GET` may stand in a comment or be the value of another option: only one that the parser reads counts, before the
-    # first word that may begin a comment, and only when no other method is there. Of several, the one that can do more
-    # than a POST counts.
-    uncommented = args[:next((i for i, a in enumerate(args) if a.startswith("#")), len(args))]
-    parsed = [m for m in typed(args) if m != "GET"] + [m for m in typed(uncommented) if m == "GET"]
-    methods = parsed + [m.upper() for m in _options(args, "-X", "--method") if m.upper() != "GET"]
-    methods = [m for m in methods if m not in ("GET", "POST")] or [m for m in methods if m != "GET"] or methods
-    return methods[-1] if methods else "POST" if fields or inputs else "GET", fields, inputs, ends
 
-
-def _paths(ends):
-    """The endpoint words as GitHub reads an address: without what follows a `?`, decoded, with single slashes."""
-    return [re.sub("/{2,}", "/", urllib.parse.unquote(re.split(r"[?#]", a)[0])).rstrip("/") for a in ends]
-
-
-def _is_graphql(paths):
-    """Any plain word says so, because which one `gh` takes as the endpoint is not sure: a variable before it may be empty.
-    The checks of a REST call run as well."""
-    return any(map(GRAPHQL.fullmatch, paths))
+def _path(end):
+    """The endpoint as GitHub reads an address: without what follows a `?`, decoded, with single slashes."""
+    return re.sub("/{2,}", "/", urllib.parse.unquote(end.partition("?")[0])).rstrip("/")
 
 
 def _queries(fields, inputs, cmd, base):
@@ -516,22 +564,19 @@ def _gh_answers(args, cmd, base):
             return True
         texts += [_file_text(p, cmd, base) for p in _options(args, "--body-file", "-F")] if "comment" in args else []
         return any(t is None or unread(t) or UAT_COMMENT.search(t) for t in texts)
-    if "api" not in args:
-        return False
-    method, fields, inputs, ends = _api_call(args)
-    endpoints = _paths(ends)
-    if _is_graphql(endpoints) \
-            and any(t is None or unread(t) or ISSUE_MUTATION.search(t) for t in _queries(fields, inputs, cmd, base)):
-        return True
+    call = _api_call(args)
+    if not call:
+        return False  # no call of the API, or `api_refusal` has refused it
+    method, fields, inputs, end = call
+    path = _path(end)
+    if GRAPHQL.fullmatch(path):
+        return any(t is None or unread(t) or ISSUE_MUTATION.search(t) for t in _queries(fields, inputs, cmd, base))
     if method == "GET":
         return False
-    if any(ISSUE_COMMENTS.search(a) for a in endpoints):
+    if ISSUE_COMMENTS.search(path) or method != "POST" and LABELS_OFF.search(path):
         return True
-    if method != "POST" and any(LABELS_OFF.search(a) for a in endpoints):
-        return True
-    changed = inputs or any(re.match(r"body=|labels\b", f) for f in fields)
-    return bool(changed) and any(VARIABLE.search(a) or is_uat_issue(m.group(2), m.group(1), base)
-                                 for a in endpoints for m in [ISSUE.search(a)] if m)
+    changed, m = inputs or any(re.match(r"body=|labels\b", f) for f in fields), ISSUE.search(path)
+    return bool(changed and m) and bool(VARIABLE.search(path) or is_uat_issue(m.group(2), m.group(1), base))
 
 
 EXPANDS = re.compile(r"[$`{*?\[]")  # what bash may turn into another word
@@ -906,11 +951,11 @@ def _query(text):
     return f"{body.get('query')} {body.get('variables')}" if isinstance(body, dict) else str(body)
 
 
-def _may_be_main(ends, fields, files):
+def _may_be_main(end, fields, files):
     """Whether a call that writes a file by the contents API may write to main: it names main, no branch, or one that
     cannot be known here."""
     named = [f.partition("=")[2] for f in fields if f.startswith("branch=")]
-    named += [b for a in ends for b in urllib.parse.parse_qs(a.partition("?")[2].split("#")[0]).get("branch", [])]
+    named += urllib.parse.parse_qs(end.partition("?")[2]).get("branch", [])
     for text in files:
         try:
             body = json.loads(text or "")
@@ -919,54 +964,6 @@ def _may_be_main(ends, fields, files):
         named.append(str(body.get("branch") or "main") if isinstance(body, dict) else "main")
     return not named or any(VARIABLE.search(b) or b.startswith("@") or re.sub(r"^(?:refs/)?heads/", "", b) in ("", "main")
                             for b in named)
-
-
-def _api_words(args):
-    """The words of a `gh api` call as gh's own option parser reads them: ({option: its values}, the plain words). Short
-    options may be grouped, as in -iXPUT, and the value of an option is never taken for an option. `--method` is
-    kept as `-X`."""
-    values, plain, words = {}, [], iter(args)
-
-    def redirected(word):  # `x>` and `x<`: the next word is the redirect's file
-        if word.endswith(("<", ">")):
-            next(words, None)
-
-    def keep(name, value):
-        if name in ("-X", "--method"):
-            name = "-X"
-            redirected(value)
-        values.setdefault(name, []).append(value)
-
-    for a in words:
-        redirect = re.match(r"\d*[<>]+(.*)", a, re.S)
-        if redirect:
-            if not redirect.group(1):
-                next(words, None)
-        elif a.startswith("--"):
-            name, eq, value = a.partition("=")
-            if name in API_VALUES:
-                keep(name, value if eq else next(words, ""))
-            else:
-                redirected(a)
-        elif a.startswith("-") and len(a) > 1:
-            for k, letter in enumerate(a[1:], 2):
-                if letter in "=<>":  # a value of an option that takes none, or a redirect: no more options
-                    redirected(a)
-                    break
-                if "-" + letter in API_VALUES:  # the rest of the word, or the next one, is its value
-                    keep("-" + letter, a[k:].removeprefix("=") if a[k:] else next(words, ""))
-                    break
-        else:
-            plain.append(re.split(r"[<>]", a)[0])
-            redirected(a)
-    return values, plain
-
-
-def _subcommand(said, group, verbs):
-    """The first of `verbs` after `gh <group>` in the plain words said, or "" when said is about something else."""
-    if group not in said[:2]:
-        return ""
-    return next((w for w in said[said.index(group) + 1:] if w in verbs), "")
 
 
 def merges_or_tags(cmd, base="."):
@@ -979,36 +976,32 @@ def merges_or_tags(cmd, base="."):
             args = words[i + 1:]
             if _name(w) != "gh":
                 continue
-            said = _plain_words(args, ("-R", "--repo"))
-            # read again with the values of `gh pr merge`, which may stand before the word `merge`
-            # `gh` also skips the word after a flag it does not know there, as in `gh pr --squash 5 merge`
-            if _subcommand(said, "pr", PR_VERBS) == "merge" or _plain_words(args, MERGE_VALUES)[:2] == ["pr", "merge"]:
+            (group, verb), said = _command(args), _said(args)
+            # where the group or the verb is not sure, the word anywhere counts
+            if group in ("pr", None) and "pr" in said and (verb == "merge" or verb is None and "merge" in said):
                 return "merge"
-            if _subcommand(said, "release", RELEASE_VERBS) in ("create", "new", "edit", "delete", "upload"):
+            if group in ("release", None) and "release" in said \
+                    and (verb in RELEASE_WRITES or verb is None and RELEASE_WRITES & said):
                 tag = "tag"
-            if "api" not in args:
-                continue
-            method, fields, inputs, ends = _api_call(args)
-            files = [_file_text(p, cmd, base) for p in inputs]
-            paths = _paths(ends)
-            if _is_graphql(paths):  # the REST check below runs as well
+            call = _api_call(args)
+            if not call:
+                continue  # no call of the API, or `api_refusal` has refused it
+            method, fields, inputs, end = call
+            files, path = [_file_text(p, cmd, base) for p in inputs], _path(end)
+            if GRAPHQL.fullmatch(path):
                 texts = [f.partition("=")[2] for f in fields if f.startswith("query=")]
                 texts = [_file_text(t[1:], cmd, base) if t.startswith("@") else t for t in texts] + [_query(t) for t in files]
                 # a query that cannot be read, from a file or a variable, may be one of these
-                if any(t is None or re.fullmatch(r"\$\{?\w+\}?", t) or MERGE_MUTATION.search(t) for t in texts):
+                if any(t is None or t.startswith(("$", "`")) or MERGE_MUTATION.search(t) for t in texts):
                     return "merge"
                 if any(re.search(r"\bmutation\b", t) for t in texts) \
                         and any(TAG_MUTATION.search(t) for t in [*texts, *fields]):
                     tag = "tag"
-            if method != "GET":  # a call that writes
-                if any(MERGE_API.search(a) for a in paths) \
-                        or any(FILE_API.search(a) for a in paths) and _may_be_main(
-                            ends, [f for name, v in _api_words(args)[0].items() if name in FIELD_OPTIONS for f in v], files):
-                    # only a branch that `gh` reads as a field counts, not a word that looks like one
+            elif method != "GET":  # a call that writes
+                if MERGE_API.search(path) or FILE_API.search(path) and _may_be_main(end, fields, files):
                     return "merge"
                 sent = fields + [t if t is not None else "refs/tags/ unread" for t in files]
-                if any(TAG_API.search(a) for a in paths) \
-                        or any("git/refs" in a for a in paths) and any("refs/tags/" in f for f in sent):
+                if TAG_API.search(path) or "git/refs" in path and any("refs/tags/" in f for f in sent):
                     tag = "tag"
     return tag
 
@@ -1052,6 +1045,9 @@ def decide(call, slots_held=None, public_check=None):
         if IDENTITY.search(code_of(cmd)):
             return ("An agent never asks for the verifier's token, reads an app's key, runs `gh auth` or rolls a "
                     "repository back: those are a person's, or `factory verify`'s. Report it.")
+        msg = api_refusal(cmd)  # before every check that reads a `gh api` call
+        if msg:
+            return msg
         if answers_uat(cmd, _base(cmd, cwd)):
             return ("Only a person answers a UAT, in their own terminal: an agent never runs `uat accept` or `uat reject` "
                     "for a task or phase, never writes or changes an answer on the issue, and never deletes a `uat` issue, "
