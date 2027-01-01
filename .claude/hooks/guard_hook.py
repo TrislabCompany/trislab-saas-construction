@@ -76,7 +76,8 @@ ISSUE_VALUES = ("-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--ti
 API_FLAGS = ("-i", "--include", "--paginate", "--silent", "--slurp", "--verbose")  # those that take none
 API_FORM = ("The hook lets a `gh api` call through only in its plain form, which it can read exactly: `gh api <endpoint> "
             "[options]`, with `api` right after `gh`, one endpoint, known options each by itself (`-i -X PUT`, not "
-            "`-iXPUT`), at most one method, written out, and quotes around a value that is a variable or holds braces. "
+            "`-iXPUT`), at most one method and the name of each field written out, and a value that holds a variable, braces or "
+            "a file pattern in quotes, as a word by itself (`-q \"$X\"`, not `-q\"$X\"`). "
             "Write the call that way; do not look for another way around.")
 RELEASE_WRITES = {"create", "new", "edit", "delete", "upload"}
 VARIABLE = re.compile(r"[$`]")  # what a variable or another command gives is not known here
@@ -285,6 +286,8 @@ class Word(str):
     for one that an empty variable takes away, and "" where the shell makes several of it or the command was not readable."""
     surely = "one"
     script = ""  # what a shell that runs the word reads: an escaped `$` or backtick expands there
+    filled = False  # a part of it comes from a variable or another command, also in quotes, and may be empty
+    loose = False  # such a part, or a file pattern, stands outside quotes, or is a `$@`: it may split the word
 
 
 ESCAPED = "\ue000"  # stands before a `$` or backtick that the quotes around it keep from expanding
@@ -424,10 +427,10 @@ class _Shell:
         return i
 
     def word(self, i):
-        s, out, bare, solid, several = self.text, [], [], False, False
+        s, out, bare, solid, several, filled, loose = self.text, [], [], False, False, False, False
         while i < len(s) and (s[i] not in " \t\n;|&()<>" or re.match(r"[<>]\(", s[i:i + 2])):
             c, ansi = s[i], self.ANSI.match(s, i)
-            bare.append(c if c in "{},." else "x")
+            bare.append(c if c in "{},.*?[]" else "x")
             if c == "\\":
                 out.append("" if s[i + 1:i + 2] == "\n" else s[i + 1:i + 2] or c)
                 solid, i = solid or s[i + 1:i + 2] != "\n", i + 2
@@ -439,6 +442,8 @@ class _Shell:
                 text, i = self.quoted(i + 1)
                 out.append(text)
                 solid = solid or not re.fullmatch(r"\$@|\$\{[^}]*@[^}]*\}", text)
+                filled = filled or bool(re.search(rf"(?<!{ESCAPED})[$`]", text))
+                loose = loose or bool(re.search(rf"(?<!{ESCAPED})\$(?:@|\{{[^}}]*@)", text))
             elif ansi:
                 out.append(re.sub(self.ESCAPE, self.escaped, ansi[1], flags=re.S))
                 solid, i = True, ansi.end()
@@ -448,6 +453,7 @@ class _Shell:
                 text, i = self.expansion(i, False)
                 out.append(text)
                 solid, several = solid or text == "$", several or re.match(r"\$\{[^}]*\s", text)  # `${x:-a b}` is two words
+                filled, loose = filled or text != "$", loose or text != "$"
             elif c in "<>":
                 i = self.substitution(i + 2)
                 out.append("$__substitution__")
@@ -456,7 +462,9 @@ class _Shell:
                 out.append(c)
                 solid, i = True, i + 1
         several = several or re.search(r"\{.*(?:,|\.\.).*\}", "".join(bare))
-        return _word_of("".join(out), "" if several else "one" if solid else "gone"), i
+        word = _word_of("".join(out), "" if several else "one" if solid else "gone")
+        word.filled, word.loose = filled, loose or bool(re.search(r"[*?]|\[[^\]]+\]", "".join(bare)))
+        return word, i
 
     @staticmethod
     def escaped(m):
@@ -711,6 +719,12 @@ def _api_goes_on(args, cmd, base):
     return bool(m) and bool(VARIABLE.search(whole) or _has(m.group(2), m.group(1), base, _is_stop))
 
 
+def _shifts(option):
+    """Whether what is not known in an option may change what the words behind it are: it splits the word, or it is the
+    value of a short option, which takes the next word when it turns out empty (`-p$X` and `-p"$X"`)."""
+    return option.loose or option.filled and not option.startswith("--")
+
+
 def _command(args):
     """(group, verb): the first two plain words after `gh`, such as `pr` and `view` in `gh -R o/r pr view`. None where that
     is not sure: another option stands before them, which `gh` may skip together with the next word, or a variable."""
@@ -722,7 +736,7 @@ def _command(args):
                 break
         elif a in ("-R", "--repo"):
             skip = True
-        elif a.startswith(("-R", "--repo=")) and a.surely == "one":
+        elif a.startswith(("-R", "--repo=")) and a.surely == "one" and not _shifts(a):
             continue
         elif not a or a.startswith("-") or a.surely != "one" or EXPANDS.search(a):
             break
@@ -769,6 +783,8 @@ def _by_xargs(before):
         if not w.startswith("-"):
             break
         own.append(w)
+        if _shifts(w):
+            return []
         if w in XARGS_VALUES:
             own.append(next(words, ""))
         elif not re.fullmatch(r"-[InPLdsEa].+|-[ilert0px]|-[il].+|--replace(?:=.*)?|--[a-z-]+=.*"
@@ -803,6 +819,8 @@ def _api_call(args):
     methods, fields, inputs, ends, words = [], [], [], [], iter(args[1:])
     for a in words:
         if a.startswith("-"):
+            if _shifts(a):
+                return None
             name, attached, value = a.partition("=") if a.startswith("--") else (a[:2], a[2:], a[2:])
             if name in API_FLAGS and not attached:
                 continue
@@ -810,14 +828,19 @@ def _api_call(args):
                 return None
             if not attached:
                 value = next(words, None)
-            if value is None or getattr(value, "surely", "one") != "one" or not a.startswith("--") and attached.startswith("="):
+            if value is None or getattr(value, "surely", "one") != "one" or getattr(value, "loose", False) \
+                    or not a.startswith("--") and attached.startswith("="):
                 return None
+            if name in ("-f", "-F", "--field", "--raw-field") and VARIABLE.search(value.partition("=")[0]):
+                return None  # which field it sets is not known
             if name in ("-X", "--method"):
                 methods.append(value.upper())
             elif name in ("-f", "-F", "--field", "--raw-field"):
                 fields.append(value)
             elif name == "--input":
                 inputs.append(value)
+        elif re.search(r"\$(?:[@*]|\{(?:[@*]|!?\w+\[[@*]\]))", a):
+            return None  # a list, such as `$@`: any number of words, also options
         else:
             ends.append(re.sub(r"\$\{\w+[#%][^{}$`]*\}", "$_", a))  # `${p#*:}` is a variable, and its `#` no fragment
     if len(ends) != 1 or len(methods) > 1 or not all(re.fullmatch("[A-Z]+", m) for m in methods):
@@ -1237,7 +1260,8 @@ MERGE_MUTATION = re.compile(r"\b(?:mergePullRequest|enqueuePullRequest|enablePul
                             r"|updateRefs?|createCommitOnBranch)\b")
 TAG_MUTATION = re.compile(r"\b(?:create|update|delete)Release\b|\bdeleteRef\b|refs/tags/")  # only in a mutation
 GRAPHQL = re.compile(r"(?:https?:/+[^/]+(?:/api)?)?/?graphql", re.I)  # the address may be written in full
-MERGE_API = re.compile(r"(?:^|/)(?:pulls/[^/\s]+/merge|merges|git/refs/heads/main)$")
+# `gh` puts the branch of the folder, maybe main, in the place of `{branch}` and `:branch`
+MERGE_API = re.compile(r"(?:^|/)(?:pulls/[^/\s]+/merge|merges|git/refs/heads/(?:main|\{branch\}|:branch))$")
 TAG_API = re.compile(r"(?:^|/)(?:releases(?:/\d+)?|git/tags)$|git/refs/tags/")
 FILE_API = re.compile(r"(?:^|/)contents/")  # writes a commit, on main when no branch is named
 
@@ -1271,7 +1295,7 @@ def _may_be_main(end, fields, files):
         except ValueError:
             return True
         named.append(str(body.get("branch") or "main") if isinstance(body, dict) else "main")
-    return not named or any(VARIABLE.search(b) or b.startswith("@") or re.sub(r"^(?:refs/)?heads/", "", b) in ("", "main")
+    return not named or any(VARIABLE.search(b) or b.startswith("@") or re.sub(r"^(?:refs/)?heads/", "", b) in ("", "main", "{branch}", ":branch")
                             for b in named)
 
 
