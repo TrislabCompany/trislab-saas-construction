@@ -11,7 +11,7 @@ docker compose up --build) while the session holds no slot, see `product.py slot
 workspace that has the tl-product-ideas clone next to the repository; a clone elsewhere runs heavy freely.
 A call that the hook cannot check, because it fails itself, is refused too.
 v3 of the software factory adds: a `gh api` call that is not in its plain form (API_FORM), and a merge by `gh api`, both
-from every session; a tag or release by `gh api` or `gh release`
+from every session, as is a command that only spells out such a merge (`spells_merge`); a tag or release by `gh api` or `gh release`
 from a role or the factory app; `factory merge`,
 `release`, `tick` or `timer` from a builder; an agent started by a role that may not start it (MAY_START).
 v3 (ADR-034, docs/v3/quality-gates.md) adds: a push to `main` is refused; `factory token verifier`, reading an app's key
@@ -326,7 +326,7 @@ class _Shell:
 
     def arithmetic(self, m):
         """Reads the commands that stand in the arithmetic m; returns the index after it."""
-        i, rest = m.start() + len(m[0]) - len(m[0].lstrip("$(")), []
+        i, rest = m.start() + m[0].index("((") + 2, []
         while i < m.end():
             if self.text[i] in "$`":
                 i = self.expansion(i, True)[1]
@@ -391,19 +391,27 @@ class _Shell:
 
     def heredoc(self, i, words, mark, tabs, quoted):
         lines = []
-        while i < len(self.text):
+        if re.search(r"[$`\\]", mark):
+            raise ValueError("an end mark that bash may read otherwise")
+        while True:
+            if i >= len(self.text):
+                raise ValueError("a heredoc without its end mark")
             stop = self.text.find("\n", i)
             line = self.text[i:stop if stop >= 0 else len(self.text)]
             start, i = i, i + len(line) + 1
             if (line.lstrip("\t") if tabs else line) == mark:
                 break
+            if not quoted and line.endswith("\\"):
+                raise ValueError("a line of a heredoc that goes on, maybe over the end mark")
             lines.append(line)
             j = start
             while not quoted and j < start + len(line):  # bash runs what stands in it
                 if self.text[j] in "$`":
                     j = self.expansion(j, True)[1]
-                    if j > i:  # a substitution over several lines
-                        i = self.text.find("\n", j) + 1 or len(self.text)
+                    if j > i:  # a substitution over several lines: the line where it ends is read to its end
+                        stop = self.text.find("\n", j)
+                        line = self.text[start:stop if stop >= 0 else len(self.text)]
+                        lines[-1], i = line, start + len(line) + 1
                 else:
                     j += 2 if self.text[j] == "\\" else 1
         text = "\n".join(lines)
@@ -494,7 +502,11 @@ class _Shell:
             return s[start:i] if "<<" in s[start:i] else "$__substitution__", i
         if s.startswith("${", i):
             i += 2
+            if s[i] in " \t\n|":
+                raise ValueError("`${ command; }` runs a command in newer versions of bash")
             while s[i] != "}":
+                if s.startswith("$'", i) and not in_quotes:
+                    raise ValueError("a quoted text with escapes inside `${...}`")
                 if s[i] == "\\":
                     i += 2
                 elif s[i] == '"':
@@ -509,6 +521,11 @@ class _Shell:
         return (name[0], name.end()) if name else ("$", i + 1)
 
 
+def _bare(cmd):
+    """cmd without its quotes, backslashes and carriage returns: `g''h` and `g\\h` are `gh`."""
+    return re.sub(r"\\\n|\$(?=['\"])|[\\'\"\r]", "", cmd)
+
+
 def simple_commands(cmd):
     """The words of every simple command in cmd as bash makes them, without the quotes, redirects and comments: also of
     what is given to `bash -c` and the like, and in `$(...)`. A quoted text stays one word, so a commit message that names
@@ -517,13 +534,13 @@ def simple_commands(cmd):
         shell = _Shell(cmd)
         out, inputs = [c for c in shell.commands if c], shell.inputs
     except (ValueError, IndexError, RecursionError):  # such as an open quote: every word by itself
-        out = [[_word_of(w.strip("\"'\\"), "") for w in part.split()]
-               for part in re.split(r"[();|&\n`]+", cmd.replace("\\\n", " "))]
+        out = [[_word_of(w, "") for w in part.split()]
+               for part in re.split(r"[();|&\n`]+", re.sub(r"[<>&]*[<>][<>&|]*", " ", _bare(cmd)))]
         out, inputs = [c for c in out if c], []
     bodies = []
     for found in out:
         for i, w in enumerate(found):
-            more = [x for x in found[i + 1:] if re.search(r"\s", x)]
+            more = [x for x in found[i + 1:] if re.search(r"\s|\{.*,", x)]  # `{gh,api}` needs no space
             if _name(w) in SHELLS:
                 bodies += [x.script for x in more]
                 if any("<<" in x for x in more):  # `bash -c "$(cat <<E ...)"`
@@ -538,7 +555,7 @@ def simple_commands(cmd):
             if re.match(r"(?!/dev/|/proc/)[^-]", "".join(words[i + 1:i + 2])) and not {"-", "-s", "/dev/stdin"} & set(words):
                 continue
             if _name(w) in SHELLS:
-                bodies.append(str(text))
+                bodies.append(getattr(text, "script", text))  # of `<<<`, where an escaped `$` expands in the inner shell
             elif _name(w) in INTERPRETERS:
                 bodies.append(CODE_MARKS.sub(" ", text))
     return out + [c for body in bodies for c in simple_commands(body)]
@@ -699,7 +716,8 @@ def api_refusal(cmd):
     for words in simple_commands(cmd):
         for i, w in enumerate(words):
             args = words[i + 1:]
-            if not w.surely and re.search(r"\{(?:[^{}]*,)?gh,", w):  # `{gh,api,...}` makes the whole call
+            # `{gh,api,...}` makes the whole call, `{,gh} api` its first word
+            if not w.surely and re.search(r"[{,](?:[^{},]*/)?gh(?:\.exe)?[,}]", w) and "api" in _said(words[i:]):
                 return API_FORM
             if _name(w) == "gh" and "api" in _said(args) and _command(args)[0] in ("api", None) \
                     and args[:2] not in (["api", "--help"], ["api", "-h"]) and (not _api_call(args) or _gets_more(words[:i])):
@@ -709,7 +727,17 @@ def api_refusal(cmd):
 
 def _gets_more(before):
     """Whether an `xargs` before a command gives it words that are not known here, at its end."""
-    return "xargs" in map(_name, before) and not _options(before, "-I", "-i", "--replace")
+    names = [_name(w) for w in before]
+    if "xargs" not in names:
+        return False
+    own, words = [], iter(before[names.index("xargs") + 1:])
+    for w in words:  # only its own options: those of a program that it starts come after that program's name
+        if not w.startswith("-"):
+            break
+        own.append(w)
+        if w in XARGS_VALUES:
+            next(words, None)
+    return not _options(own, "-I", "-i", "--replace")
 
 
 def _api_call(args):
@@ -1235,6 +1263,22 @@ def merges_or_tags(cmd, base="."):
     return tag
 
 
+def spells_merge(cmd):
+    """Whether cmd spells out a merge by `gh` anywhere, whatever stands around it: the safety net under `simple_commands`,
+    which reads the shell by rule and may miss a form. It looks at the words alone, so a comment or a text that spells out
+    a whole merge is refused too."""
+    bare = _bare(cmd)
+    if MERGE.search(bare):
+        return True
+    if not re.search(r"\bgh\b.*\bapi\b", bare, re.S):
+        return False
+    writes = re.search(r"(?:\b|-X)(?:PUT|POST|PATCH)\b|(?:-X|--method)[\s=]*(?:put|post|patch)\b", bare, re.I)
+    fields = re.search(r"\s-[fF]|--(?:raw-)?field\b|--input\b", bare)
+    return bool(writes and re.search(r"pulls/[^/\s]+/merge\b|git/refs/heads/main\b", bare)
+                or (writes or fields and not re.search(r"\bX?GET\b", bare)) and re.search(r"repos/\S+/merges\b", bare)
+                or re.search(r"\bgraphql\b", bare) and re.search(r"\bmutation\b", bare) and MERGE_MUTATION.search(bare))
+
+
 def factory_command(cmd):
     """The subcommands of the factory that cmd runs, also through `product.py`, which hands them on."""
     return {words[i + 1] for words in simple_commands(cmd) for i, w in enumerate(words[:-1])
@@ -1300,6 +1344,9 @@ def decide(call, slots_held=None, public_check=None):
             return ("An agent never merges by itself: `python .factory/factory.py merge <pr>` hands it to the merge queue."
                     if by_hand == "merge" else
                     "An agent never makes a tag or a release by itself: `factory release` or `factory tag` do.")
+        if spells_merge(cmd):
+            return ("An agent never merges by itself, and this command spells out a merge by `gh`. If that is only a text, "
+                    "such as a comment or a message, write it to a file with the Write tool and pass the file.")
         if caller in BUILDERS and factory_command(cmd) & {"merge", "release", "tick", "timer", "work", "orchestrate",
                                                           "repair", "start"}:
             return "A builder never merges, releases or runs the factory: end with your report."
