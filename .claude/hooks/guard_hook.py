@@ -29,7 +29,6 @@ import itertools
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 import urllib.parse
@@ -76,20 +75,18 @@ ISSUE_VALUES = ("-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--ti
 API_FLAGS = ("-i", "--include", "--paginate", "--silent", "--slurp", "--verbose")  # those that take none
 API_FORM = ("The hook lets a `gh api` call through only in its plain form, which it can read exactly: `gh api <endpoint> "
             "[options]`, with `api` right after `gh`, one endpoint, known options each by itself (`-i -X PUT`, not "
-            "`-iXPUT`), at most one method, written out, and no comment on the same line. Put the answer of another command "
-            "in a variable first. Write the call that way; do not look for another way around.")
+            "`-iXPUT`), at most one method, written out, and quotes around a value that is a variable or holds braces. "
+            "Write the call that way; do not look for another way around.")
 RELEASE_WRITES = {"create", "new", "edit", "delete", "upload"}
-SUBSTITUTION = re.compile(r"\$\(([^()\"'<]*)\)")
 VARIABLE = re.compile(r"[$`]")  # what a variable or another command gives is not known here
 ISSUE_MUTATION = re.compile(r"\baddComment\b|IssueComment\b|\b(?:delete|transfer|update)Issue\b"
                             r"|\b(?:removeLabelsFrom|clearLabelsFrom)Labelable\b|\b(?:delete|update)Label\b")
 ISSUE_VERBS = ("create", "list", "status", "view", "comment", "close", "reopen", "edit", "delete", "transfer", "develop",
                "lock", "unlock", "pin", "unpin")
 WRITERS = ("tee", "cp", "mv", "ln", "install", "dd", "curl", "wget")
-HEREDOC = re.compile(r"<<-?\s*([\"']?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2(?=\s|\)|\"|$)", re.S)
 SHELLS = ("bash", "sh", "zsh", "dash", "script", "eval", "pwsh", "su", "watch", "xargs")
 INTERPRETERS = ("python", "python3", "node", "perl", "ruby")
-CODE_MARKS = re.compile(r"[\"',\[\]()]")
+CODE_MARKS = re.compile(r"[\"',\[\]()#<>]")
 ARG = r"(\"[^\"]+\"|'[^']+'|[^\s;&|<>]+)"
 CD = re.compile(r"^\s*cd\s+" + ARG + r"\s*&&")
 DASH_C = re.compile(r"\s-C\s+" + ARG)
@@ -282,32 +279,213 @@ def _name(word):
     return re.split(r"[/\\]", word)[-1].removesuffix(".exe")
 
 
+class Word(str):
+    """A word as the shell hands it to a program. `surely` is "one" for a word that is certainly there as it stands, "gone"
+    for one that an empty variable takes away, and "" where the shell makes several of it or the command was not readable."""
+    surely = "one"
+
+
+def _word_of(text, surely):
+    word = Word(text)
+    word.surely = surely
+    return word
+
+
+class _Shell:
+    """Splits a command as bash does: quotes, comments, redirects, heredocs and substitutions. `commands` holds the words of
+    each simple command, also of those in `$(...)`, without the redirects; `inputs` the texts that a command reads from a
+    heredoc or `<<<`, with its words. Raises ValueError or IndexError where bash would miss the end of something."""
+    REDIRECT = re.compile(r"&>>?|<<<|<<-?|<>|<&|>>|>&|>\||[<>]")
+    ARITHMETIC = re.compile(r"\$?\(\((?:[^()]|\([^()]*\))*\)\)")
+    ANSI = re.compile(r"\$'((?:\\.|[^'\\])*)'", re.S)
+    BACKTICKS = re.compile(r"`((?:\\.|[^`\\])*)`", re.S)
+    NAME = re.compile(r"\$(?:\w+|[@*#?$!-])")
+
+    def __init__(self, text):
+        self.text, self.commands, self.inputs = text, [], []
+        if re.search(r"\$(?:\w*\w\\\n\w|\\\n)|[<>&]\\\n[<>&(]", text):
+            raise ValueError("a line that goes on inside a name or an operator")
+        self.read(0, "")
+
+    def read(self, i, end):
+        """Reads commands from i up to `end`, a `)` or the end of the text; returns the index after it."""
+        s, words, heredocs = self.text, [], []
+        self.commands.append(words)
+        while i < len(s):
+            c, arithmetic = s[i], self.ARITHMETIC.match(s, i)
+            redirect = None if re.match(r"[<>]\(", s[i:i + 2]) else self.REDIRECT.match(s, i)
+            if c in " \t\r":
+                i += 1
+            elif s.startswith("\\\n", i):
+                i += 2
+            elif c == "#":
+                i = s.find("\n", i) if "\n" in s[i:] else len(s)
+            elif redirect:
+                op, i = redirect[0], redirect.end()
+                while s[i:i + 1] in (" ", "\t") or s.startswith("\\\n", i):
+                    i += 2 if s[i] == "\\" else 1
+                start = i
+                if s[i:i + 1] not in ("", "\n", ";", "|", "&", ")"):
+                    target, i = self.word(i)
+                    if op == "<<<":
+                        self.inputs.append((words, target))
+                    elif op in ("<<", "<<-"):
+                        heredocs.append((words, target, op == "<<-", s[start:i] != target))
+            elif c in "\n;|&()" and not arithmetic:
+                i += 1
+                if c == ")" and end:
+                    return i
+                if c == "(":
+                    i = self.read(i, ")")
+                elif c == "\n":
+                    for heredoc in heredocs:
+                        i = self.heredoc(i, *heredoc)
+                    heredocs = []
+                words = []
+                self.commands.append(words)
+            elif arithmetic and c == "(":
+                i = arithmetic.end()
+            else:
+                start = i
+                word, i = self.word(i)
+                if end and not words and word == "case":
+                    raise ValueError("the `)` of a pattern looks like the end")
+                if not (s[i:i + 1] in ("<", ">") and re.fullmatch(r"\d+|\{\w+\}", s[start:i])):  # else the redirect's number
+                    words.append(word)
+        if end:
+            raise ValueError("no end")
+        return i
+
+    def heredoc(self, i, words, mark, tabs, quoted):
+        lines = []
+        while i < len(self.text):
+            stop = self.text.find("\n", i)
+            line = self.text[i:stop if stop >= 0 else len(self.text)]
+            start, i = i, i + len(line) + 1
+            if (line.lstrip("\t") if tabs else line) == mark:
+                break
+            lines.append(line)
+            j = start
+            while not quoted and j < start + len(line):  # bash runs what stands in it
+                if self.text[j] in "$`":
+                    j = self.expansion(j, True)[1]
+                    if j > i:  # a substitution over several lines
+                        i = self.text.find("\n", j) + 1 or len(self.text)
+                else:
+                    j += 2 if self.text[j] == "\\" else 1
+        self.inputs.append((words, "\n".join(lines)))
+        return i
+
+    def word(self, i):
+        s, out, bare, solid, several = self.text, [], [], False, False
+        while i < len(s) and (s[i] not in " \t\r\n;|&()<>" or re.match(r"[<>]\(", s[i:i + 2])):
+            c, ansi = s[i], self.ANSI.match(s, i)
+            bare.append(c if c in "{},." else "x")
+            if c == "\\":
+                out.append("" if s[i + 1:i + 2] == "\n" else s[i + 1:i + 2] or c)
+                solid, i = solid or s[i + 1:i + 2] != "\n", i + 2
+            elif c == "'":
+                j = s.index("'", i + 1)
+                out.append(s[i + 1:j])
+                solid, i = True, j + 1
+            elif c == '"':
+                text, i = self.quoted(i + 1)
+                out.append(text)
+                solid = solid or not re.fullmatch(r"\$@|\$\{[^}]*@[^}]*\}", text)
+            elif ansi:
+                out.append(re.sub(r"\\(x[0-9a-fA-F]{1,2}|[0-7]{1,3}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8}|.)", self.escaped, ansi[1],
+                                  flags=re.S))
+                solid, i = True, ansi.end()
+            elif s.startswith('$"', i):
+                i += 1
+            elif c in "$`":
+                text, i = self.expansion(i, False)
+                out.append(text)
+                solid, several = solid or text == "$", several or re.match(r"\$\{[^}]*\s", text)  # `${x:-a b}` is two words
+            elif c in "<>":
+                i = self.read(i + 2, ")")
+                out.append("$__substitution__")
+                solid = True
+            else:
+                out.append(c)
+                solid, i = True, i + 1
+        several = several or re.search(r"\{.*(?:,|\.\.).*\}", "".join(bare))
+        return _word_of("".join(out), "" if several else "one" if solid else "gone"), i
+
+    @staticmethod
+    def escaped(m):
+        code = m[1]
+        if code[0] in "xuU" and len(code) > 1:
+            return chr(int(code[1:], 16))
+        if code[0] in "01234567":
+            return chr(int(code, 8) & 255)
+        return {"n": "\n", "t": "\t", "r": "\r", "a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "v": "\v"}.get(
+            code, code if code in "\\'\"?" else "\\" + code)
+
+    def quoted(self, i):
+        """The text in double quotes from i, and the index after them. An escaped `$` or backtick keeps its backslash, so
+        that it is not taken for one that expands."""
+        s, out = self.text, []
+        while s[i] != '"':
+            if s[i] == "\\":
+                out.append({'"': '"', "\\": "\\", "\n": ""}.get(s[i + 1], s[i:i + 2]))
+                i += 2
+            elif s[i] in "$`":
+                text, i = self.expansion(i, True)
+                out.append(text)
+            else:
+                out.append(s[i])
+                i += 1
+        return "".join(out), i + 1
+
+    def expansion(self, i, in_quotes):
+        """The text that stands for the `$...` or backticks at i, and the index after it. Its commands are read too."""
+        s, start = self.text, i
+        arithmetic, name = self.ARITHMETIC.match(s, i), self.NAME.match(s, i)
+        if s[i] == "`":
+            m = self.BACKTICKS.match(s, i)
+            if not m:
+                raise ValueError("no end")
+            inner = _Shell(re.sub(r"\\([`$\\\"])" if in_quotes else r"\\([`$\\])", r"\1", m[1]))
+            self.commands += inner.commands
+            self.inputs += inner.inputs
+            return "$__substitution__", m.end()
+        if arithmetic:
+            return "$__substitution__", arithmetic.end()
+        if s.startswith("$(", i):
+            i = self.read(i + 2, ")")
+            # a text from a heredoc stays readable; any other is a variable that nobody sets
+            return s[start:i] if "<<" in s[start:i] else "$__substitution__", i
+        if s.startswith("${", i):
+            i += 2
+            while s[i] != "}":
+                if s[i] == "\\":
+                    i += 2
+                elif s[i] == '"':
+                    i = self.quoted(i + 1)[1]
+                elif s[i] == "'" and not in_quotes:
+                    i = s.index("'", i + 1) + 1
+                elif s[i] in "$`":
+                    i = self.expansion(i, in_quotes)[1]
+                else:
+                    i += 1
+            return s[start:i + 1], i + 1
+        return (name[0], name.end()) if name else ("$", i + 1)
+
+
 def simple_commands(cmd):
-    """The words of every simple command in cmd, with the quotes taken off: also of what is given to `bash -c` and the
-    like, and in `$(...)`. A quoted text stays one word, so a commit message that names a command is none."""
-    bodies = [m.group(4) for m in HEREDOC.finditer(cmd)
-              if re.search(r"\b(?:ba|z|da)?sh(?:\s+-\w+)*\s*$", cmd[:m.start()])]
-    bodies += [CODE_MARKS.sub(" ", m.group(4)) for m in HEREDOC.finditer(cmd)
-               if re.search(r"\b(?:" + "|".join(INTERPRETERS) + r")(?:\s+-\w*)*\s*$", cmd[:m.start()])]
-    plain = HEREDOC.sub(lambda m: f"<<{m.group(2)}{m.group(3)}\n", cmd.replace("\\\n", " "))
-    while SUBSTITUTION.search(plain):  # `$(cat n)` becomes one word without a space, and its command is read by itself
-        bodies += SUBSTITUTION.findall(plain)
-        plain = SUBSTITUTION.sub("$__substitution__", plain)  # a variable that nobody sets
-    # `2>&1`, `&>f` and `>|f` do not end a command; after an escaped `\>` the `&` or `|` does
-    plain = re.sub(r"(?<=[<>])(?<!\\[<>])[&|]|&(?=>)", "", plain)
-    lexer = shlex.shlex(plain, posix=True, punctuation_chars="();|&\n")
-    lexer.whitespace, lexer.commenters, lexer.whitespace_split = " \t\r", "", True
+    """The words of every simple command in cmd as bash makes them, without the quotes, redirects and comments: also of
+    what is given to `bash -c` and the like, and in `$(...)`. A quoted text stays one word, so a commit message that names
+    a command is none."""
     try:
-        words = list(lexer)
-    except ValueError:  # an open quote, such as an apostrophe: every word by itself
-        words = [w.strip("\"'") for w in re.findall(r"[();|&\n]+|[^\s();|&]+", plain)]
-    out = [[]]
-    for w in words:
-        if w and not w.strip("();|&\n"):
-            out.append([])
-        else:
-            out[-1].append(w)
-    for found in [c for c in out if c]:
+        shell = _Shell(cmd)
+        out, inputs = [c for c in shell.commands if c], shell.inputs
+    except (ValueError, IndexError, RecursionError):  # bash cannot read it either, such as an open quote: every word by itself
+        out = [[_word_of(w.strip("\"'"), "") for w in re.findall(r"[^\s();|&]+", part)]
+               for part in re.split(r"[();|&\n]+", cmd.replace("\\\n", " "))]
+        out, inputs = [c for c in out if c], []
+    bodies = []
+    for found in out:
         for i, w in enumerate(found):
             more = [x for x in found[i + 1:] if re.search(r"\s", x)]
             if _name(w) in SHELLS:
@@ -315,8 +493,13 @@ def simple_commands(cmd):
             elif _name(w) in INTERPRETERS and not (_name("".join(found[i + 1:i + 2])) == "factory.py"
                                                    and found[i + 2:i + 3] == ["gh"]):  # that hands its words to `gh` as they are
                 bodies += [CODE_MARKS.sub(" ", x) for x in more]
-            bodies += re.findall(r"\$\(\s*((?:gh|python3?)\s.*)\)", w, re.S)
-    return [c for c in out if c] + [c for body in bodies for c in simple_commands(body)]
+    for words, text in inputs:  # a program that gets no script runs what it reads
+        for i, w in enumerate(words):
+            if _name(w) in SHELLS and ("-s" in words or all(x.startswith("-") for x in words[i + 1:])):
+                bodies.append(text)
+            elif _name(w) in INTERPRETERS and all(x.startswith("-") for x in words[i + 1:]):
+                bodies.append(CODE_MARKS.sub(" ", text))
+    return out + [c for body in bodies for c in simple_commands(str(body))]
 
 
 def _options(args, *names):
@@ -448,23 +631,24 @@ def _command(args):
     for a in args:
         if skip:
             skip = False
-        elif a in ("-R", "--repo") or re.fullmatch(r"\d*[<>]+", a):
+            if a.surely != "one":
+                break
+        elif a in ("-R", "--repo"):
             skip = True
-        elif re.match(r"-R|--repo=|\d*[<>]", a):
+        elif a.startswith(("-R", "--repo=")) and a.surely == "one":
             continue
-        elif a.startswith("-") or EXPANDS.search(a):
+        elif not a or a.startswith("-") or a.surely != "one" or EXPANDS.search(a):
             break
         else:
-            out.append(re.split(r"[<>]", a)[0])
-            skip = a.endswith(("<", ">"))
+            out.append(a)
             if len(out) == 2:
                 break
     return tuple((out + [None, None])[:2])
 
 
 def _said(args):
-    """Every word of args, without a redirect that is written against it."""
-    return {re.split(r"[<>]", a)[0] for a in args}
+    """Every word of args, and the parts of one that the shell makes several of, such as `{merge,5}`."""
+    return set(args) | {part for a in args if a.surely != "one" for part in re.findall(r"[\w-]+", a)}
 
 
 def api_refusal(cmd):
@@ -481,17 +665,13 @@ def api_refusal(cmd):
 
 def _api_call(args):
     """(method, fields, body files, endpoint) of the `gh api` call in args, the words after `gh`, or None when it is not in
-    the plain form. Quotes are already off, so a word that could be a quoted text as well as a redirect or a comment, and
-    would be read differently, is not plain. With fields or a body and no method, `gh` sends a POST."""
-    if args[:1] != ["api"] or args[-1].endswith(("$", "<", ">")):  # `$(` or `<(` begins there: the call goes on behind it
+    the plain form. A word that the shell may take away or make several of moves the ones behind it, so only the endpoint
+    may be a bare variable. With fields or a body and no method, `gh` sends a POST."""
+    if args[:1] != ["api"] or not all(a.surely for a in args):
         return None
     methods, fields, inputs, ends, words = [], [], [], [], iter(args[1:])
     for a in words:
-        redirect = re.fullmatch(r"\d*[<>]+(.*)", a, re.S)
-        if redirect:
-            if (redirect.group(1) or next(words)).startswith(("-", "<", ">")):  # a quoted `>` would hide this option
-                return None
-        elif a.startswith("-"):
+        if a.startswith("-"):
             name, attached, value = a.partition("=") if a.startswith("--") else (a[:2], a[2:], a[2:])
             if name in API_FLAGS and not attached:
                 continue
@@ -499,9 +679,7 @@ def _api_call(args):
                 return None
             if not attached:
                 value = next(words, None)
-            if value is None or re.match(r"\d*[<>]", value) or not a.startswith("--") and attached.startswith("="):
-                return None
-            if re.fullmatch(r"\{\S*[{,]-\S*", value):  # without quotes, the shell makes an option of it
+            if value is None or getattr(value, "surely", "one") != "one" or not a.startswith("--") and attached.startswith("="):
                 return None
             if name in ("-X", "--method"):
                 methods.append(value.upper())
@@ -513,7 +691,7 @@ def _api_call(args):
             ends.append(re.sub(r"\$\{\w+[#%][^{}$`]*\}", "$_", a))  # `${p#*:}` is a variable, and its `#` no fragment
     if len(ends) != 1 or len(methods) > 1 or not all(re.fullmatch("[A-Z]+", m) for m in methods):
         return None
-    if re.search(r"[\\<>#`]|\{[^}]*(?:,|\.\.)", ends[0]) or re.search(r"(?:^|/)\.\.?(?:/|$)", _path(ends[0])):
+    if re.search(r"[\\<>#`]", ends[0]) or re.search(r"(?:^|/)\.\.?(?:/|$)", _path(ends[0])):
         return None
     return methods[0] if methods else "POST" if fields or inputs else "GET", fields, inputs, ends[0]
 
