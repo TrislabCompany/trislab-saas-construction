@@ -283,18 +283,23 @@ class Word(str):
     """A word as the shell hands it to a program. `surely` is "one" for a word that is certainly there as it stands, "gone"
     for one that an empty variable takes away, and "" where the shell makes several of it or the command was not readable."""
     surely = "one"
+    script = ""  # what a shell that runs the word reads: an escaped `$` or backtick expands there
+
+
+ESCAPED = "\ue000"  # stands before a `$` or backtick that the quotes around it keep from expanding
 
 
 def _word_of(text, surely):
-    word = Word(text)
-    word.surely = surely
+    word = Word(text.replace(ESCAPED, "\\"))
+    word.surely, word.script = surely, text.replace(ESCAPED, "")
     return word
 
 
 class _Shell:
     """Splits a command as bash does: quotes, comments, redirects, heredocs and substitutions. `commands` holds the words of
     each simple command, also of those in `$(...)`, without the redirects; `inputs` the texts that a command reads from a
-    heredoc or `<<<`, with its words. Raises ValueError or IndexError where bash would miss the end of something."""
+    heredoc or `<<<`, with its words. Raises ValueError or IndexError for what bash cannot read, or what is not read for
+    certain here: the command is then taken apart word by word, and no word of it is certain."""
     REDIRECT = re.compile(r"&>>?|<<<|<<-?|<>|<&|>>|>&|>\||[<>]")
     ARITHMETIC = re.compile(r"\$?\(\((?:[^()]|\([^()]*\))*\)\)")
     ANSI = re.compile(r"\$'((?:\\.|[^'\\])*)'", re.S)
@@ -303,18 +308,46 @@ class _Shell:
 
     def __init__(self, text):
         self.text, self.commands, self.inputs = text, [], []
-        if re.search(r"\$(?:\w*\w\\\n\w|\\\n)|[<>&]\\\n[<>&(]", text):
-            raise ValueError("a line that goes on inside a name or an operator")
+        self.heredocs = []  # those whose text begins after the next new line
+        if re.search(r"\$(?:\w*\w\\\n\w|\\\n)|[<>&]\\\n[<>&(]|\r|" + ESCAPED, text):
+            raise ValueError("a line that goes on inside a name or an operator, or a character that is easily misread")
         self.read(0, "")
+        if self.heredocs:
+            raise ValueError("a heredoc without a text")
+
+    def substitution(self, i):
+        """Reads the commands of a `$(` or `<(` from i; returns the index after its `)`."""
+        outer, self.heredocs = self.heredocs, []
+        i = self.read(i, ")")
+        if self.heredocs:
+            raise ValueError("a heredoc whose text is not in its substitution")
+        self.heredocs = outer
+        return i
+
+    def arithmetic(self, m):
+        """Reads the commands that stand in the arithmetic m; returns the index after it."""
+        i, rest = m.start() + len(m[0]) - len(m[0].lstrip("$(")), []
+        while i < m.end():
+            if self.text[i] in "$`":
+                i = self.expansion(i, True)[1]
+                rest.append("1")
+            else:
+                rest.append(self.text[i])
+                i += 1
+        if i != m.end() or re.search(r"\w\s+\w|[;'\"\\]", "".join(rest)):
+            raise ValueError("these may be commands in two subshells")
+        return i
 
     def read(self, i, end):
         """Reads commands from i up to `end`, a `)` or the end of the text; returns the index after it."""
-        s, words, heredocs = self.text, [], []
+        s, words = self.text, []
         self.commands.append(words)
         while i < len(s):
             c, arithmetic = s[i], self.ARITHMETIC.match(s, i)
             redirect = None if re.match(r"[<>]\(", s[i:i + 2]) else self.REDIRECT.match(s, i)
-            if c in " \t\r":
+            if s.startswith("((", i) and not arithmetic:
+                raise ValueError("arithmetic or two subshells")
+            if c in " \t":
                 i += 1
             elif s.startswith("\\\n", i):
                 i += 2
@@ -330,7 +363,7 @@ class _Shell:
                     if op == "<<<":
                         self.inputs.append((words, target))
                     elif op in ("<<", "<<-"):
-                        heredocs.append((words, target, op == "<<-", s[start:i] != target))
+                        self.heredocs.append((words, target, op == "<<-", s[start:i] != target))
             elif c in "\n;|&()" and not arithmetic:
                 i += 1
                 if c == ")" and end:
@@ -338,17 +371,17 @@ class _Shell:
                 if c == "(":
                     i = self.read(i, ")")
                 elif c == "\n":
+                    heredocs, self.heredocs = self.heredocs, []
                     for heredoc in heredocs:
                         i = self.heredoc(i, *heredoc)
-                    heredocs = []
                 words = []
                 self.commands.append(words)
             elif arithmetic and c == "(":
-                i = arithmetic.end()
+                i = self.arithmetic(arithmetic)
             else:
                 start = i
                 word, i = self.word(i)
-                if end and not words and word == "case":
+                if end and word == "case":
                     raise ValueError("the `)` of a pattern looks like the end")
                 if not (s[i:i + 1] in ("<", ">") and re.fullmatch(r"\d+|\{\w+\}", s[start:i])):  # else the redirect's number
                     words.append(word)
@@ -373,12 +406,13 @@ class _Shell:
                         i = self.text.find("\n", j) + 1 or len(self.text)
                 else:
                     j += 2 if self.text[j] == "\\" else 1
-        self.inputs.append((words, "\n".join(lines)))
+        text = "\n".join(lines)
+        self.inputs.append((words, text if quoted else re.sub(r"\\([`$\\])", r"\1", text)))
         return i
 
     def word(self, i):
         s, out, bare, solid, several = self.text, [], [], False, False
-        while i < len(s) and (s[i] not in " \t\r\n;|&()<>" or re.match(r"[<>]\(", s[i:i + 2])):
+        while i < len(s) and (s[i] not in " \t\n;|&()<>" or re.match(r"[<>]\(", s[i:i + 2])):
             c, ansi = s[i], self.ANSI.match(s, i)
             bare.append(c if c in "{},." else "x")
             if c == "\\":
@@ -403,7 +437,7 @@ class _Shell:
                 out.append(text)
                 solid, several = solid or text == "$", several or re.match(r"\$\{[^}]*\s", text)  # `${x:-a b}` is two words
             elif c in "<>":
-                i = self.read(i + 2, ")")
+                i = self.substitution(i + 2)
                 out.append("$__substitution__")
                 solid = True
             else:
@@ -423,12 +457,12 @@ class _Shell:
             code, code if code in "\\'\"?" else "\\" + code)
 
     def quoted(self, i):
-        """The text in double quotes from i, and the index after them. An escaped `$` or backtick keeps its backslash, so
-        that it is not taken for one that expands."""
+        """The text in double quotes from i, and the index after them. An escaped `$` or backtick is marked, so that it is
+        not taken for one that expands."""
         s, out = self.text, []
         while s[i] != '"':
             if s[i] == "\\":
-                out.append({'"': '"', "\\": "\\", "\n": ""}.get(s[i + 1], s[i:i + 2]))
+                out.append({'"': '"', "\\": "\\", "\n": "", "$": ESCAPED + "$", "`": ESCAPED + "`"}.get(s[i + 1], s[i:i + 2]))
                 i += 2
             elif s[i] in "$`":
                 text, i = self.expansion(i, True)
@@ -451,9 +485,11 @@ class _Shell:
             self.inputs += inner.inputs
             return "$__substitution__", m.end()
         if arithmetic:
-            return "$__substitution__", arithmetic.end()
+            return "$__substitution__", self.arithmetic(arithmetic)
+        if s.startswith("$((", i):
+            raise ValueError("arithmetic or a subshell")
         if s.startswith("$(", i):
-            i = self.read(i + 2, ")")
+            i = self.substitution(i + 2)
             # a text from a heredoc stays readable; any other is a variable that nobody sets
             return s[start:i] if "<<" in s[start:i] else "$__substitution__", i
         if s.startswith("${", i):
@@ -480,26 +516,32 @@ def simple_commands(cmd):
     try:
         shell = _Shell(cmd)
         out, inputs = [c for c in shell.commands if c], shell.inputs
-    except (ValueError, IndexError, RecursionError):  # bash cannot read it either, such as an open quote: every word by itself
-        out = [[_word_of(w.strip("\"'"), "") for w in re.findall(r"[^\s();|&]+", part)]
-               for part in re.split(r"[();|&\n]+", cmd.replace("\\\n", " "))]
+    except (ValueError, IndexError, RecursionError):  # such as an open quote: every word by itself
+        out = [[_word_of(w.strip("\"'\\"), "") for w in part.split()]
+               for part in re.split(r"[();|&\n`]+", cmd.replace("\\\n", " "))]
         out, inputs = [c for c in out if c], []
     bodies = []
     for found in out:
         for i, w in enumerate(found):
             more = [x for x in found[i + 1:] if re.search(r"\s", x)]
             if _name(w) in SHELLS:
-                bodies += more
+                bodies += [x.script for x in more]
+                if any("<<" in x for x in more):  # `bash -c "$(cat <<E ...)"`
+                    bodies += [text for _, text in inputs]
+                if w == "eval" and more:  # it runs its words as one text
+                    bodies.append(" ".join(x.script for x in found[i + 1:]))
             elif _name(w) in INTERPRETERS and not (_name("".join(found[i + 1:i + 2])) == "factory.py"
                                                    and found[i + 2:i + 3] == ["gh"]):  # that hands its words to `gh` as they are
-                bodies += [CODE_MARKS.sub(" ", x) for x in more]
-    for words, text in inputs:  # a program that gets no script runs what it reads
+                bodies += [CODE_MARKS.sub(" ", x.script) for x in more]
+    for words, text in inputs:  # a program runs what it reads, unless a script is named right after it
         for i, w in enumerate(words):
-            if _name(w) in SHELLS and ("-s" in words or all(x.startswith("-") for x in words[i + 1:])):
-                bodies.append(text)
-            elif _name(w) in INTERPRETERS and all(x.startswith("-") for x in words[i + 1:]):
+            if re.match(r"(?!/dev/|/proc/)[^-]", "".join(words[i + 1:i + 2])) and not {"-", "-s", "/dev/stdin"} & set(words):
+                continue
+            if _name(w) in SHELLS:
+                bodies.append(str(text))
+            elif _name(w) in INTERPRETERS:
                 bodies.append(CODE_MARKS.sub(" ", text))
-    return out + [c for body in bodies for c in simple_commands(str(body))]
+    return out + [c for body in bodies for c in simple_commands(body)]
 
 
 def _options(args, *names):
@@ -657,10 +699,17 @@ def api_refusal(cmd):
     for words in simple_commands(cmd):
         for i, w in enumerate(words):
             args = words[i + 1:]
+            if not w.surely and re.search(r"\{(?:[^{}]*,)?gh,", w):  # `{gh,api,...}` makes the whole call
+                return API_FORM
             if _name(w) == "gh" and "api" in _said(args) and _command(args)[0] in ("api", None) \
-                    and args[:2] not in (["api", "--help"], ["api", "-h"]) and not _api_call(args):
+                    and args[:2] not in (["api", "--help"], ["api", "-h"]) and (not _api_call(args) or _gets_more(words[:i])):
                 return API_FORM
     return None
+
+
+def _gets_more(before):
+    """Whether an `xargs` before a command gives it words that are not known here, at its end."""
+    return "xargs" in map(_name, before) and not _options(before, "-I", "-i", "--replace")
 
 
 def _api_call(args):
@@ -1157,6 +1206,8 @@ def merges_or_tags(cmd, base="."):
             (group, verb), said = _command(args), _said(args)
             # where the group or the verb is not sure, the word anywhere counts
             if group in ("pr", None) and "pr" in said and (verb == "merge" or verb is None and "merge" in said):
+                return "merge"
+            if verb is None and group in ("pr", None) and _gets_more(words[:i]):
                 return "merge"
             if group in ("release", None) and "release" in said \
                     and (verb in RELEASE_WRITES or verb is None and RELEASE_WRITES & said):
