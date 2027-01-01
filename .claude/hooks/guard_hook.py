@@ -74,6 +74,11 @@ ISSUE_VALUES = ("-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--ti
                 "--type", "-c", "--comment", "-r", "--reason", "--duplicate-of")
 MERGE_VALUES = ("-R", "--repo", "-t", "--subject", "-b", "--body", "-F", "--body-file", "-A", "--author-email",
                 "--match-head-commit")
+FIELD_OPTIONS = ("-f", "-F", "--field", "--raw-field")
+PR_VERBS = ("create", "list", "status", "checkout", "checks", "close", "comment", "diff", "edit", "lock", "merge",
+            "ready", "reopen", "review", "unlock", "update-branch", "view", "revert")
+RELEASE_VERBS = ("create", "new", "edit", "delete", "delete-asset", "upload", "view", "list", "download", "verify",
+                 "verify-asset")
 SUBSTITUTION = re.compile(r"\$\(([^()\"'<]*)\)")
 VARIABLE = re.compile(r"[$`]")  # what a variable or another command gives is not known here
 ISSUE_MUTATION = re.compile(r"\baddComment\b|IssueComment\b|\b(?:delete|transfer|update)Issue\b"
@@ -446,12 +451,14 @@ def _api_call(args):
     words = _plain_words(args, API_VALUES)
     ends, words = [x[x.index("api") + 1:] if "api" in x else x for x in (ends, words)]
     ends = ends + words + (["graphql"] if "graphql" in args else [])
-    names = ("-f", "-F", "--field", "--raw-field")
-    fields = [v for name in names for v in values.get(name, [])] + _options(args, *names)
+    fields = [v for name in FIELD_OPTIONS for v in values.get(name, [])] + _options(args, *FIELD_OPTIONS)
     inputs = values.get("--input", []) + _options(args, "--input")
-    parsed = [re.split(r"[<>]", m)[0].upper() for m in values.get("-X", [])]
-    # a `GET` may stand in a comment or be the value of another option: only one that the parser reads counts, and only
-    # when no other method is there. Of several, the one that can do more than a POST counts.
+    typed = lambda words: [re.split(r"[<>]", m)[0].upper() for m in _api_words(words)[0].get("-X", [])]
+    # a `GET` may stand in a comment or be the value of another option: only one that the parser reads counts, before the
+    # first word that may begin a comment, and only when no other method is there. Of several, the one that can do more
+    # than a POST counts.
+    uncommented = args[:next((i for i, a in enumerate(args) if a.startswith("#")), len(args))]
+    parsed = [m for m in typed(args) if m != "GET"] + [m for m in typed(uncommented) if m == "GET"]
     methods = parsed + [m.upper() for m in _options(args, "-X", "--method") if m.upper() != "GET"]
     methods = [m for m in methods if m not in ("GET", "POST")] or [m for m in methods if m != "GET"] or methods
     return methods[-1] if methods else "POST" if fields or inputs else "GET", fields, inputs, ends
@@ -955,6 +962,13 @@ def _api_words(args):
     return values, plain
 
 
+def _subcommand(said, group, verbs):
+    """The first of `verbs` after `gh <group>` in the plain words said, or "" when said is about something else."""
+    if group not in said[:2]:
+        return ""
+    return next((w for w in said[said.index(group) + 1:] if w in verbs), "")
+
+
 def merges_or_tags(cmd, base="."):
     """"merge" or "tag" when a `gh` command does by itself what only the factory's commands may, else None. A merge
     anywhere in cmd wins over a tag. It reads what a command spells out: a shell variable, a `gh` alias or `curl` gets past
@@ -967,9 +981,10 @@ def merges_or_tags(cmd, base="."):
                 continue
             said = _plain_words(args, ("-R", "--repo"))
             # read again with the values of `gh pr merge`, which may stand before the word `merge`
-            if said[:2] == ["pr", "merge"] or _plain_words(args, MERGE_VALUES)[:2] == ["pr", "merge"]:
+            # `gh` also skips the word after a flag it does not know there, as in `gh pr --squash 5 merge`
+            if _subcommand(said, "pr", PR_VERBS) == "merge" or _plain_words(args, MERGE_VALUES)[:2] == ["pr", "merge"]:
                 return "merge"
-            if said[:1] == ["release"] and said[1:2] and said[1] in ("create", "new", "edit", "delete", "upload"):
+            if _subcommand(said, "release", RELEASE_VERBS) in ("create", "new", "edit", "delete", "upload"):
                 tag = "tag"
             if "api" not in args:
                 continue
@@ -987,7 +1002,9 @@ def merges_or_tags(cmd, base="."):
                     tag = "tag"
             if method != "GET":  # a call that writes
                 if any(MERGE_API.search(a) for a in paths) \
-                        or any(FILE_API.search(a) for a in paths) and _may_be_main(ends, fields, files):
+                        or any(FILE_API.search(a) for a in paths) and _may_be_main(
+                            ends, [f for name, v in _api_words(args)[0].items() if name in FIELD_OPTIONS for f in v], files):
+                    # only a branch that `gh` reads as a field counts, not a word that looks like one
                     return "merge"
                 sent = fields + [t if t is not None else "refs/tags/ unread" for t in files]
                 if any(TAG_API.search(a) for a in paths) \
