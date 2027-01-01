@@ -29,6 +29,7 @@ import itertools
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import urllib.parse
@@ -325,8 +326,8 @@ class _Shell:
         self.heredocs = outer
         return i
 
-    def arithmetic(self, m):
-        """Reads the commands that stand in the arithmetic m; returns the index after it."""
+    def arithmetic(self, m, loop=False):
+        """Reads the commands that stand in the arithmetic m, or in the head of a `for ((...))`; returns the index after it."""
         i, rest = m.start() + m[0].index("((") + 2, []
         while i < m.end():
             if self.text[i] in "$`":
@@ -335,7 +336,7 @@ class _Shell:
             else:
                 rest.append(self.text[i])
                 i += 1
-        if i != m.end() or re.search(r"\w\s+\w|[;'\"\\]", "".join(rest)):
+        if i != m.end() or re.search(r"\w\s+\w|['\"\\]" if loop else r"\w\s+\w|[;'\"\\]", "".join(rest)):
             raise ValueError("these may be commands in two subshells")
         return i
 
@@ -378,7 +379,7 @@ class _Shell:
                 words = []
                 self.commands.append(words)
             elif arithmetic and c == "(":
-                i = self.arithmetic(arithmetic)
+                i = self.arithmetic(arithmetic, words == ["for"])
             else:
                 start = i
                 word, i = self.word(i)
@@ -413,6 +414,8 @@ class _Shell:
                         stop = self.text.find("\n", j)
                         line = self.text[start:stop if stop >= 0 else len(self.text)]
                         lines[-1], i = line, start + len(line) + 1
+                        if line.endswith("\\"):
+                            raise ValueError("a line of a heredoc that goes on, maybe over the end mark")
                 else:
                     j += 2 if self.text[j] == "\\" else 1
         text = "\n".join(lines)
@@ -764,6 +767,9 @@ def _by_xargs(before):
         own.append(w)
         if w in XARGS_VALUES:
             own.append(next(words, ""))
+        elif not re.fullmatch(r"-[InPLdsEa].+|-[ilert0px]|-[il].+|--replace(?:=.*)?|--[a-z-]+=.*"
+                              r"|--(?:null|no-run-if-empty|verbose|interactive|exit|open-tty)", w, re.S):
+            return []  # a group or a long option with its value apart: what comes after it is not sure
     return own
 
 
@@ -1284,6 +1290,9 @@ def merges_or_tags(cmd, base="."):
             named = [a for a in args if not a.startswith("-")][:2]
             if group in ("pr", None) and verb is None and _filled(words[:i], named) or _filled(words[:i], [group, verb]):
                 return "merge"  # `xargs` makes the group or the verb
+            if group in ("pr", None) and verb != "merge" and "xargs" in map(_name, words[:i]) and not _by_xargs(words[:i]) \
+                    and any(x.startswith("-") for x in words[[_name(x) for x in words].index("xargs") + 1:i]):
+                return "merge"  # its options are not read for certain, so neither is what it fills in
             # where the group or the verb is not sure, the word anywhere counts
             if group in ("pr", None) and "pr" in said and (verb == "merge" or verb is None and "merge" in said):
                 return "merge"
@@ -1307,6 +1316,8 @@ def merges_or_tags(cmd, base="."):
                         and any(TAG_MUTATION.search(t) for t in [*texts, *fields]):
                     tag = "tag"
             elif method != "GET":  # a call that writes
+                if _filled(words[:i], [end]):
+                    return "merge"  # to an address that `xargs` makes
                 if MERGE_API.search(path) or FILE_API.search(path) and _may_be_main(end, fields, files):
                     return "merge"
                 sent = fields + [t if t is not None else "refs/tags/ unread" for t in files]
@@ -1315,7 +1326,7 @@ def merges_or_tags(cmd, base="."):
     return tag
 
 
-_REPO = r"(?:\s+(?:-R\s*|--repo[\s=]+)\S+)*"
+_REPO = r"(?:\s+(?:-R\s*|--repo(?:=|\s+))\S+)*"  # one way to read each word, or many of them take for ever
 MERGE_WORDS = re.compile(rf"\bgh{_REPO}\s+pr{_REPO}\s+merge\b")
 
 
@@ -1327,14 +1338,16 @@ def spells_merge(cmd):
 
 
 def _spells_merge(bare):
+    bare = re.sub(r"\{(\w)\.\.\1\}|\[(\w)\]", lambda m: m[1] or m[2], bare)  # `p{r..r}` and `g[h]`
     if MERGE_WORDS.search(re.sub(r"[{},<>]", " ", bare)):
         return True
-    if not re.search(r"\bgh\b.*\bapi\b", bare, re.S):
+    gh = re.search(r"\bgh\b", bare)
+    if not gh or not re.search(r"\bapi\b", bare[gh.end():]):
         return False
     writes = re.search(r"(?:\b|-X)(?:PUT|POST|PATCH)\b|(?:-X|--method)[\s=]*(?:put|post|patch)\b", bare, re.I)
     fields = re.search(r"\s-[fF]|--(?:raw-)?field\b|--input\b", bare)
     return bool(writes and re.search(r"pulls/[^/\s]+/merge\b|git/refs/heads/main\b", bare)
-                or (writes or fields and not re.search(r"\bX?GET\b", bare)) and re.search(r"repos/\S+/merges\b", bare)
+                or (writes or fields and not re.search(r"\bX?GET\b", bare)) and re.search(r"repos/\S{1,200}/merges\b", bare)
                 or re.search(r"\bgraphql\b", bare) and re.search(r"\bmutation\b", bare) and MERGE_MUTATION.search(bare))
 
 
@@ -1477,11 +1490,34 @@ def slots_held(ws):
     return out
 
 
+SECONDS = 30  # a call that takes longer to judge is refused, before Claude Code gives up on the hook
+
+
+def _limit(seconds):
+    """Raises TimeoutError after so many seconds; 0 takes the limit away. Windows has no such alarm."""
+    def stop(*_):
+        raise TimeoutError(f"no answer in {SECONDS} seconds")
+    if hasattr(signal, "SIGALRM"):
+        signal.signal(signal.SIGALRM, stop)
+        signal.alarm(seconds)
+
+
+def _unlimited_public(folder):
+    """`public_before_push`, which takes the time that it needs."""
+    _limit(0)
+    try:
+        return public_before_push(folder)
+    finally:
+        _limit(SECONDS)
+
+
 def main():
     try:
+        _limit(SECONDS)
         call = json.load(sys.stdin)
         top = _top(call.get("cwd") or os.getcwd())
-        msg = decide(call, slots_held(os.path.dirname(top)) if top else None, public_before_push)
+        msg = decide(call, slots_held(os.path.dirname(top)) if top else None, _unlimited_public)
+        _limit(0)
     except Exception as e:  # any other exit code than 2 lets the call through
         msg = f"The guard hook failed, so this call is not checked and is refused ({type(e).__name__}: {e}). Report it."
     if msg:
