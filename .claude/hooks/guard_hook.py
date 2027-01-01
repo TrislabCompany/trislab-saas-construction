@@ -304,6 +304,7 @@ class _Shell:
     REDIRECT = re.compile(r"&>>?|<<<|<<-?|<>|<&|>>|>&|>\||[<>]")
     ARITHMETIC = re.compile(r"\$?\(\((?:[^()]|\([^()]*\))*\)\)")
     ANSI = re.compile(r"\$'((?:\\.|[^'\\])*)'", re.S)
+    BEFORE_COMMAND = {"if", "then", "elif", "else", "while", "until", "do", "{", "!", "time", "-p", "--", "coproc"}
     ESCAPE = r"\\(x[0-9a-fA-F]{1,2}|[0-7]{1,3}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8}|.)"
     BACKTICKS = re.compile(r"`((?:\\.|[^`\\])*)`", re.S)
     NAME = re.compile(r"\$(?:\w+|[@*#?$!-])")
@@ -383,7 +384,7 @@ class _Shell:
             else:
                 start = i
                 word, i = self.word(i)
-                if end and word == "case":
+                if end and word == "case" and all(w in self.BEFORE_COMMAND for w in words):
                     raise ValueError("the `)` of a pattern looks like the end")
                 if not (s[i:i + 1] in ("<", ">") and re.fullmatch(r"\d+|\{\w+\}", s[start:i])):  # else the redirect's number
                     words.append(word)
@@ -561,7 +562,8 @@ def simple_commands(cmd, seen=None):
         out, inputs = [c for c in shell.commands if c], shell.inputs
     except (ValueError, IndexError, RecursionError):  # such as an open quote: every word by itself
         out = [[_word_of(w, "") for w in part.split()]
-               for bare in _bare(cmd) for part in re.split(r"[();|&\n`]+", re.sub(r"[<>&]*[<>][<>&|]*", " ", bare))]
+               for bare in _bare(cmd) for target in (r"[ \t]*[^\s;|&()<>`]*", "")  # without the file of a redirect, and with it
+               for part in re.split(r"[();|&\n`]+", re.sub(r"[<>&]*[<>][<>&|]*" + target, " ", bare))]
         out, inputs = [c for c in out if c], []
     bodies = []
     for found in out:
@@ -785,7 +787,8 @@ def _gets_more(before):
 
 def _filled(before, words):
     """Whether an `xargs -I` before a command puts words that are not known here in the place of one of these."""
-    marks = [m or "{}" for m in _options(_by_xargs(before) or [], "-I", "-i", "--replace")]
+    own = _by_xargs(before) or []
+    marks = _options(own, "-I") + [re.sub(r"^(?:-i|--replace=?)", "", w) or "{}" for w in own if re.match("-i|--replace", w)]
     return any(m in (w or "") for m in marks for w in words)
 
 
@@ -864,7 +867,7 @@ def _gh_answers(args, cmd, base):
         return True
     if verb in ("comment", "close", "reopen"):
         texts = _options(args, "--body", "-b", "--comment", "-c")
-        if "--edit-last" in args or "--delete-last" in args or UAT_COMMENT.search(cmd):
+        if "--edit-last" in args or "--delete-last" in args or any(map(UAT_COMMENT.search, [cmd, *_bare(cmd)])):
             return True
         texts += [_file_text(p, cmd, base) for p in _options(args, "--body-file", "-F")] if "comment" in args else []
         return any(t is None or unread(t) or UAT_COMMENT.search(t) for t in texts)
@@ -1299,7 +1302,8 @@ def merges_or_tags(cmd, base="."):
             if verb is None and group in ("pr", None) and _gets_more(words[:i]):
                 return "merge"
             if group in ("release", None) and "release" in said \
-                    and (verb in RELEASE_WRITES or verb is None and RELEASE_WRITES & said):
+                    and (verb in RELEASE_WRITES or verb is None and (
+                        RELEASE_WRITES & said or _gets_more(words[:i]) or _filled(words[:i], named))):
                 tag = "tag"
             call = _api_call(args)
             if not call:
@@ -1493,10 +1497,14 @@ def slots_held(ws):
 SECONDS = 30  # a call that takes longer to judge is refused, before Claude Code gives up on the hook
 
 
+class TooLong(BaseException):
+    """The time is up. No `except` for a file or a lookup takes it for an error of its own."""
+
+
 def _limit(seconds):
-    """Raises TimeoutError after so many seconds; 0 takes the limit away. Windows has no such alarm."""
+    """Raises TooLong after so many seconds; 0 takes the limit away. Windows has no such alarm."""
     def stop(*_):
-        raise TimeoutError(f"no answer in {SECONDS} seconds")
+        raise TooLong(f"no answer in {SECONDS} seconds")
     if hasattr(signal, "SIGALRM"):
         signal.signal(signal.SIGALRM, stop)
         signal.alarm(seconds)
@@ -1518,7 +1526,7 @@ def main():
         top = _top(call.get("cwd") or os.getcwd())
         msg = decide(call, slots_held(os.path.dirname(top)) if top else None, _unlimited_public)
         _limit(0)
-    except Exception as e:  # any other exit code than 2 lets the call through
+    except (Exception, TooLong) as e:  # any other exit code than 2 lets the call through
         msg = f"The guard hook failed, so this call is not checked and is refused ({type(e).__name__}: {e}). Report it."
     if msg:
         print(msg, file=sys.stderr)
