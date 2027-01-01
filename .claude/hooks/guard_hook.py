@@ -438,14 +438,22 @@ def _api_goes_on(args, cmd, base):
 
 def _api_call(args):
     """(method, fields, body files, endpoint words) of the `gh api` call in args, the words after `gh`: options may stand
-    before `api` too. With fields or a body and no method, `gh` sends a POST."""
+    before `api` too. With fields or a body and no method, `gh` sends a POST.
+
+    The call is read twice and both readings count: as `gh`'s option parser would, and by looking for each option and word
+    wherever it stands. The quotes and redirects are already gone or look like text here, so neither reading is sure."""
     values, ends = _api_words(args)
-    ends = ends[ends.index("api") + 1:] if "api" in ends else ends
-    fields = [v for name in ("-f", "-F", "--field", "--raw-field") for v in values.get(name, [])]
-    inputs = values.get("--input", [])
-    # `gh` takes the last one typed; a `GET` does not count after another, because it may stand in a comment
-    methods = [re.split(r"[<>]", m)[0].upper() for m in values.get("-X", [])]
-    methods = [m for m in methods if m != "GET"] or methods
+    words = _plain_words(args, API_VALUES)
+    ends, words = [x[x.index("api") + 1:] if "api" in x else x for x in (ends, words)]
+    ends = ends + words + (["graphql"] if "graphql" in args else [])
+    names = ("-f", "-F", "--field", "--raw-field")
+    fields = [v for name in names for v in values.get(name, [])] + _options(args, *names)
+    inputs = values.get("--input", []) + _options(args, "--input")
+    parsed = [re.split(r"[<>]", m)[0].upper() for m in values.get("-X", [])]
+    # a `GET` may stand in a comment or be the value of another option: only one that the parser reads counts, and only
+    # when no other method is there. Of several, the one that can do more than a POST counts.
+    methods = parsed + [m.upper() for m in _options(args, "-X", "--method") if m.upper() != "GET"]
+    methods = [m for m in methods if m not in ("GET", "POST")] or [m for m in methods if m != "GET"] or methods
     return methods[-1] if methods else "POST" if fields or inputs else "GET", fields, inputs, ends
 
 
