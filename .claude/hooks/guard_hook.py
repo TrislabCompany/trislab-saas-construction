@@ -303,6 +303,7 @@ class _Shell:
     REDIRECT = re.compile(r"&>>?|<<<|<<-?|<>|<&|>>|>&|>\||[<>]")
     ARITHMETIC = re.compile(r"\$?\(\((?:[^()]|\([^()]*\))*\)\)")
     ANSI = re.compile(r"\$'((?:\\.|[^'\\])*)'", re.S)
+    ESCAPE = r"\\(x[0-9a-fA-F]{1,2}|[0-7]{1,3}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8}|.)"
     BACKTICKS = re.compile(r"`((?:\\.|[^`\\])*)`", re.S)
     NAME = re.compile(r"\$(?:\w+|[@*#?$!-])")
 
@@ -435,8 +436,7 @@ class _Shell:
                 out.append(text)
                 solid = solid or not re.fullmatch(r"\$@|\$\{[^}]*@[^}]*\}", text)
             elif ansi:
-                out.append(re.sub(r"\\(x[0-9a-fA-F]{1,2}|[0-7]{1,3}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8}|.)", self.escaped, ansi[1],
-                                  flags=re.S))
+                out.append(re.sub(self.ESCAPE, self.escaped, ansi[1], flags=re.S))
                 solid, i = True, ansi.end()
             elif s.startswith('$"', i):
                 i += 1
@@ -522,20 +522,43 @@ class _Shell:
 
 
 def _bare(cmd):
-    """cmd without its quotes, backslashes and carriage returns: `g''h` and `g\\h` are `gh`."""
-    return re.sub(r"\\\n|\$(?=['\"])|[\\'\"\r]", "", cmd)
+    """Readings of cmd without its quotes, backslashes and carriage returns, in which `g''h`, `g\\h` and `$'\\x67h'` are `gh`.
+    How many quotes stand around a part is not known here. So a character written as a number is read wherever it stands,
+    and a line that ends in a backslash is joined with the next one in several ways: after up to 1, 2, ... backslashes, never,
+    after an odd number of them, and the same but not in a comment. `\\n` is a new line where none is joined."""
+    cmd = re.sub(r"\\+(x[0-9a-fA-F]{1,2}|[0-7]{1,3}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8})", _number, cmd)
+    joined = re.sub(r"(?<!\\)((?:\\\\)*)\\\n", r"\1", cmd)
+    no_comments = re.sub(r"(?m)(^|[\s;|&(])#.*$", r"\1", cmd)
+    runs = sorted({len(m) for m in re.findall(r"(\\+)\n", cmd)})[:20]  # each level of quotes doubles the backslashes
+    return list(dict.fromkeys(re.sub(r"\$(?=['\"\\])|[\\'\"\r]", "", text) for text in (
+        *(re.sub(r"(?<!\\)\\{1,%d}\n" % n, "", cmd) for n in runs), re.sub(r"\\+[nrt]", "\n", cmd), joined,
+        re.sub(r"(?<!\\)((?:\\\\)*)\\\n", r"\1", no_comments))))
 
 
-def simple_commands(cmd):
+def _number(m):
+    try:
+        return _Shell.escaped(m)
+    except (ValueError, OverflowError):  # no such character
+        return m[0]
+
+
+def simple_commands(cmd, seen=None):
     """The words of every simple command in cmd as bash makes them, without the quotes, redirects and comments: also of
     what is given to `bash -c` and the like, and in `$(...)`. A quoted text stays one word, so a commit message that names
-    a command is none."""
+    a command is none. `seen` holds the texts read so far: each is read once, and too many of them are an error, which
+    refuses the call."""
+    seen = set() if seen is None else seen
+    if cmd in seen:
+        return []
+    seen.add(cmd)
+    if len(seen) > 300:
+        raise ValueError("too many commands inside each other")
     try:
         shell = _Shell(cmd)
         out, inputs = [c for c in shell.commands if c], shell.inputs
     except (ValueError, IndexError, RecursionError):  # such as an open quote: every word by itself
         out = [[_word_of(w, "") for w in part.split()]
-               for part in re.split(r"[();|&\n`]+", re.sub(r"[<>&]*[<>][<>&|]*", " ", _bare(cmd)))]
+               for bare in _bare(cmd) for part in re.split(r"[();|&\n`]+", re.sub(r"[<>&]*[<>][<>&|]*", " ", bare))]
         out, inputs = [c for c in out if c], []
     bodies = []
     for found in out:
@@ -558,7 +581,7 @@ def simple_commands(cmd):
                 bodies.append(getattr(text, "script", text))  # of `<<<`, where an escaped `$` expands in the inner shell
             elif _name(w) in INTERPRETERS:
                 bodies.append(CODE_MARKS.sub(" ", text))
-    return out + [c for body in bodies for c in simple_commands(body)]
+    return out + [c for body in bodies for c in simple_commands(body, seen)]
 
 
 def _options(args, *names):
@@ -716,8 +739,7 @@ def api_refusal(cmd):
     for words in simple_commands(cmd):
         for i, w in enumerate(words):
             args = words[i + 1:]
-            # `{gh,api,...}` makes the whole call, `{,gh} api` its first word
-            if not w.surely and re.search(r"[{,](?:[^{},]*/)?gh(?:\.exe)?[,}]", w) and "api" in _said(words[i:]):
+            if _makes_gh(w) and "api" in _said(words[i:]):
                 return API_FORM
             if _name(w) == "gh" and "api" in _said(args) and _command(args)[0] in ("api", None) \
                     and args[:2] not in (["api", "--help"], ["api", "-h"]) and (not _api_call(args) or _gets_more(words[:i])):
@@ -725,19 +747,40 @@ def api_refusal(cmd):
     return None
 
 
-def _gets_more(before):
-    """Whether an `xargs` before a command gives it words that are not known here, at its end."""
+def _makes_gh(w):
+    """Whether the shell may make `gh` of the braces in a word: `{gh,api,...}` is a whole call, `{,gh}` its first word."""
+    return not w.surely and bool(re.search(r"[{,](?:[^{},]*/)?gh(?:\.exe)?[,}]", w))
+
+
+def _by_xargs(before):
+    """The options of an `xargs` before a command, without those of a program that it starts; None without an `xargs`."""
     names = [_name(w) for w in before]
     if "xargs" not in names:
-        return False
+        return None
     own, words = [], iter(before[names.index("xargs") + 1:])
-    for w in words:  # only its own options: those of a program that it starts come after that program's name
+    for w in words:
         if not w.startswith("-"):
             break
         own.append(w)
         if w in XARGS_VALUES:
-            next(words, None)
-    return not _options(own, "-I", "-i", "--replace")
+            own.append(next(words, ""))
+    return own
+
+
+def _gets_more(before):
+    """Whether an `xargs` before a command gives it words that are not known here, at its end. A count after `-I` takes
+    the `-I` away."""
+    own = _by_xargs(before)
+    if own is None:
+        return False
+    fills = [i for i, w in enumerate(own) if w.startswith(("-I", "-i", "--replace"))]
+    return not fills or any(w.startswith(("-n", "-L", "-l", "--max-args", "--max-lines")) for w in own[fills[-1] + 1:])
+
+
+def _filled(before, words):
+    """Whether an `xargs -I` before a command puts words that are not known here in the place of one of these."""
+    marks = [m or "{}" for m in _options(_by_xargs(before) or [], "-I", "-i", "--replace")]
+    return any(m in (w or "") for m in marks for w in words)
 
 
 def _api_call(args):
@@ -1229,9 +1272,18 @@ def merges_or_tags(cmd, base="."):
     for words in simple_commands(cmd):
         for i, w in enumerate(words):
             args = words[i + 1:]
+            if _makes_gh(w):
+                said = _said(words[i:])
+                if {"pr", "merge"} <= said:
+                    return "merge"
+                if "release" in said and RELEASE_WRITES & said:
+                    tag = "tag"
             if _name(w) != "gh":
                 continue
             (group, verb), said = _command(args), _said(args)
+            named = [a for a in args if not a.startswith("-")][:2]
+            if group in ("pr", None) and verb is None and _filled(words[:i], named) or _filled(words[:i], [group, verb]):
+                return "merge"  # `xargs` makes the group or the verb
             # where the group or the verb is not sure, the word anywhere counts
             if group in ("pr", None) and "pr" in said and (verb == "merge" or verb is None and "merge" in said):
                 return "merge"
@@ -1263,12 +1315,19 @@ def merges_or_tags(cmd, base="."):
     return tag
 
 
+_REPO = r"(?:\s+(?:-R\s*|--repo[\s=]+)\S+)*"
+MERGE_WORDS = re.compile(rf"\bgh{_REPO}\s+pr{_REPO}\s+merge\b")
+
+
 def spells_merge(cmd):
     """Whether cmd spells out a merge by `gh` anywhere, whatever stands around it: the safety net under `simple_commands`,
     which reads the shell by rule and may miss a form. It looks at the words alone, so a comment or a text that spells out
-    a whole merge is refused too."""
-    bare = _bare(cmd)
-    if MERGE.search(bare):
+    a whole merge is refused too. Words that stand elsewhere, as with `xargs`, are not seen here."""
+    return any(map(_spells_merge, _bare(cmd)))
+
+
+def _spells_merge(bare):
+    if MERGE_WORDS.search(re.sub(r"[{},<>]", " ", bare)):
         return True
     if not re.search(r"\bgh\b.*\bapi\b", bare, re.S):
         return False
