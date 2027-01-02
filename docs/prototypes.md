@@ -180,6 +180,7 @@ docker run --rm -it --name tl-tmp-dashboard-prototype -p 20226:20226 \
 Flows, accessibility, the languages and the installed app are not tested here: the data is an example. They are tested in the real app, when a screen moves there.
 
 Two things to know when you run Playwright by hand: the root `tsconfig.json` must not reference `tsconfig.app.json` (the `build` script names it itself), because the app's `*` path mapping would otherwise make Playwright load the wrong build of `@playwright/test`, and a plain `npx playwright test`, as `scripts/test-clients.sh` runs it, would fail; and set `E2E_PORT` to run the tests next to a dev server on 20226.
+
 ## The design in short
 
 [design-system.md](design-system.md) is the whole of it: the signs, the tokens, the parts, the languages, the tenant's look and the installed app. In short:
