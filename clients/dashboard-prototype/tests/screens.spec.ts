@@ -176,18 +176,6 @@ test("a call that the mock has no answer for is written as an error", async ({ p
   await expect.poll(() => errors).toContainEqual(expect.stringContaining("mock-api: no answer for /api/v1/no-such-call"));
 });
 
-test("PROBE slow tab", async ({ page }) => {
-  let held = 0;
-  await page.route(/\/api-keys-[^/]*\.js$/, async (route) => {
-    held++;
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-    await route.continue();
-  });
-  await expectOpens(page, "/settings/api-keys");
-  expect(held).toBeGreaterThan(0);
-  expect(await page.locator("main h2").count()).toBeGreaterThan(0);
-});
-
 for (const screen of SCREENS) {
   test(`${screen.name} opens`, async ({ page }) => {
     await expectOpens(page, screen.path, screen.heading);
