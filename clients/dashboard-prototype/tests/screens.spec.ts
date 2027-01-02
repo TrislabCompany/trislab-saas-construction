@@ -31,7 +31,7 @@ const SCREENS: { name: string; path: string; heading: string }[] = [
   { name: "branding", path: "/settings/branding", heading: "Settings" },
   { name: "users", path: "/identity/users", heading: "Users" },
   { name: "groups", path: "/identity/groups", heading: "Groups" },
-  { name: "roles", path: "/identity/roles", heading: "Roles" },
+  { name: "roles", path: "/identity/roles", heading: "Roles and permissions" },
   { name: "event log", path: "/business/audit", heading: "Event log" },
   { name: "data protection", path: "/business/gdpr", heading: "Data protection" },
   { name: "enquiries", path: "/crm/enquiries", heading: "Enquiries" },
