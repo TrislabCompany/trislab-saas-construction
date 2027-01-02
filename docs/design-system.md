@@ -79,7 +79,7 @@ The target is WCAG 2.1 AA, and more where a site asks for it:
 - Nothing is told by colour alone. Reduced motion is respected. A keyboard sees where it is.
 - At 320 px wide, in German with the largest text, no page scrolls sideways.
 
-An automatic check finds only a part of the problems. Before the design is approved, people who use a screen reader, and workers on a site, should try it.
+An automatic check would find only a part of the problems. Before the design is approved, people who use a screen reader, and workers on a site, should try it.
 
 ## Languages
 
