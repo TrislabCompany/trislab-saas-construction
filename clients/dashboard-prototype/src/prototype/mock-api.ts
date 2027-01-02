@@ -234,6 +234,8 @@ const routes: Route[] = [
   { method: "GET", pattern: /^\/api\/v1\/identity\/impersonation\/requests\/mine$/, handle: () => json([]) },
   { method: "POST", pattern: /^\/api\/v1\/identity\/change-password$/, handle: () => noContent() },
   { method: "GET", pattern: /^\/api\/v1\/identity\/sso-links$/, handle: () => json([]) },
+  // TEMPORARY: not a list, so the API keys screen throws and shows that ci / ci turns red. Fixed in the next commit.
+  { method: "GET", pattern: /^\/api\/v1\/identity\/service-accounts$/, handle: () => json({}) },
   // The signed-in devices of the person (the Security page): self-service, so no user id in the path.
   { method: "GET", pattern: /^\/api\/v1\/identity\/sessions\/me$/, handle: () => json(sessions) },
   {

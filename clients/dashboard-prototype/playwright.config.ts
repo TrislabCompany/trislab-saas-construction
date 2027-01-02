@@ -13,7 +13,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 2 : undefined,
+  // One for each core of the CI runner: each test only loads a page.
+  workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   // No service worker, so a test never reads a file that an earlier one kept.
   use: { baseURL, trace: "on-first-retry", actionTimeout: 10_000, navigationTimeout: 15_000, serviceWorkers: "block" },
