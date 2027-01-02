@@ -23,6 +23,9 @@ for app in "${apps[@]}"; do
   npx framework-ui-check-colors src
   # Every text in both languages, no catalog over 300 keys, the first screen's texts within budget (.claude/rules/frontend/shared.md).
   npm run check:i18n
+  # The prototype's types, its tests' too: its end-to-end build (vite) does not check them, as the dashboard's build does
+  # not run in CI for it. Not tsconfig.node.json, which needs the dashboard's packages.
+  if [ "$app" = dashboard-prototype ]; then npx tsc -b tsconfig.app.json tsconfig.tests.json; fi
   # Skips the download when this Chromium is already installed. --with-deps adds the system libraries on CI.
   if [ -n "${CI:-}" ]; then npx playwright install --with-deps chromium; else npx playwright install chromium; fi
   npx playwright test

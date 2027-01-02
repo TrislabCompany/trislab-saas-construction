@@ -260,13 +260,7 @@ A module's mock stands with its screens above. A module file never imports anoth
 
 | File | What it walks |
 | --- | --- |
-| `tests/flows.spec.ts` | What the buttons do, flow by flow |
-| `tests/screens.spec.ts` | Every screen: accessibility in en and sl, phone layout |
-| `tests/languages.spec.ts` | The other four languages |
-| `tests/owner.spec.ts` | A job from new customer to closed site |
-| `tests/external.spec.ts` | Outside partners and row-level access |
-| `tests/design-system.spec.ts` | Contrast, control size, paging |
-| `tests/pwa.spec.ts` | Install and offline |
+| `tests/screens.spec.ts` | Every screen opens; the main ones on a phone, without sideways scroll |
 
 - Rules of the prototype, module links, how to run: [docs/prototypes.md](../../docs/prototypes.md).
 - Design: [docs/design-system.md](../../docs/design-system.md).

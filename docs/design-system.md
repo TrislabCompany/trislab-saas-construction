@@ -106,11 +106,10 @@ These run in `clients/dashboard-prototype`; `clients/dashboard` has the colour a
 
 | File | Checks |
 | --- | --- |
-| `tests/design-system.spec.ts` | the contrast of the tokens in four looks, the size of controls, no sideways scroll at 320 px, paging |
-| `tests/screens.spec.ts` | every screen with axe, in light and dark, on a desk and a phone |
-| `tests/languages.spec.ts` | the four new languages show no missing text |
-| `tests/pwa.spec.ts` | the manifest and icons; the app opens offline |
+| `tests/screens.spec.ts` | every screen opens on a desk; the main ones on a phone, without sideways scroll |
 | `npm run check:colors`, `check:i18n` | no colour outside `theme.css`; every text in every language |
+
+The contrast of the tokens, the size of controls, paging, the other languages on screen, accessibility and the installed app are promises no test of the prototype checks; a screen's tests are written in the real app when it moves there ([prototypes.md](prototypes.md)).
 
 ## What the tenant app has, and what is still only in the prototype
 
