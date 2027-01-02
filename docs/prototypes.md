@@ -1,6 +1,6 @@
 # The UI prototypes
 
-Where the look and the way of working of Construction are decided, on example data, before the real screens exist. They are step 1.1.5 of the product's roadmap; the approved design then moves into the real apps (step 1.1.6) and the prototypes go. They are temporary and ship nowhere.
+Where the look and the way of working of Construction are decided, on example data, before the real screens exist. New functions are designed here first, and an approved screen then moves into the real app. A prototype is not temporary, and it ships nowhere.
 
 | Prototype | For | Port (`ports.json`) | Folder |
 | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ The prototype is shown to customers, so its example data has to tell one story t
 - a paid delivery note is the same expense in Construction and in Finance, and a paid invoice is the same income in Finance and on the site's balance;
 - a task, a defect, an expiring date or a message always belongs to a person, a site or a vehicle of the story, and says something the other modules agree with (the missing pallets of a delivery note, the scaffolding inspection that is due, the registration that runs out).
 
-The example text is Slovenian in every language, because it is the data of a Slovenian firm; the screens around it are translated. Dates are relative to today, so the story always reads as "now". The real modules hold their own data, so `scenario.ts` is a prototype file and goes away with the prototype (step 1.1.6 moves the screens, not the seed).
+The example text is Slovenian in every language, because it is the data of a Slovenian firm; the screens around it are translated. Dates are relative to today, so the story always reads as "now". The real modules hold their own data, so `scenario.ts` is a prototype file and stays here: a screen moves, its seed does not.
 
 ### People, groups and permissions: sign in as anyone
 
@@ -95,7 +95,7 @@ The prototype has real sign-in, with the people of the story. The sign-in page l
 
 The owner invites outside parties (*Running the firm* > *Outside partners*, `/business/external`). Each has a **role** (what they may do) and **grants** (which sites they may see); the role's *row scope* is `assigned` for the three outside roles and `all` for the firm's own. The three roles are **Investor**, **Architect** and **Supervisor**, they are in groups of their own, and all three register defects (`Permissions.Construction.Defects.Write`; the defect carries the reporter's name and kind). The demo has four investors, two architects and two supervisors with overlapping sites, so the sign-in list shows each seeing only theirs.
 
-Which rows a person reaches is decided in **one place**: `src/mocks/row-access.ts`, applied by `createStore(initial, policy)` for every module. A page never filters for security; it reads its module's store, and the store already holds only the person's rows (default deny: a row with no site is not theirs; a write to a row of another site is refused). The research, the backend design (an EF Core named query filter on marker interfaces, then PostgreSQL policies as a second lock) and the risks are in [row-level-security.md](row-level-security.md). A new module gets row-level security by giving its store a `policy`; `tests/external.spec.ts` walks each role.
+Which rows a person reaches is decided in **one place**: `src/mocks/row-access.ts`, applied by `createStore(initial, policy)` for every module. A page never filters for security; it reads its module's store, and the store already holds only the person's rows (default deny: a row with no site is not theirs; a write to a row of another site is refused). The research, the backend design (an EF Core named query filter on marker interfaces, then PostgreSQL policies as a second lock) and the risks are in [row-level-security.md](row-level-security.md). A new module gets row-level security by giving its store a `policy`.
 
 ## Orders, trips, merchants and engineers
 
@@ -139,7 +139,7 @@ A dialog is for a short question or a preview, never for a form (a form is a pag
 
 ## One list, one look
 
-Projects, the price list and the diary are made of the same parts in `src/components/list-kit.tsx`: `ListToolbar` (search, filter chips and the page's own controls), `DataList` and `DataRow` (title, badge, meta, figure at the end, actions, a free body), `EmptyState` and `RowAction`. A page decides what a row says, never how it looks; the lists to come (clients, quotes, employees, invoices) use the same parts. They follow the person's settings with no code in a page: the density (Settings, Appearance) sets `--control-h` and `--list-row-py` on the root (`theme.css`), and the scheme and language are the app's. A test (`flows.spec.ts`) checks that compact density shrinks all three lists. Rows are parted by a thin line, on a phone and on a desk; a table becomes rows on a phone (`data-table.tsx`).
+Projects, the price list and the diary are made of the same parts in `src/components/list-kit.tsx`: `ListToolbar` (search, filter chips and the page's own controls), `DataList` and `DataRow` (title, badge, meta, figure at the end, actions, a free body), `EmptyState` and `RowAction`. A page decides what a row says, never how it looks; the lists to come (clients, quotes, employees, invoices) use the same parts. They follow the person's settings with no code in a page: the density (Settings, Appearance) sets `--control-h` and `--list-row-py` on the root (`theme.css`), and the scheme and language are the app's. Rows are parted by a thin line, on a phone and on a desk; a table becomes rows on a phone (`data-table.tsx`).
 
 ## Size of text and controls
 
@@ -173,11 +173,13 @@ docker run --rm -it --name tl-tmp-dashboard-prototype -p 20226:20226 \
 
 ## The checks
 
-`bash scripts/test-clients.sh dashboard-prototype` runs lint, the colour check, the catalog check and the Playwright tests. `tests/flows.spec.ts` walks the flows (a project from the first file through the customer, the site and the invoice, a renamed customer following into the projects, the diary giving hours to HRM, the price list, hours, defects, the planner views, the balance sheet, notifications, profile, sign out, language). A reload starts the mock data over, so a flow that changes data moves through the menu. `tests/screens.spec.ts` opens every screen in English and Slovenian, in light and dark, on a desktop and a phone, and fails on any WCAG 2.1 AA violation that axe finds. `design-system.spec.ts`, `languages.spec.ts` and `pwa.spec.ts` check the promises of [design-system.md](design-system.md). `scripts/affected-tests.mjs` runs them when a file in the prototype or in `clients/dashboard` changes.
+`bash scripts/test-clients.sh dashboard-prototype` runs lint, the colour check, the catalog check, the type check of the app and its tests, and the Playwright tests. `scripts/affected-tests.mjs` runs them when a file in the prototype or in `clients/dashboard` changes.
+
+`tests/screens.spec.ts` only checks that screens open, in English: every screen and record page and every other route without a parameter on the desktop, and on a phone the overview, customers, projects, a quote, sites, diary, tasks, hours, planner and invoices, which also may not scroll sideways. A screen opens when its heading shows, no exception is uncaught and nothing is written with `console.error`. A call that `mock-api.ts` has no answer for writes one, so it fails the screen's test; a call made only after a click is not covered. The errors screens write today are on a short list in the test, each with its reason. A new screen is added to the test's lists.
+
+Flows, accessibility, the languages and the installed app are not tested here: the data is an example. They are tested in the real app, when a screen moves there.
 
 Two things to know when you run Playwright by hand: the root `tsconfig.json` must not reference `tsconfig.app.json` (the `build` script names it itself), because the app's `*` path mapping would otherwise make Playwright load the wrong build of `@playwright/test`, and a plain `npx playwright test`, as `scripts/test-clients.sh` runs it, would fail; and set `E2E_PORT` to run the tests next to a dev server on 20226.
-
-The axe test leaves out one finding of the real dashboard's shell that is not Construction's: the roles in the bell's menu. It is a fix for the dashboard (template), not for the prototype.
 
 ## The design in short
 
@@ -190,9 +192,95 @@ The axe test leaves out one finding of the real dashboard's shell that is not Co
 ## Moving to the real dashboard (step 1.1.6)
 
 1. Done for the tenant app: the look, the shell and the installed app ([design-system.md](design-system.md), "What the tenant app has").
-2. Each feature step builds its screen in `clients/dashboard/src/` from the prototype's page, parts, texts and tests; the mock hook becomes an API call, and its menu entry goes into the dashboard's `nav-data.ts`.
-3. A change to `framework-ui` (a touch size, a select, a number field) is a `tl-framework` pull request first.
+2. Each feature step builds its screen in `clients/dashboard/src/` from the prototype's page, parts and texts; the mock hook becomes an API call, and its menu entry goes into the dashboard's `nav-data.ts`. It writes the screen's flow test and accessibility test in `clients/dashboard/tests`, and takes its lines out of the table below.
+3. The prototype then reads the screen from the app (the overlay), and its own copy is deleted.
+4. A change to `framework-ui` (a touch size, a select, a number field) is a `tl-framework` pull request first.
 
-## Removing a prototype
+## Flows to test when the screen is built
 
-When step 1.1.6 has taken the approved design into the apps, delete the folder, its row above, its port in `ports.json`, `scripts/ports.mjs` and `docs/local-ports.md`, and its part in `scripts/affected-tests.mjs`.
+What the prototype's removed flow, owner, outside-partner and installed-app tests proved and no test of `clients/dashboard` proves, or only in part.
+
+| Screen | What was proven |
+| --- | --- |
+| Menu | The menu is grouped by module (Customers, Quotes, Construction, Schedule, HRM, Assets, Finance) and has no Settings entry |
+| Menu | Every address is base URL, module, feature; an old address opens no module page |
+| Menu | It holds only the modules the person's role gives, and a typed address of another page is refused (the dashboard proves this for its identity pages only) |
+| Profile menu | It leads to Settings |
+| Sign out | Signing out from the profile menu asks first and ends on the sign-in page |
+| Sign out, sign in | These screens name the product, Construction, never the platform (the dashboard proves the sign-in headline only) |
+| Settings | Each tab leads to its own page |
+| Profile | An uploaded photo shows in the top bar |
+| Profile | The caption under the name is the person's role and follows who signs in |
+| Branding | The saved name and logo show at the top of the sidebar |
+| Security | Two-factor sign-in is turned on with a six-digit code |
+| Security | A revoked session is no longer active |
+| Appearance | Compact density makes the rows of every list lower |
+| Notifications | The bell counts the unread notifications and lists them |
+| Notifications | Mark all read clears the bell's unread count |
+| Notifications | A changed preference is saved and shows as chosen |
+| Notifications | A test notification arrives and raises the unread count |
+| Installed app | The manifest makes the app installable: standalone, with 192, 512 and maskable icons that load |
+| Installed app | Without a connection the app opens in the person's language and says there is none, until it is back |
+| Users | An invited person is in the list at once, can be given a role and then has exactly that role's menu |
+| Roles | A role of any name is made; Write includes Read; a component of a page is chosen on its own; the list counts the permissions |
+| Roles | The owner's role cannot be changed or deleted |
+| Any page | A person who may read and not write sees the page with the buttons that change something switched off; a page they may write is not switched off |
+| Quotes | Without the price component, amounts show as dots |
+| Event log | What a person does is written down with who and what |
+| Event log | Opening a page with personal data is written down, and a filter shows only those lines |
+| Data protection | The page says who may read personal data |
+| Data protection | A request for erasure is opened and answered, and each step is in the event log |
+| Projects | A project needs a name and a client, and is deleted after a confirmation |
+| Projects | A bill of quantities is added and its lines are read |
+| Bill check | The quote cannot be made until every flagged line has an accepted or entered price |
+| Quote | A changed margin changes the amount to pay |
+| Quote | The quote downloads as a file |
+| Quote | Sending refuses a bad e-mail address and sends to a good one |
+| Quote | The client's acceptance makes a site for the same customer, which starts as to do |
+| Quote, invoices | The invoice is made from the accepted quote, and the project then shows as invoiced |
+| Customers | A customer needs a name, and a project can be started for them |
+| Customers | A renamed customer shows the new name in the projects |
+| Enquiries | A won enquiry becomes a customer and a project |
+| Contracts | A contract is written for a customer and marked as signed |
+| Projects | Search narrows the list, and a search with no result offers all again |
+| Customers | A search with no result says that no customer matches |
+| Price list | Search narrows the list |
+| Price list | A price needs a name; it is added on a page of its own and deleted after a confirmation |
+| Price list | Prices are imported and exported as CSV |
+| Price list | A note says, with the right plural, how many prices changed since last month |
+| Diary | An entry needs the work done and is then in the diary; the people ticked get its hours, which show on the person in HRM |
+| Diary | From a site to its diary, a new entry, the cover sheet and back, the site is kept |
+| Diary | The cover sheet is saved |
+| Site | Expected income is the accepted quote without VAT, plus approved extra works only |
+| Site | Diary hours, a delivery note (paid or not) and a trip order (kilometres and other costs) count as expenses at once |
+| Site | An invoice is sent and marked as paid, and then counts as the site's income |
+| Site | The site goes from in progress through handover to closed |
+| Delivery notes | A note without its required fields is not saved |
+| Defects | A reported defect shows in the list; it is set to fixed and then confirmed |
+| Extra works | One is sent, approved, done and billed as an invoice of its own, whose line names it |
+| Extra works | One that waits for approval shows as waiting on its site |
+| Extra works | The investor of the site approves it in the app, their name is on it, and they cannot edit, finish or bill it |
+| Tasks | A task is added for a person, started and finished |
+| Planner | It shows year, quarter, month, week and day |
+| Planner | The arrow keys move a site's start, and Undo brings it back |
+| Planner | The phases of a site fold away and show again |
+| Calendar | A closed period is added and removed |
+| Hours | A value that is no number is refused |
+| Hours | A handed-in week is locked and can be opened again |
+| Leave | A request counts working days only and can be approved |
+| Leave | When the setup needs no approval, a request is approved at once |
+| Pay | The month is listed per person, months can be changed, and it exports as CSV |
+| Forms | A form of a new employee is drafted and signed |
+| Announcements | A new announcement can be started from the list |
+| Chat | A message shows in the thread, written in the person's own name only |
+| Chat | A new chat of a site offers only people tied to it, of the investors only its own; a chat of the firm has no investor |
+| Chat | A new chat gets a name and opens as a tab |
+| Planner | A step planned from a site is saved and returns to that site |
+| Fleet | A vehicle shows its documents, and one can be added |
+| Balance sheet | It shows assets and liabilities |
+| Income and expenses | Income is the paid invoices, expenses the paid delivery notes |
+| Outside partners | The owner invites a partner to chosen sites, and the partner sees exactly those |
+| Outside partners | An investor, an architect and a supervisor see only their sites' rows, in sites, defects and the diary |
+| Outside partners | An investor can report a defect only on their own site |
+| Outside partners | An architect has no Finance, HR or Running the firm in the menu |
+| Outside partners | A page their role does not give, or another's site, does not open by its address |

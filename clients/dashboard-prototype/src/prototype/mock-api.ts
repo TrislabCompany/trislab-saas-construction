@@ -234,6 +234,8 @@ const routes: Route[] = [
   { method: "GET", pattern: /^\/api\/v1\/identity\/impersonation\/requests\/mine$/, handle: () => json([]) },
   { method: "POST", pattern: /^\/api\/v1\/identity\/change-password$/, handle: () => noContent() },
   { method: "GET", pattern: /^\/api\/v1\/identity\/sso-links$/, handle: () => json([]) },
+  // The service accounts of the API keys page: the example firm has none.
+  { method: "GET", pattern: /^\/api\/v1\/identity\/service-accounts$/, handle: () => json([]) },
   // The signed-in devices of the person (the Security page): self-service, so no user id in the path.
   { method: "GET", pattern: /^\/api\/v1\/identity\/sessions\/me$/, handle: () => json(sessions) },
   {
@@ -360,8 +362,31 @@ function ago(days: number, hours = 0): string {
   return new Date(Date.now() - days * 86_400_000 - hours * 3_600_000).toISOString();
 }
 
+/**
+ * Writes a `console.error` for a call that has no answer here, so the test of its screen fails (tests/screens.spec.ts).
+ * While a call is on its way, `<html>` carries `data-mock-calls`, so a test can wait for a screen's calls to end.
+ */
+function reportUnanswered(): void {
+  const answer = window.fetch.bind(window);
+  let pending = 0;
+  window.fetch = async (input, init) => {
+    document.documentElement.dataset.mockCalls = String(++pending);
+    try {
+      const response = await answer(input, init);
+      // The words of the framework's package for an address it has no route for.
+      if (response.status === 404 && (await response.clone().text()).includes("is not part of the prototype")) {
+        console.error(`mock-api: no answer for ${input instanceof Request ? input.url : String(input)}`);
+      }
+      return response;
+    } finally {
+      if (--pending === 0) delete document.documentElement.dataset.mockCalls;
+    }
+  };
+}
+
 /** Puts the mock in front of the page's `fetch` and file uploads. The live transports are refused, as with no server. */
 export function installMockApi(): void {
   installMockUploads(files);
   installBrowserApi({ routes });
+  reportUnanswered();
 }

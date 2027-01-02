@@ -54,8 +54,13 @@ is replaced by the module's API. So write it as you would write the real one. Re
 
 1. `npx tsc -b`, `npm run lint`, `npm run check:i18n`, and `framework-ui-check-colors src` in
    `clients/dashboard-prototype`.
-2. Add a flow test to `tests/flows.spec.ts` that does what a person does (create, change, follow a link to the other
-   module), and the screen to the axe list of `tests/screens.spec.ts` for en and sl; the phone project checks the
-   layout. Run only what you changed, once.
+2. Add the screen to `tests/screens.spec.ts` (`SCREENS`, `RECORD_PAGES` or `OTHER_PAGES`), which checks that it
+   opens. Run only what you changed, once.
 3. Update the module table in `docs/prototypes.md`.
 4. Add the new files to `INDEX.md`, then run `node scripts/check-prototype-index.mjs` from the repository root.
+
+## Move a screen into the real dashboard
+
+Write its flow test and its accessibility test in `clients/dashboard/tests`, take its lines out of "Flows to test when
+the screen is built" in `docs/prototypes.md`, and delete the prototype's copy of the screen: the prototype then reads
+it from the app.

@@ -109,7 +109,6 @@ The prototype has no backend, so it shows the **behaviour** of step 1 in the bro
 | Grants | `Account.siteIds`, edited on *Outside partners* (`pages/business/external.tsx`) |
 | Write check | `canWriteSite` in `saveDefect`, `setDefectStatus`, `saveDiaryEntry`, `saveTask` |
 | Modules covered | Construction (sites, diary, delivery notes, defects, income, measures, intros), Schedule, Orders, Trips, Tasks, Files, Chat, Finance (invoices, expenses; balance sheet staff-only), CRM (a customer sees their own record; enquiries staff-only), contracts, Quotes (projects) |
-| Test | `tests/external.spec.ts` |
 
 Three roles, each with a row scope of `assigned`:
 

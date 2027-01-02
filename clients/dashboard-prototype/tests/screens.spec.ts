@@ -1,76 +1,70 @@
 import { test, expect, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
 
-// Every screen of the prototype opens in both languages with no WCAG 2.1 AA violation, in light and in dark, on a
-// desktop and on a phone (the two projects of playwright.config.ts). No backend: the browser answers the dashboard's
-// calls itself (src/prototype/mock-api.ts) and the data is in src/mocks/store.ts.
+// Every screen of the prototype opens: its heading shows, no exception is uncaught and nothing is written with
+// console.error, which also covers a call that src/prototype/mock-api.ts has no answer for. Only opening is checked:
+// the data is an example and ships nowhere. A screen's flows and accessibility are tested in the real dashboard, by
+// whoever moves it there (docs/prototypes.md).
 
-const LANGUAGES = [
-  { name: "English", tag: "en-US" },
-  { name: "Slovenian", tag: "sl-SI" },
-] as const;
-
-type Heading = Record<(typeof LANGUAGES)[number]["tag"], string>;
-const SCREENS: { name: string; path: string; heading: Heading }[] = [
-  { name: "overview", path: "/overview", heading: { "en-US": "Overview", "sl-SI": "Pregled" } },
-  { name: "customers", path: "/crm/customers", heading: { "en-US": "Customers", "sl-SI": "Stranke" } },
-  { name: "dealers", path: "/crm/merchants", heading: { "en-US": "Dealers", "sl-SI": "Trgovci" } },
-  { name: "projects", path: "/quotes/projects", heading: { "en-US": "Projects", "sl-SI": "Projekti" } },
-  { name: "project", path: "/quotes/projects/zupan-streha", heading: { "en-US": "Prenova strehe, Zupanova hiša", "sl-SI": "Prenova strehe, Zupanova hiša" } },
-  { name: "review", path: "/quotes/projects/zupan-streha/review", heading: { "en-US": "Check the bill of quantities", "sl-SI": "Pregled popisa del" } },
-  { name: "quote", path: "/quotes/projects/dolina-igrisce/quote", heading: { "en-US": "Quote, version 1", "sl-SI": "Ponudba, različica 1" } },
-  { name: "price list", path: "/quotes/prices", heading: { "en-US": "Price list", "sl-SI": "Cenik" } },
-  { name: "sites", path: "/construction/sites", heading: { "en-US": "Construction sites", "sl-SI": "Gradbišča" } },
-  { name: "diary", path: "/construction/diary", heading: { "en-US": "Site diary", "sl-SI": "Gradbeni dnevnik" } },
-  { name: "delivery notes", path: "/construction/deliveries", heading: { "en-US": "Delivery notes", "sl-SI": "Dobavnice" } },
-  { name: "defects", path: "/construction/defects", heading: { "en-US": "Defects", "sl-SI": "Napake" } },
-  { name: "planner", path: "/schedule/planner", heading: { "en-US": "Planner", "sl-SI": "Planer" } },
-  { name: "employees", path: "/hrm/employees", heading: { "en-US": "Employees", "sl-SI": "Zaposleni" } },
-  { name: "hours", path: "/hrm/hours", heading: { "en-US": "Hours", "sl-SI": "Ure" } },
-  { name: "fleet", path: "/assets/fleet", heading: { "en-US": "Fleet", "sl-SI": "Vozila in stroji" } },
-  { name: "tools", path: "/assets/tools", heading: { "en-US": "Tools", "sl-SI": "Orodje" } },
-  { name: "invoices", path: "/finance/invoices", heading: { "en-US": "Invoices", "sl-SI": "Računi" } },
-  { name: "balance sheet", path: "/finance/balance-sheet", heading: { "en-US": "Balance sheet", "sl-SI": "Bilanca stanja" } },
-  { name: "profile", path: "/settings/profile", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
-  { name: "security", path: "/settings/security", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
-  { name: "appearance", path: "/settings/appearance", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
-  { name: "branding", path: "/settings/branding", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
-  { name: "users", path: "/identity/users", heading: { "en-US": "Users", "sl-SI": "Uporabniki" } },
-  { name: "groups", path: "/identity/groups", heading: { "en-US": "Groups", "sl-SI": "Skupine" } },
-  { name: "roles", path: "/identity/roles", heading: { "en-US": "Roles", "sl-SI": "Vloge" } },
-  { name: "event log", path: "/business/audit", heading: { "en-US": "Event log", "sl-SI": "Dnevnik dogodkov" } },
-  { name: "data protection", path: "/business/gdpr", heading: { "en-US": "Data protection", "sl-SI": "Varstvo podatkov" } },
-  { name: "enquiries", path: "/crm/enquiries", heading: { "en-US": "Enquiries", "sl-SI": "Povpraševanja" } },
-  { name: "measurements", path: "/construction/measurements", heading: { "en-US": "Measurements", "sl-SI": "Obračun količin" } },
-  { name: "announcements", path: "/hrm/announcements", heading: { "en-US": "Announcements", "sl-SI": "Obvestila" } },
-  { name: "chat", path: "/hrm/chat", heading: { "en-US": "Chats", "sl-SI": "Klepeti" } },
-  { name: "extra works", path: "/construction/extras", heading: { "en-US": "Extra works", "sl-SI": "Dodatna dela" } },
-  { name: "income and expenses", path: "/finance/cashflow", heading: { "en-US": "Income and expenses", "sl-SI": "Prihodki in odhodki" } },
-  { name: "hours of the firm", path: "/hrm/timesheets", heading: { "en-US": "Hours of the firm", "sl-SI": "Ure podjetja" } },
-  { name: "crm overview", path: "/crm/overview", heading: { "en-US": "Customers: overview", "sl-SI": "Stranke: pregled" } },
-  { name: "setup of customers", path: "/crm/settings", heading: { "en-US": "Customers: setup", "sl-SI": "Stranke: nastavitve" } },
-  { name: "setup of quotes", path: "/quotes/settings", heading: { "en-US": "Quotes: setup", "sl-SI": "Ponudbe: nastavitve" } },
-  { name: "setup of construction", path: "/construction/settings", heading: { "en-US": "Construction: setup", "sl-SI": "Gradnja: nastavitve" } },
-  { name: "setup of the schedule", path: "/schedule/settings", heading: { "en-US": "Schedule: setup", "sl-SI": "Terminski plan: nastavitve" } },
-  { name: "setup of HRM", path: "/hrm/settings", heading: { "en-US": "HRM: setup", "sl-SI": "Kadri: nastavitve" } },
-  { name: "setup of assets", path: "/assets/settings", heading: { "en-US": "Assets: setup", "sl-SI": "Sredstva: nastavitve" } },
-  { name: "setup of finance", path: "/finance/settings", heading: { "en-US": "Finance: setup", "sl-SI": "Finance: nastavitve" } },
-  { name: "quotes overview", path: "/quotes/overview", heading: { "en-US": "Quotes: overview", "sl-SI": "Ponudbe: pregled" } },
-  { name: "construction overview", path: "/construction/overview", heading: { "en-US": "Construction: overview", "sl-SI": "Gradnja: pregled" } },
-  { name: "schedule overview", path: "/schedule/overview", heading: { "en-US": "Schedule: overview", "sl-SI": "Terminski plan: pregled" } },
-  { name: "hrm overview", path: "/hrm/overview", heading: { "en-US": "HRM: overview", "sl-SI": "Kadri: pregled" } },
-  { name: "assets overview", path: "/assets/overview", heading: { "en-US": "Assets: overview", "sl-SI": "Sredstva: pregled" } },
-  { name: "finance overview", path: "/finance/overview", heading: { "en-US": "Finance: overview", "sl-SI": "Finance: pregled" } },
-  { name: "notification settings", path: "/settings/notifications", heading: { "en-US": "Settings", "sl-SI": "Nastavitve" } },
-  { name: "calendar", path: "/schedule/calendar", heading: { "en-US": "Calendar", "sl-SI": "Koledar" } },
-  { name: "tasks", path: "/construction/tasks", heading: { "en-US": "Tasks", "sl-SI": "Naloge" } },
-  { name: "leave", path: "/hrm/leave", heading: { "en-US": "Leave", "sl-SI": "Dopust" } },
-  { name: "pay", path: "/hrm/payroll", heading: { "en-US": "Pay", "sl-SI": "Plače" } },
-  { name: "forms", path: "/hrm/forms", heading: { "en-US": "Forms", "sl-SI": "Obrazci" } },
-  { name: "contracts", path: "/crm/contracts", heading: { "en-US": "Contracts", "sl-SI": "Pogodbe" } },
+const SCREENS: { name: string; path: string; heading: string }[] = [
+  { name: "overview", path: "/overview", heading: "Overview" },
+  { name: "customers", path: "/crm/customers", heading: "Customers" },
+  { name: "dealers", path: "/crm/merchants", heading: "Dealers" },
+  { name: "projects", path: "/quotes/projects", heading: "Projects" },
+  { name: "project", path: "/quotes/projects/zupan-streha", heading: "Prenova strehe, Zupanova hiša" },
+  { name: "review", path: "/quotes/projects/zupan-streha/review", heading: "Check the bill of quantities" },
+  { name: "quote", path: "/quotes/projects/dolina-igrisce/quote", heading: "Quote, version 1" },
+  { name: "price list", path: "/quotes/prices", heading: "Price list" },
+  { name: "sites", path: "/construction/sites", heading: "Construction sites" },
+  { name: "diary", path: "/construction/diary", heading: "Site diary" },
+  { name: "delivery notes", path: "/construction/deliveries", heading: "Delivery notes" },
+  { name: "defects", path: "/construction/defects", heading: "Defects" },
+  { name: "planner", path: "/schedule/planner", heading: "Planner" },
+  { name: "employees", path: "/hrm/employees", heading: "Employees" },
+  { name: "hours", path: "/hrm/hours", heading: "Hours" },
+  { name: "fleet", path: "/assets/fleet", heading: "Fleet" },
+  { name: "tools", path: "/assets/tools", heading: "Tools" },
+  { name: "invoices", path: "/finance/invoices", heading: "Invoices" },
+  { name: "balance sheet", path: "/finance/balance-sheet", heading: "Balance sheet" },
+  { name: "profile", path: "/settings/profile", heading: "Settings" },
+  { name: "security", path: "/settings/security", heading: "Settings" },
+  { name: "appearance", path: "/settings/appearance", heading: "Settings" },
+  { name: "branding", path: "/settings/branding", heading: "Settings" },
+  { name: "users", path: "/identity/users", heading: "Users" },
+  { name: "groups", path: "/identity/groups", heading: "Groups" },
+  { name: "roles", path: "/identity/roles", heading: "Roles and permissions" },
+  { name: "event log", path: "/business/audit", heading: "Event log" },
+  { name: "data protection", path: "/business/gdpr", heading: "Data protection" },
+  { name: "enquiries", path: "/crm/enquiries", heading: "Enquiries" },
+  { name: "measurements", path: "/construction/measurements", heading: "Measurements" },
+  { name: "announcements", path: "/hrm/announcements", heading: "Announcements" },
+  { name: "chat", path: "/hrm/chat", heading: "Chats" },
+  { name: "extra works", path: "/construction/extras", heading: "Extra works" },
+  { name: "income and expenses", path: "/finance/cashflow", heading: "Income and expenses" },
+  { name: "hours of the firm", path: "/hrm/timesheets", heading: "Hours of the firm" },
+  { name: "crm overview", path: "/crm/overview", heading: "Customers: overview" },
+  { name: "setup of customers", path: "/crm/settings", heading: "Customers: setup" },
+  { name: "setup of quotes", path: "/quotes/settings", heading: "Quotes: setup" },
+  { name: "setup of construction", path: "/construction/settings", heading: "Construction: setup" },
+  { name: "setup of the schedule", path: "/schedule/settings", heading: "Schedule: setup" },
+  { name: "setup of HRM", path: "/hrm/settings", heading: "HRM: setup" },
+  { name: "setup of assets", path: "/assets/settings", heading: "Assets: setup" },
+  { name: "setup of finance", path: "/finance/settings", heading: "Finance: setup" },
+  { name: "quotes overview", path: "/quotes/overview", heading: "Quotes: overview" },
+  { name: "construction overview", path: "/construction/overview", heading: "Construction: overview" },
+  { name: "schedule overview", path: "/schedule/overview", heading: "Schedule: overview" },
+  { name: "hrm overview", path: "/hrm/overview", heading: "HRM: overview" },
+  { name: "assets overview", path: "/assets/overview", heading: "Assets: overview" },
+  { name: "finance overview", path: "/finance/overview", heading: "Finance: overview" },
+  { name: "notification settings", path: "/settings/notifications", heading: "Settings" },
+  { name: "calendar", path: "/schedule/calendar", heading: "Calendar" },
+  { name: "tasks", path: "/construction/tasks", heading: "Tasks" },
+  { name: "leave", path: "/hrm/leave", heading: "Leave" },
+  { name: "pay", path: "/hrm/payroll", heading: "Pay" },
+  { name: "forms", path: "/hrm/forms", heading: "Forms" },
+  { name: "contracts", path: "/crm/contracts", heading: "Contracts" },
 ];
 
-// Pages that hold a form or one record: they open in English, with a heading, and have no violation.
+// Pages that hold a form or one record: they open with any h1.
 const RECORD_PAGES: [string, string][] = [
   ["customer", "/crm/customers/c-zupan"],
   ["new customer", "/crm/customers/new"],
@@ -101,88 +95,111 @@ const RECORD_PAGES: [string, string][] = [
   ["vehicle with its documents", "/assets/fleet/a-van"],
 ];
 
-// Findings of the real dashboard's shell, not of the Construction screens, are left out here and go to the dashboard
-// (template) as fixes.
-const SHELL_FINDINGS = [
-  // The bell's menu holds the notification rows, which are not menu items (aria-required-children).
-  "[role='menu']",
+const NOT_FOUND = "/no-such-page";
+
+// The routes of src/routes.tsx without a parameter that are in neither list above; they open with any h1. A new route
+// is added here, or to one of the lists.
+const OTHER_PAGES: [string, string][] = [
+  ["new enquiry", "/crm/enquiries/new"],
+  ["new dealer", "/crm/merchants/new"],
+  ["orders", "/construction/orders"],
+  ["new order", "/construction/orders/new"],
+  ["trip orders", "/construction/trips"],
+  ["engineers", "/construction/engineers"],
+  ["new announcement", "/hrm/announcements/new"],
+  ["subcontractors", "/hrm/subcontractors"],
+  ["new subcontractor", "/hrm/subcontractors/new"],
+  ["students", "/hrm/students"],
+  ["new student", "/hrm/students/new"],
+  ["new tool", "/assets/tools/new"],
+  ["new role", "/identity/roles/new"],
+  ["outside partners", "/business/external"],
+  ["new outside partner", "/business/external/new"],
+  ["API keys", "/settings/api-keys"],
+  ["a page that does not exist", NOT_FOUND],
 ];
 
-// A row that fades in is not at its final colour when axe reads it: reduced motion shows the page as it settles.
+// The pages of somebody who is not signed in.
+const SIGNED_OUT_PAGES: [string, string][] = [
+  ["sign-in", "/login"],
+  ["forgotten password", "/forgot-password"],
+  ["password reset", "/reset-password"],
+];
+
+// The screens a foreman reaches for on a phone.
+const PHONE_SCREENS = ["overview", "customers", "projects", "quote", "sites", "diary", "tasks", "hours", "planner", "invoices"];
+
+// What screens write with console.error today and is no fault of theirs, each with its reason. Keep it short.
+const KNOWN_ERRORS: { text: RegExp; reason: string }[] = [
+  { text: /No live connection in the prototype/, reason: "the mock refuses the live connections: there is no server" },
+];
+
+let errors: string[] = [];
+
 test.beforeEach(async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  errors = [];
+  page.on("pageerror", (error) => errors.push(`uncaught: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() === "error" && !KNOWN_ERRORS.some((known) => known.text.test(message.text()))) errors.push(message.text());
+  });
+  // The prototype opens in Slovenian; the headings here are English.
+  await page.addInitScript(() => localStorage.setItem("tl.dashboard-prototype.lng", "en-US"));
 });
 
-export async function expectNoViolations(page: Page) {
-  // One exclude per selector: an array would mean nested frames.
-  const builder = SHELL_FINDINGS.reduce(
-    (axe, selector) => axe.exclude(selector),
-    new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]),
+/** The screen shows its heading, its calls have ended and nothing has failed. */
+async function expectOpens(page: Page, path: string, heading?: string) {
+  await page.goto(path);
+  const h1 = heading ? page.getByRole("heading", { level: 1, name: heading, exact: true }) : page.locator("h1").first();
+  await expect(h1).toBeVisible();
+  // A settings tab loads under the layout's heading, and loading its code is no call: wait until its fallback is gone.
+  await expect(page.locator('[role="status"][aria-busy="true"]')).toHaveCount(0);
+  // One call can start the next, so the page is quiet only when none has been on its way for a moment.
+  await page.waitForFunction(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const busy = () => document.documentElement.hasAttribute("data-mock-calls");
+        if (busy()) resolve(false);
+        else setTimeout(() => resolve(!busy()), 150);
+      }),
   );
-  const results = await builder.analyze();
-  expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
+  // "Not found" and "no access" have an h1 too, and a redirect ends on another screen's.
+  const url = new URL(page.url());
+  expect(url.pathname, path).toBe(new URL(path, url).pathname);
+  await expect(page.getByTestId("forbidden")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "This page does not exist" })).toHaveCount(path === NOT_FOUND ? 1 : 0);
+  expect(errors, path).toEqual([]);
 }
 
-const IDENTITY_PAGES = ["users", "groups"];
+test("a call that the mock has no answer for is written as an error", async ({ page }) => {
+  await page.goto("/overview");
+  await page.evaluate(() => fetch("/api/v1/no-such-call"));
+  await expect.poll(() => errors).toContainEqual(expect.stringContaining("mock-api: no answer for /api/v1/no-such-call"));
+});
 
-for (const language of LANGUAGES) {
-  for (const screen of SCREENS) {
-    test(`${screen.name} opens in ${language.name} without accessibility violations`, async ({ page, isMobile }) => {
-      // The phone cards of module-identity's lists name their link "Open <thing> <name>", which the visible text does not
-      // start with (axe label-content-name-mismatch): the fix is in the package, a tl-framework item.
-      test.skip(isMobile && IDENTITY_PAGES.includes(screen.name), "module-identity's phone cards fail label-content-name-mismatch (tl-framework)");
-      await page.goto(`${screen.path}?culture=${language.tag}`);
-      await expect(page.getByRole("heading", { level: 1, name: screen.heading[language.tag] })).toBeVisible();
-      await expect(page.locator("html")).toHaveAttribute("lang", language.tag);
-      await expectNoViolations(page);
-    });
-  }
-}
-
-for (const [name, path] of RECORD_PAGES) {
-  test(`${name} opens without accessibility violations`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page.locator("h1").first()).toBeVisible();
-    await expectNoViolations(page);
+for (const screen of SCREENS) {
+  test(`${screen.name} opens`, async ({ page }) => {
+    await expectOpens(page, screen.path, screen.heading);
   });
 }
 
-for (const screen of SCREENS.filter((s) => ["review", "quote", "price list", "hours", "diary", "sites", "planner", "balance sheet", "calendar", "tasks"].includes(s.name))) {
-  test(`${screen.name} has no violations in dark mode`, async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("tl.theme", "dark"));
-    await page.goto(screen.path);
-    await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.getByRole("heading", { level: 1, name: screen.heading["en-US"] })).toBeVisible();
-    await expectNoViolations(page);
+for (const [name, path] of [...RECORD_PAGES, ...OTHER_PAGES]) {
+  test(`${name} opens`, async ({ page }) => {
+    await expectOpens(page, path);
   });
 }
 
-test("the notification bell opens without violations", async ({ page }) => {
-  await page.goto("/overview");
-  await page.getByRole("button", { name: /notifications/i }).first().click();
-  await expect(page.getByText("Your bill of quantities is checked")).toBeVisible();
-  await expectNoViolations(page);
-});
+for (const [name, path] of SIGNED_OUT_PAGES) {
+  test(`${name} opens signed out`, async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("tl.prototype.signed-in", "false"));
+    await expectOpens(page, path);
+  });
+}
 
-test("on a phone no page scrolls sideways, the menu leads to every module and forms keep their action in reach", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "a phone-only check");
-  for (const path of ["/overview", "/quotes/projects", "/construction/sites", "/construction/diary/new", "/hrm/hours", "/schedule/planner", "/finance/balance-sheet", "/crm/customers/new"]) {
-    await page.goto(path);
-    await expect(page.locator("h1").first()).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true);
-  }
-  await page.goto("/hrm/hours");
-  const cell = page.getByLabel(/^Hours on .*Wednesday/).first();
-  const box = await cell.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-  await page.goto("/crm/customers/new");
-  await expect(page.getByRole("button", { name: "Save the customer" })).toBeInViewport();
-
-  // A form has its own bar at the bottom, so the menu is opened from a page that has the app's bar.
-  await page.goto("/overview");
-  await page.getByRole("button", { name: "Open navigation menu" }).click();
-  for (const name of ["Customers", "Quotes", "Construction", "Schedule", "HRM", "Assets", "Finance"]) {
-    await expect(page.getByRole("button", { name }).first()).toBeVisible();
-  }
-});
+for (const screen of SCREENS.filter((s) => PHONE_SCREENS.includes(s.name))) {
+  test(`${screen.name} opens on a phone and does not scroll sideways`, { tag: "@phone" }, async ({ page }) => {
+    await expectOpens(page, screen.path, screen.heading);
+    // The shell clips what is too wide, so the document never grows: the page's own width is read in <main>.
+    const wider = await page.locator("main").evaluate((main) => Math.max(main.scrollWidth - main.clientWidth, document.documentElement.scrollWidth - window.innerWidth));
+    expect(wider, "pixels wider than the screen").toBeLessThanOrEqual(0);
+  });
+}
