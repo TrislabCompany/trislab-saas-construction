@@ -151,6 +151,8 @@ async function expectOpens(page: Page, path: string, heading?: string) {
   await page.goto(path);
   const h1 = heading ? page.getByRole("heading", { level: 1, name: heading, exact: true }) : page.locator("h1").first();
   await expect(h1).toBeVisible();
+  // A settings tab loads under the layout's heading, and loading its code is no call: wait until its fallback is gone.
+  await expect(page.locator('[role="status"][aria-busy="true"]')).toHaveCount(0);
   // One call can start the next, so the page is quiet only when none has been on its way for a moment.
   await page.waitForFunction(
     () =>
@@ -172,6 +174,18 @@ test("a call that the mock has no answer for is written as an error", async ({ p
   await page.goto("/overview");
   await page.evaluate(() => fetch("/api/v1/no-such-call"));
   await expect.poll(() => errors).toContainEqual(expect.stringContaining("mock-api: no answer for /api/v1/no-such-call"));
+});
+
+test("PROBE slow tab", async ({ page }) => {
+  let held = 0;
+  await page.route(/\/api-keys-[^/]*\.js$/, async (route) => {
+    held++;
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.continue();
+  });
+  await expectOpens(page, "/settings/api-keys");
+  expect(held).toBeGreaterThan(0);
+  expect(await page.locator("main h2").count()).toBeGreaterThan(0);
 });
 
 for (const screen of SCREENS) {
