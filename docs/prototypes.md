@@ -198,7 +198,7 @@ Two things to know when you run Playwright by hand: the root `tsconfig.json` mus
 
 ## Flows to test when the screen is built
 
-What the prototype's removed tests proved and no test of `clients/dashboard` proves, or only in part.
+What the prototype's removed flow, owner, outside-partner and installed-app tests proved and no test of `clients/dashboard` proves, or only in part.
 
 | Screen | What was proven |
 | --- | --- |
@@ -223,7 +223,7 @@ What the prototype's removed tests proved and no test of `clients/dashboard` pro
 | Users | An invited person is in the list at once, can be given a role and then has exactly that role's menu |
 | Roles | A role of any name is made; Write includes Read; a component of a page is chosen on its own; the list counts the permissions |
 | Roles | The owner's role cannot be changed or deleted |
-| Any page | A person who may read and not write sees the page with the buttons that change something switched off |
+| Any page | A person who may read and not write sees the page with the buttons that change something switched off; a page they may write is not switched off |
 | Quotes | Without the price component, amounts show as dots |
 | Event log | What a person does is written down with who and what |
 | Event log | Opening a page with personal data is written down, and a filter shows only those lines |
@@ -235,7 +235,7 @@ What the prototype's removed tests proved and no test of `clients/dashboard` pro
 | Quote | A changed margin changes the amount to pay |
 | Quote | The quote downloads as a file |
 | Quote | Sending refuses a bad e-mail address and sends to a good one |
-| Quote | The client's acceptance makes a site for the same customer |
+| Quote | The client's acceptance makes a site for the same customer, which starts as to do |
 | Quote, invoices | The invoice is made from the accepted quote, and the project then shows as invoiced |
 | Customers | A customer needs a name, and a project can be started for them |
 | Customers | A renamed customer shows the new name in the projects |
@@ -269,6 +269,8 @@ What the prototype's removed tests proved and no test of `clients/dashboard` pro
 | Announcements | A new announcement can be started from the list |
 | Chat | A message shows in the thread, written in the person's own name only |
 | Chat | A new chat of a site offers only people tied to it, of the investors only its own; a chat of the firm has no investor |
+| Chat | A new chat gets a name and opens as a tab |
+| Planner | A step planned from a site is saved and returns to that site |
 | Fleet | A vehicle shows its documents, and one can be added |
 | Balance sheet | It shows assets and liabilities |
 | Income and expenses | Income is the paid invoices, expenses the paid delivery notes |
