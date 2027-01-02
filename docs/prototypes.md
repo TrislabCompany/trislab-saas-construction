@@ -215,6 +215,7 @@ What the prototype's removed flow, owner, outside-partner and installed-app test
 | Security | Two-factor sign-in is turned on with a six-digit code |
 | Security | A revoked session is no longer active |
 | Appearance | Compact density makes the rows of every list lower |
+| Notifications | The bell counts the unread notifications and lists them |
 | Notifications | Mark all read clears the bell's unread count |
 | Notifications | A changed preference is saved and shows as chosen |
 | Notifications | A test notification arrives and raises the unread count |
@@ -241,19 +242,23 @@ What the prototype's removed flow, owner, outside-partner and installed-app test
 | Customers | A renamed customer shows the new name in the projects |
 | Enquiries | A won enquiry becomes a customer and a project |
 | Contracts | A contract is written for a customer and marked as signed |
-| Lists | Search narrows the list, and a search with no result offers all again (projects, customers) |
-| Price list | A price needs a name; it is added and deleted; prices are imported and exported as CSV |
+| Projects | Search narrows the list, and a search with no result offers all again |
+| Customers | A search with no result says that no customer matches |
+| Price list | Search narrows the list |
+| Price list | A price needs a name; it is added on a page of its own and deleted after a confirmation |
+| Price list | Prices are imported and exported as CSV |
 | Price list | A note says, with the right plural, how many prices changed since last month |
-| Diary | An entry needs the work done; the people ticked get its hours, which show on the person in HRM |
+| Diary | An entry needs the work done and is then in the diary; the people ticked get its hours, which show on the person in HRM |
 | Diary | From a site to its diary, a new entry, the cover sheet and back, the site is kept |
 | Diary | The cover sheet is saved |
 | Site | Expected income is the accepted quote without VAT, plus approved extra works only |
 | Site | Diary hours, a delivery note (paid or not) and a trip order (kilometres and other costs) count as expenses at once |
-| Site | A paid invoice counts as the site's income |
+| Site | An invoice is sent and marked as paid, and then counts as the site's income |
 | Site | The site goes from in progress through handover to closed |
 | Delivery notes | A note without its required fields is not saved |
 | Defects | A reported defect shows in the list; it is set to fixed and then confirmed |
-| Extra works | One is sent, approved, done and billed as an invoice of its own |
+| Extra works | One is sent, approved, done and billed as an invoice of its own, whose line names it |
+| Extra works | One that waits for approval shows as waiting on its site |
 | Extra works | The investor of the site approves it in the app, their name is on it, and they cannot edit, finish or bill it |
 | Tasks | A task is added for a person, started and finished |
 | Planner | It shows year, quarter, month, week and day |
